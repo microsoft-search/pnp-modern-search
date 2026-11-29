@@ -25,6 +25,9 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Anfang/Ende Navigationsknöpfe verstecken",
                 HideDisabledFieldName: "Navigationsknöpfe verstecken (vor, zurück, Anfang, Ende), wenn sie deaktiviert sind",
                 EnableQueryStringFieldName: "Seitenzahl in der URL aktivieren",
+                EnableSortQueryStringFieldName: "Sortierung in der URL aktivieren",
+                SortQueryStringParameterFieldName: "Name des URL-Parameters für die Sortierung",
+                SortQueryStringParameterDescription: "Die vom Benutzer gewählte Sortierung wird als <Parameter>=<Feld>:<asc|desc> gespeichert, z. B. sort=LastModifiedTime:desc. Nur Benutzersortierfelder werden akzeptiert. Verwenden Sie einen eindeutigen Namen, wenn die Seite mehrere Suchergebnis-Webparts enthält.",
                 TemplateSlots: {
                     GroupName: "Layout Slots",
                     ConfigureSlotsLabel: "Layout Slots für diese Datenquelle bearbeiten",

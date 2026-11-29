@@ -25,6 +25,9 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Hide first/last navigation buttons",
                 HideDisabledFieldName: "Hide navigation buttons (prev, next, first, last) if they are disabled.",
                 EnableQueryStringFieldName: "Enable page number in query string",
+                EnableSortQueryStringFieldName: "Enable sort in query string",
+                SortQueryStringParameterFieldName: "Sort query string parameter name",
+                SortQueryStringParameterDescription: "The user selected sort is stored as <parameter>=<field>:<asc|desc>, e.g. sort=LastModifiedTime:desc. Only user sort fields are accepted. Use a unique name if the page has several Search Results Web Parts.",
                 TemplateSlots: {
                     GroupName: "Layout slots",
                     ConfigureSlotsLabel: "Edit layout slots for this data source",
