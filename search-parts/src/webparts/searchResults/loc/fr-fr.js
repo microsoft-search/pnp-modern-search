@@ -25,6 +25,9 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Masquer les boutons de navigation (première, dernière)",
                 HideDisabledFieldName: "Masquer les boutons de navigation (précédente, suivante, première, dernière) s’ils sont désactivés.",
                 EnableQueryStringFieldName: "Activer le numéro de page dans l'URL",
+                EnableSortQueryStringFieldName: "Activer le tri dans l'URL",
+                SortQueryStringParameterFieldName: "Nom du paramètre d'URL pour le tri",
+                SortQueryStringParameterDescription: "Le tri choisi par l'utilisateur est stocké sous la forme <paramètre>=<champ>:<asc|desc>, par ex. sort=LastModifiedTime:desc. Seuls les champs de tri utilisateur sont acceptés. Utilisez un nom unique si la page contient plusieurs composants WebPart de résultats de recherche.",
                 TemplateSlots: {
                     GroupName: "Emplacements de la mise en page",
                     ConfigureSlotsLabel: "Modifier les emplacements de la mise en page pour cette source de données",

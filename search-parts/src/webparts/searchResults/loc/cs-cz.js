@@ -25,6 +25,9 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Skrýt první/poslední navigační tlačítka",
                 HideDisabledFieldName: "Skrýt navigační tlačítka (předchozí, další, první, poslední), pokud jsou zakázána.",
                 EnableQueryStringFieldName: "Povolit číslo stránky v URL",
+                EnableSortQueryStringFieldName: "Povolit řazení v URL",
+                SortQueryStringParameterFieldName: "Název parametru URL pro řazení",
+                SortQueryStringParameterDescription: "Řazení zvolené uživatelem se ukládá jako <parametr>=<pole>:<asc|desc>, např. sort=LastModifiedTime:desc. Přijímána jsou pouze pole uživatelského řazení. Pokud stránka obsahuje více webových částí s výsledky hledání, použijte jedinečný název.",
                 TemplateSlots: {
                     GroupName: "Sloty rozvržení",
                     ConfigureSlotsLabel: "Upravit sloty rozvržení pro tento datový zdroj",

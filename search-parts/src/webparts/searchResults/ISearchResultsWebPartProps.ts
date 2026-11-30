@@ -113,6 +113,22 @@ export default interface ISearchResultsWebPartProps extends IBaseWebPartProps {
     paging: IPagingSettings;
 
     /**
+     * The Web Part sort query string settings (two-way binding of the user selected sort with the URL)
+     */
+    sorting: {
+
+        /**
+         * If true, the user selected sort is written to and read from the query string
+         */
+        enableQueryString: boolean;
+
+        /**
+         * The query string parameter name used for the sort (ex: 'sort' for ?sort=LastModifiedTime:desc)
+         */
+        queryStringParameter: string;
+    };
+
+    /**
      * Determines if the Web Part should use filters component connection
      */
     useFilters: boolean;

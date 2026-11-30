@@ -25,6 +25,9 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Dölj första/sista navigeringsknapparna",
                 HideDisabledFieldName: "Dölj navigeringsval (föregående, nästa, första, sista) om de är inaktiverade",
                 EnableQueryStringFieldName: "Aktivera sidnummer i URL",
+                EnableSortQueryStringFieldName: "Aktivera sortering i URL",
+                SortQueryStringParameterFieldName: "Namn på URL-parameter för sortering",
+                SortQueryStringParameterDescription: "Användarens valda sortering lagras som <parameter>=<fält>:<asc|desc>, t.ex. sort=LastModifiedTime:desc. Endast användarsorteringsfält accepteras. Använd ett unikt namn om sidan har flera webbdelar för sökresultat.",
                 TemplateSlots: {
                     GroupName: "Layout",
                     ConfigureSlotsLabel: "Redigera layout för den här datakällan",

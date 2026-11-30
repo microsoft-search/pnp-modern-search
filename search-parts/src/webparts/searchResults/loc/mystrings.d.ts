@@ -24,6 +24,9 @@ declare interface ISearchResultsWebPartStrings {
             HideFirstLastPagesFieldName: string;
             HideDisabledFieldName: string;
             EnableQueryStringFieldName: string;
+            EnableSortQueryStringFieldName: string;
+            SortQueryStringParameterFieldName: string;
+            SortQueryStringParameterDescription: string;
             TemplateSlots: {
                 GroupName: string;
                 ConfigureSlotsLabel: string;

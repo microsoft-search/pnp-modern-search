@@ -25,6 +25,9 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Ocultar los botones de navegación primero/último",
                 HideDisabledFieldName: "Ocultar los botones de navegación (anterior, siguiente, primero, ultimo) si están desactivados.",
                 EnableQueryStringFieldName: "Activar el número de página en la URL",
+                EnableSortQueryStringFieldName: "Activar la ordenación en la URL",
+                SortQueryStringParameterFieldName: "Nombre del parámetro de URL para la ordenación",
+                SortQueryStringParameterDescription: "La ordenación elegida por el usuario se guarda como <parámetro>=<campo>:<asc|desc>, p. ej. sort=LastModifiedTime:desc. Solo se aceptan campos de ordenación de usuario. Use un nombre único si la página tiene varios elementos web de resultados de búsqueda.",
                 TemplateSlots: {
                     GroupName: "Ranuras de diseño",
                     ConfigureSlotsLabel: "Editar ranuras de diseño para esta fuente de datos",
