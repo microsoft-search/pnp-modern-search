@@ -1,8 +1,8 @@
 import { createTheme, IButtonStyles, IIconProps } from '@fluentui/react';
 import { IReadonlyTheme } from '@microsoft/sp-component-base';
 
-export function getSearchClearIconProps(themeVariant: IReadonlyTheme | undefined, textColor?: string): IIconProps {
-    const color = textColor || createTheme(themeVariant).semanticColors.inputText;
+export function getSearchClearIconProps(_themeVariant: IReadonlyTheme | undefined, textColor?: string): IIconProps {
+    const color = textColor || createTheme().semanticColors.inputText;
 
     return {
         iconName: 'Back',

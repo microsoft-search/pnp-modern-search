@@ -350,17 +350,18 @@ export default class SearchBoxContainer extends React.Component<ISearchBoxContai
         const scopeLabel = `${commonStrings.AdvancedSearch.Scope}: ${selectedScopeLabel}`;
         const scopeTheme = createTheme(this.props.themeVariant);
         const colors = scopeTheme.semanticColors;
-        const searchTextColor = this.props.searchBoxTextColor || colors.inputText;
+        const inputColors = createTheme().semanticColors;
+        const searchTextColor = this.props.searchBoxTextColor || inputColors.inputText;
         const themeStyles = {
             backgroundColor: 'transparent',
             '--search-border': this.props.searchBoxBorderColor || colors.inputBorder,
             '--search-border-hover': this.props.searchBoxBorderColor || colors.inputBorderHovered,
             '--search-focus': this.props.searchBoxBorderColor || colors.inputFocusBorderAlt,
-            '--search-background': colors.inputBackground,
+            '--search-background': inputColors.inputBackground,
             '--search-text': searchTextColor,
             '--search-font-family': scopeTheme.fonts.medium.fontFamily,
             '--search-font-size': `${this.props.searchBoxFontSize || 14}px`,
-            '--placeholder-color': this.props.placeholderTextColor || colors.inputPlaceholderText,
+            '--placeholder-color': this.props.placeholderTextColor || inputColors.inputPlaceholderText,
             '--search-icon-color': searchTextColor,
             '--search-button-background': this.props.searchButtonColor || colors.primaryButtonBackground,
             '--search-button-hover': this.props.searchButtonColor || colors.primaryButtonBackgroundHovered,
@@ -401,10 +402,10 @@ export default class SearchBoxContainer extends React.Component<ISearchBoxContai
                     border: 'none',
                     borderRadius: 2,
                     color: searchTextColor,
-                    backgroundColor: colors.inputBackground
+                    backgroundColor: inputColors.inputBackground
                 },
-                rootHovered: { backgroundColor: colors.buttonBackgroundHovered, color: searchTextColor },
-                rootPressed: { backgroundColor: colors.buttonBackgroundPressed, color: searchTextColor }
+                rootHovered: { backgroundColor: inputColors.buttonBackgroundHovered, color: searchTextColor },
+                rootPressed: { backgroundColor: inputColors.buttonBackgroundPressed, color: searchTextColor }
             }}
         /> : undefined;
         const renderSearchBox = this.props.enableQuerySuggestions

@@ -89,7 +89,8 @@ describe('advanced Search Box', () => {
         expect(getComputedStyle(input).height).toBe('42px');
     });
 
-    it.each([false, true])('uses semantic section colors with inverted=%s', isInverted => {
+    it.each([false, true])('retains default input surfaces and themed suggestions with inverted=%s', isInverted => {
+        const inputColors = createTheme().semanticColors;
         const theme = createTheme({
             isInverted,
             semanticColors: {
@@ -105,15 +106,16 @@ describe('advanced Search Box', () => {
         });
         mount(createProps({ themeVariant: theme, selectedScopeKey: 'caseId' }));
         const root = host.firstElementChild as HTMLElement;
-        expect(root.style.getPropertyValue('--search-background')).toBe(theme.semanticColors.inputBackground);
-        expect(root.style.getPropertyValue('--search-text')).toBe(theme.semanticColors.inputText);
-        expect(root.style.getPropertyValue('--search-icon-color')).toBe(theme.semanticColors.inputText);
-        expect(root.style.getPropertyValue('--placeholder-color')).toBe(theme.semanticColors.inputPlaceholderText);
+        expect(root.style.getPropertyValue('--search-background')).toBe(inputColors.inputBackground);
+        expect(root.style.getPropertyValue('--search-text')).toBe(inputColors.inputText);
+        expect(root.style.getPropertyValue('--search-icon-color')).toBe(inputColors.inputText);
+        expect(root.style.getPropertyValue('--placeholder-color')).toBe(inputColors.inputPlaceholderText);
+        expect(root.style.getPropertyValue('--search-border')).toBe(theme.semanticColors.inputBorder);
         expect(root.style.getPropertyValue('--suggestion-background')).toBe(theme.semanticColors.menuBackground);
         expect(root.style.getPropertyValue('--search-button-text')).toBe(theme.semanticColors.primaryButtonText);
         const scope = host.querySelector<HTMLElement>('button[aria-label="Scope: CaseId"]');
-        expect(getComputedStyle(scope).backgroundColor).toBe(isInverted ? 'rgb(32, 32, 32)' : 'rgb(255, 255, 255)');
-        expect(getComputedStyle(scope).color).toBe(isInverted ? 'rgb(238, 238, 238)' : 'rgb(34, 34, 34)');
+        expect(getComputedStyle(scope).backgroundColor).toBe('rgb(255, 255, 255)');
+        expect(getComputedStyle(scope).color).toBe('rgb(50, 49, 48)');
         expect(host.querySelector('label').textContent).toBe('CaseId:');
         expect(host.querySelector('.ms-SearchBox-icon svg')).not.toBeNull();
     });
@@ -173,8 +175,8 @@ describe('advanced Search Box', () => {
     });
 
     it.each([
-        [false, '#ffffff', '#222222', undefined, 'rgb(34, 34, 34)'],
-        [true, '#202020', '#eeeeee', undefined, 'rgb(238, 238, 238)'],
+        [false, '#ffffff', '#222222', undefined, 'rgb(50, 49, 48)'],
+        [true, '#202020', '#eeeeee', undefined, 'rgb(50, 49, 48)'],
         [true, '#202020', '#eeeeee', '#abcdef', 'rgb(171, 205, 239)']
     ] as const)('keeps clear icons readable with inverted=%s and text=%s', (isInverted, inputBackground, inputText, searchBoxTextColor, expectedColor) => {
         mount(createProps({
