@@ -2,6 +2,8 @@
 
 The 'Filters' Web Part allows to filter the current results displayed in a 'Search Results' Web Part. This component is higly configurable to meet you requirements and it works for all data sources.
 
+Combo-box inputs and their dropdown lists retain the default white Fluent background regardless of the SharePoint section color, with matching default text colors. The surrounding filter layout continues to use the section theme.
+
 !["PnP Search Filters Web Part"](../../assets/webparts/search-filters/search_filters_wp_picker.png){: .center}
 
 !["PnP Search Filters Web Part"](../../assets/webparts/search-filters/search_filters_wp_default.png){: .center}

@@ -1,12 +1,23 @@
-import { createTheme, IButtonStyles, IIconProps } from '@fluentui/react';
+import { createTheme, IButtonStyles, IIconProps, ISearchBoxStyles } from '@fluentui/react';
 import { IReadonlyTheme } from '@microsoft/sp-component-base';
 
-export function getSearchClearIconProps(themeVariant: IReadonlyTheme | undefined, textColor?: string): IIconProps {
-    const color = textColor || createTheme(themeVariant).semanticColors.inputText;
+export function getSearchClearIconProps(_themeVariant: IReadonlyTheme | undefined, textColor?: string): IIconProps {
+    const color = textColor || createTheme().semanticColors.inputText;
 
     return {
         iconName: 'Back',
         style: { color }
+    };
+}
+
+export function getSearchClearWrapperStyles(): ISearchBoxStyles['clearButton'] {
+    const palette = createTheme().palette;
+    return {
+        margin: 0,
+        selectors: {
+            '&:hover .ms-Button, .ms-Button:hover': { backgroundColor: palette.neutralLighter },
+            '&:active .ms-Button, .ms-Button:active': { backgroundColor: palette.neutralLight }
+        }
     };
 }
 

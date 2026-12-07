@@ -4,6 +4,8 @@ The 'Search box' Web Part allows users to enter free text search queries connect
 
 The input uses compact SharePoint styling with small, 2-pixel corners, a theme-aware border and focus outline, and an inset search button. Its default height is 32 pixels; an explicitly configured height or color still takes precedence. The advanced scope icon stays inside the same input outline. Suggestions and search behavior are unchanged.
 
+The input retains the default white Fluent background regardless of the SharePoint section color, with matching default text and placeholder colors. Configured text and placeholder colors still take precedence.
+
 !["pnp Search Box Web Part"](../../assets/webparts/search-box/search_box_wp_picker.png){: .center}
 
 !["pnp Search Box Web Part"](../../assets/webparts/search-box/search_box_wp_default.png){: .center}
