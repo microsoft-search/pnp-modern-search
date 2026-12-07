@@ -3,7 +3,7 @@ import styles from '../SearchBoxContainer.module.scss';
 import { ISearchBoxAutoCompleteState } from './ISearchBoxAutoCompleteState';
 import { ISearchBoxAutoCompleteProps } from './ISearchBoxAutoCompleteProps';
 import { Spinner, SpinnerSize, FocusZone, FocusZoneDirection, SearchBox, IconButton, Label, Icon, IconType, ISearchBox, DefaultButton, concatStyleSets, getId } from '@fluentui/react';
-import { getSearchButtonColorStyles, getSearchClearIconProps } from '../SearchButtonStyles';
+import { getSearchButtonColorStyles, getSearchClearIconProps, getSearchClearWrapperStyles } from '../SearchButtonStyles';
 import { isEqual, debounce } from '@microsoft/sp-lodash-subset';
 import { ISuggestion, ISuggestionProviderContext } from '@pnp/modern-search-extensibility';
 import * as webPartStrings from 'SearchBoxWebPartStrings';
@@ -614,7 +614,7 @@ export default class SearchBoxAutoComplete extends React.Component<ISearchBoxAut
                             }}
                             value={this.state.searchInputValue}
                             autoComplete="off"
-                            styles={{ root: dynamicSearchBoxTextStyle, clearButton: { margin: 0 } }}
+                            styles={{ root: dynamicSearchBoxTextStyle, clearButton: getSearchClearWrapperStyles() }}
                             style={{ ...dynamicPlaceholderStyle, ...dynamicIconStyle }}
                             //data-is-focusable={this.state.proposedQuerySuggestions.length > 0}
                             onChange={(event) => {

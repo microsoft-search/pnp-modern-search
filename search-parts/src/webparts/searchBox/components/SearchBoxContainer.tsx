@@ -2,7 +2,7 @@ import * as React from 'react';
 import { ISearchBoxContainerProps } from './ISearchBoxContainerProps';
 import { QueryPathBehavior, UrlHelper, PageOpenBehavior } from '../../../helpers/UrlHelper';
 import { MessageBar, MessageBarType, SearchBox, IconButton, ISearchBox, DefaultButton, Icon, concatStyleSets, createTheme, ThemeProvider, getId } from '@fluentui/react';
-import { getSearchButtonColorStyles, getSearchClearIconProps } from './SearchButtonStyles';
+import { getSearchButtonColorStyles, getSearchClearIconProps, getSearchClearWrapperStyles } from './SearchButtonStyles';
 import { ISearchBoxContainerState } from './ISearchBoxContainerState';
 import { isEqual } from '@microsoft/sp-lodash-subset';
 import * as webPartStrings from 'SearchBoxWebPartStrings';
@@ -196,7 +196,7 @@ export default class SearchBoxContainer extends React.Component<ISearchBoxContai
                     }}
                     value={this.state.searchInputValue}
                     autoComplete="off"
-                    styles={{ root: dynamicSearchBoxTextStyle, clearButton: { margin: 0 } }}
+                    styles={{ root: dynamicSearchBoxTextStyle, clearButton: getSearchClearWrapperStyles() }}
                     style={{ ...dynamicPlaceholderStyle, ...dynamicIconStyle }}
                     onChange={(event) => {
                         const newInputValue = event && event.currentTarget ? event.currentTarget.value : "";
@@ -405,7 +405,9 @@ export default class SearchBoxContainer extends React.Component<ISearchBoxContai
                     backgroundColor: inputColors.inputBackground
                 },
                 rootHovered: { backgroundColor: inputColors.buttonBackgroundHovered, color: searchTextColor },
-                rootPressed: { backgroundColor: inputColors.buttonBackgroundPressed, color: searchTextColor }
+                rootPressed: { backgroundColor: inputColors.buttonBackgroundPressed, color: searchTextColor },
+                rootExpanded: { backgroundColor: inputColors.buttonBackgroundPressed, color: searchTextColor },
+                rootExpandedHovered: { backgroundColor: inputColors.buttonBackgroundHovered, color: searchTextColor }
             }}
         /> : undefined;
         const renderSearchBox = this.props.enableQuerySuggestions
