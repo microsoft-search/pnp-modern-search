@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { BaseWebComponent, IDataFilterValueInfo, ExtensibilityConstants, IDataFilterInfo, FilterConditionOperator } from '@pnp/modern-search-extensibility';
 import * as ReactDOM from 'react-dom';
-import { IComboBoxOption, Label, Icon, SelectableOptionMenuItemType, ComboBox, IComboBox, Fabric, createTheme } from '@fluentui/react';
+import { IComboBoxOption, Label, Icon, SelectableOptionMenuItemType, ComboBox, IComboBox, Fabric, createTheme, ITheme } from '@fluentui/react';
 import { IReadonlyTheme } from '@microsoft/sp-component-base';
 import update from 'immutability-helper';
 import styles from './FilterComboBoxComponent.module.scss';
@@ -208,7 +208,7 @@ export class FilterComboBox extends React.Component<IFilterComboBoxProps, IFilte
                                                 selectedKey={this.state.selectedOptionKeys}                                         
                                                 options={options} // This will be mutated by the combo box when values are selected/unselected
                                                 placeholder={this.props.defaultOptions.length === 0 ? strings.Filters.FilterNoValuesMessage : strings.Filters.ComboBoxPlaceHolder}
-                                                onRenderOption={this._onRenderOption}
+                                                onRenderOption={(option, defaultRender) => this._onRenderOption(option, defaultRender, theme)}
                                                 useComboBoxAsMenuWidth={!this.props.isMulti}
                                                 onPendingValueChanged={(option?: IComboBoxOption, index?: number, value?: string)=> {
                                                     // Open the combo box
@@ -412,9 +412,8 @@ export class FilterComboBox extends React.Component<IFilterComboBoxProps, IFilte
         });
     }
 
-    private _onRenderOption(option: IComboBoxOption, defaultRender?: (renderProps?: IComboBoxOption) => JSX.Element) {
+    private _onRenderOption(option: IComboBoxOption, defaultRender: (renderProps?: IComboBoxOption) => JSX.Element, theme: ITheme) {
 
-        const theme = createTheme({ fonts: this.props.themeVariant?.fonts });
         switch(option.key) {
 
             case FILTER_MULTI_KEY:

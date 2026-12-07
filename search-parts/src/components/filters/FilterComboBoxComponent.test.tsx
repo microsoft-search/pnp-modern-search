@@ -1,14 +1,18 @@
 jest.mock('CommonStrings', () => ({
-    Filters: { FilterNoValuesMessage: 'No values', ComboBoxPlaceHolder: 'Select value', ClearAllFiltersButtonLabel: 'Clear' }
+    Filters: {
+        FilterNoValuesMessage: 'No values', ComboBoxPlaceHolder: 'Select value',
+        ClearAllFiltersButtonLabel: 'Clear', ApplyAllFiltersButtonLabel: 'Apply',
+        AndOperator: 'AND', OrOperator: 'OR'
+    }
 }), { virtual: true });
 jest.mock('@pnp/modern-search-extensibility', () => ({
     BaseWebComponent: class {},
     ExtensibilityConstants: {},
-    FilterConditionOperator: {}
+    FilterConditionOperator: { AND: 'and', OR: 'or' }
 }));
 jest.mock('./FilterComboBoxComponent.module.scss', () => ({}));
-jest.mock('./FilterMultiComponent', () => ({ FilterMulti: () => null }));
-jest.mock('./FilterValueOperatorComponent', () => ({ FilterValueOperator: () => null }));
+jest.mock('./FilterMultiComponent.module.scss', () => ({}));
+jest.mock('./FilterValueOperatorComponent.module.scss', () => ({}));
 
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
@@ -18,6 +22,9 @@ import { FilterComboBox } from './FilterComboBoxComponent';
 
 describe('Combo-box filter input surfaces', () => {
     let host: HTMLDivElement;
+    const render = (element: React.ReactElement) => {
+        act(() => { ReactDOM.render(element, host); });
+    };
 
     beforeEach(() => {
         host = document.createElement('div');
@@ -40,14 +47,12 @@ describe('Combo-box filter input surfaces', () => {
                 bodyText: '#eeeeee'
             }
         });
-        act(() => {
-            ReactDOM.render(<FilterComboBox
+        render(<FilterComboBox
                 themeVariant={theme}
                 defaultOptions={[{ key: 'docx', text: 'Word' }]}
                 onChange={jest.fn()}
                 onClear={jest.fn()}
-            />, host);
-        });
+            />);
         const input = host.querySelector('input');
         expect(getComputedStyle(input.parentElement).backgroundColor).toBe('rgb(255, 255, 255)');
         expect(getComputedStyle(input).color).toBe('rgb(50, 49, 48)');
@@ -69,8 +74,7 @@ describe('Combo-box filter input surfaces', () => {
             }
         });
         const onClear = jest.fn();
-        act(() => {
-            ReactDOM.render(<FilterComboBox
+        render(<FilterComboBox
                 isMulti={true}
                 themeVariant={theme}
                 defaultOptions={[{
@@ -80,12 +84,53 @@ describe('Combo-box filter input surfaces', () => {
                 }]}
                 onChange={jest.fn()}
                 onClear={onClear}
-            />, host);
-        });
+            />);
         const icon = host.querySelector<HTMLElement>('[data-icon-name="ClearFilter"]');
         expect(getComputedStyle(icon).color).toBe('rgb(245, 245, 245)');
         expect(getComputedStyle(host.querySelector('input')).color).toBe('rgb(50, 49, 48)');
         act(() => { Simulate.click(icon); });
         expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps real multi-select header controls readable and preserves fonts in an inverted section', () => {
+        const theme = createTheme({
+            isInverted: true,
+            fonts: { medium: { fontFamily: 'Georgia, serif' } },
+            semanticColors: {
+                bodyBackground: '#202020', bodyText: '#eeeeee',
+                buttonBackground: '#202020', buttonText: '#eeeeee'
+            }
+        });
+        render(<FilterComboBox
+                isMulti={true}
+                themeVariant={theme}
+                defaultOptions={[
+                    { key: 'FILTER_MULTI', text: '', disabled: true, itemType: SelectableOptionMenuItemType.Header },
+                    { key: 'FILTER_VALUES_OPERATOR', text: '', disabled: true, itemType: SelectableOptionMenuItemType.Header },
+                    {
+                        key: 'docx', text: 'Word', selected: true,
+                        itemType: SelectableOptionMenuItemType.Normal,
+                        data: { textWithoutCount: 'Word' }
+                    }
+                ]}
+                onChange={jest.fn()}
+                onClear={jest.fn()}
+            />);
+        act(() => { Simulate.click(host.querySelector('button')); });
+        const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.ms-Callout button'));
+        const apply = buttons.find(button => button.textContent === 'Apply');
+        const clear = buttons.find(button => button.textContent === 'Clear');
+        expect(apply.disabled).toBe(true);
+        expect(getComputedStyle(apply).color).toBe('rgb(210, 208, 206)');
+        expect(getComputedStyle(clear).backgroundColor).toBe('rgb(255, 255, 255)');
+        expect(getComputedStyle(clear).color).toBe('rgb(50, 49, 48)');
+        expect(getComputedStyle(apply).fontFamily).toBe('Georgia, serif');
+        expect(getComputedStyle(clear).fontFamily).toBe('Georgia, serif');
+        const labels = Array.from(document.querySelectorAll<HTMLElement>('.ms-ChoiceFieldLabel'));
+        expect(labels.map(label => label.textContent)).toEqual(['AND', 'OR']);
+        labels.forEach(label => {
+            expect(getComputedStyle(label).color).toBe('rgb(50, 49, 48)');
+        });
+        expect(getComputedStyle(document.querySelector('.ms-ChoiceFieldGroup')).fontFamily).toBe('Georgia, serif');
     });
 });
