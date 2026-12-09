@@ -199,6 +199,10 @@ declare interface ICommonStrings {
           EditSortLabel: string;
           SortInvalidSortableFieldMessage: string;
           SortFieldColumnPlaceholder: string;
+          SortCheckVerified: string;
+          SortCheckFailed: string;
+          SortCheckNotSortable: string;
+          SortCheckUnknown: string;
         };
       }
     },
@@ -218,6 +222,9 @@ declare interface ICommonStrings {
       ExportTextOnlyColumn: string;
       ExportSearchResultsError: string;
       ExportSearchResultsDismissError: string;
+      ExportSearchResultsMissingColumnsWarning: string;
+      ExportSearchResultsInvalidColumnsWarning: string;
+      SearchResultsMissingTitleWarning: string;
     },
     Layouts: {
       Debug: {
@@ -267,6 +274,12 @@ declare interface ICommonStrings {
         EnableDownload: string;
         EnableCurrentDataCsvExport: string;
         ExportColumnsJsonLabel: string;
+        CsvExportGroupName: string;
+        EditExportColumnsButtonLabel: string;
+        ExportColumnsEditorDescription: string;
+        ExportColumnSelectedLabel: string;
+        ExportManagedPropertyLabel: string;
+        ExportColumnsEditorInvalidJson: string;
         ExportColumnsJsonDescription: string;
         ExportColumnsJsonValidationError: string;
         ExportColumnsMissingPropertiesError: string;

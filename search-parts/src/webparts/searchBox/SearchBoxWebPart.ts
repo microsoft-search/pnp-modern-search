@@ -20,7 +20,9 @@ import {
     DynamicDataSharedDepth,
     IPropertyPanePage,
     IPropertyPaneGroup,
-    IPropertyPaneDropdownOption
+    IPropertyPaneDropdownOption,
+    IPropertyPaneCustomFieldProps,
+    PropertyPaneFieldType
 } from "@microsoft/sp-property-pane";
 const SearchBoxContainer = React.lazy(() => import(/* webpackChunkName: 'pnp-modern-search-box-container' */ './components/SearchBoxContainer'));
 const SearchScopeTranslations = React.lazy(() => import(/* webpackChunkName: 'pnp-modern-search-scope-translations' */ './components/SearchScopeTranslations'));
@@ -55,6 +57,8 @@ import commonStyles from '../../styles/Common.module.scss';
 import { IDataVerticalSourceData } from '../../models/dynamicData/IDataVerticalSourceData';
 import { IDataResultSourceData } from '../../models/dynamicData/IDataResultSourceData';
 import { ALL_SEARCH_SCOPE, buildScopedSearchQuery, readScopedSearchUrl, SearchScopeError, validateSearchScopes, writeScopedSearchUrl } from '../../helpers/SearchScopeHelper';
+import type { IComboBoxOption } from '@fluentui/react/lib/ComboBox';
+import type { IIconNamePickerProps } from '../../controls/IconNamePicker/IconNamePicker';
 
 const LogSource = "SearchBoxWebPart";
 
@@ -71,6 +75,8 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
     private _propertyFieldCollectionData: any = null;
     private _propertyPanePropertyEditor = null;
     private _customCollectionFieldType: any = null;
+    private _iconNamePicker: React.ComponentType<IIconNamePickerProps> = null;
+    private _iconNameOptions: IComboBoxOption[] = [];
 
     /**
      * The dynamic data service instance
@@ -81,6 +87,11 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
      * The search query text present in the search box
      */
     private _searchQueryText: string = '';
+    /**
+     * The last value and reference read from the connected query text source. Used to avoid overwriting user queries on unrelated re-renders.
+     */
+    private _lastQueryTextSourceValue: string;
+    private _lastQueryTextSourceReference: string;
     private _selectedSearchScope: string = ALL_SEARCH_SCOPE;
     private _scopedQueryText: string = '';
     private _advancedSearchError: string;
@@ -121,7 +132,11 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
      */
     private tokenService: ITokenService;
 
-    private readonly _boundRender = this.render.bind(this);
+    private readonly _onHashChanged = (): void => {
+        this._lastQueryTextSourceValue = undefined;
+        this._lastQueryTextSourceReference = undefined;
+        this.render().catch((error: Error) => Log.error(LogSource, error));
+    };
 
     constructor() {
         super();
@@ -241,7 +256,15 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
             }
         }
 
-        if (inputValue && typeof (inputValue) === 'string') {
+        // Only apply the source value when it changed. Sources such as the page environment search query are not updated on submit,
+        // so re-applying an unchanged value would revert the query typed by the user.
+        const queryTextSourceReference = this.properties.queryText?.reference;
+        const sourceValueChanged = inputValue !== this._lastQueryTextSourceValue
+            || queryTextSourceReference !== this._lastQueryTextSourceReference;
+        this._lastQueryTextSourceValue = inputValue;
+        this._lastQueryTextSourceReference = queryTextSourceReference;
+
+        if (sourceValueChanged && inputValue && typeof (inputValue) === 'string') {
 
             const decodedInputValue = decodeURIComponent(inputValue);
 
@@ -336,7 +359,7 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
     protected onDispose(): void {
         this._webPartDisposed = true;
         window.removeEventListener('popstate', this._onScopedUrlChanged);
-        window.removeEventListener('hashchange', this._boundRender);
+        window.removeEventListener('hashchange', this._onHashChanged);
         if (this._pushStateCallback) {
             window.history.pushState = this._pushStateCallback;
         }
@@ -450,6 +473,13 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
         );
         this._propertyFieldCollectionData = PropertyFieldCollectionData;
         this._customCollectionFieldType = CustomCollectionFieldType;
+
+        const { default: IconNamePicker, loadIconNameOptions } = await import(
+            /* webpackChunkName: 'pnp-modern-search-property-pane' */
+            '../../controls/IconNamePicker/IconNamePicker'
+        );
+        this._iconNamePicker = IconNamePicker;
+        this._iconNameOptions = await loadIconNameOptions();
 
         const { PropertyPanePropertyEditor } = await import(
             /* webpackChunkName: 'pnp-modern-search-property-pane' */
@@ -907,13 +937,7 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
                 ],
                 selectedKey: this.properties.searchButtonDisplayMode || 'icon'
             }),
-            PropertyPaneTextField('searchIconName', {
-                label: webPartStrings.PropertyPane.SearchBoxStylingGroup.SearchIconNameLabel,
-                value: this.properties.searchIconName || '',
-                placeholder: 'Search',
-                description: webPartStrings.PropertyPane.SearchBoxStylingGroup.SearchIconNameDescription,
-                disabled: this.properties.searchButtonDisplayMode === 'text'
-            }),
+            this._getSearchIconNameField(),
             PropertyPaneTextField('searchButtonText', {
                 label: webPartStrings.PropertyPane.SearchBoxStylingGroup.SearchButtonTextLabel,
                 value: this.properties.searchButtonText || '',
@@ -931,6 +955,38 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
         ];
 
         return searchBoxStylingFields;
+    }
+
+    private _getSearchIconNameField(): IPropertyPaneField<IPropertyPaneCustomFieldProps> {
+        return {
+            type: PropertyPaneFieldType.Custom,
+            targetProperty: 'searchIconName',
+            properties: {
+                key: 'searchIconName',
+                onRender: (element, _context, changeCallback) => {
+                    // eslint-disable-next-line @rushstack/pair-react-dom-render-unmount -- paired with the custom field's onDispose callback
+                    ReactDom.render(React.createElement(this._iconNamePicker, {
+                        options: this._iconNameOptions,
+                        value: this.properties.searchIconName || '',
+                        placeholder: 'Search',
+                        ariaLabel: webPartStrings.PropertyPane.SearchBoxStylingGroup.SearchIconNameLabel,
+                        label: webPartStrings.PropertyPane.SearchBoxStylingGroup.SearchIconNameLabel,
+                        description: webPartStrings.PropertyPane.SearchBoxStylingGroup.SearchIconNameDescription,
+                        disabled: this.properties.searchButtonDisplayMode === 'text',
+                        onChange: iconName => {
+                            if (!changeCallback) {
+                                throw new Error('The icon picker property-pane change callback is unavailable.');
+                            }
+                            changeCallback('searchIconName', iconName);
+                        }
+                    }), element);
+                },
+                onDispose: element => {
+                    // eslint-disable-next-line @rushstack/pair-react-dom-render-unmount -- paired with the custom field's onRender callback
+                    ReactDom.unmountComponentAtNode(element);
+                }
+            }
+        };
     }
 
     private _resetSearchBoxStylingToDefault(): void {
@@ -1168,9 +1224,9 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
         const queryTextSource = DynamicPropertyHelper.tryGetSourceSafe(this.properties.queryText);
         if (!this.properties.advancedSearch && queryTextSource && this.properties.queryText?.reference?.localeCompare('PageContext:UrlData:fragment') === 0) {
             // Manually subscribe to hash change since the default property doesn't
-            window.addEventListener('hashchange', this._boundRender);
+            window.addEventListener('hashchange', this._onHashChanged);
         } else {
-            window.removeEventListener('hashchange', this._boundRender);
+            window.removeEventListener('hashchange', this._onHashChanged);
         }
     }
 
@@ -1409,14 +1465,33 @@ export default class SearchBoxWebPart extends BaseWebPart<ISearchBoxWebPartProps
 
     private pushStateHandler(state, key, path) {
 
+        const previousUrl = new URL(window.location.href);
         this._pushStateCallback.apply(history, [state, key, path]);
 
         const source = DynamicPropertyHelper.tryGetSourceSafe(this.properties.queryText);
 
         if (source && source.id === ComponentType.PageEnvironment) {
-            // Only re-render if the dynamic property value actually changed
             const currentValue = DynamicPropertyHelper.tryGetValueSafe(this.properties.queryText);
-            if (currentValue !== this._searchQueryText) {
+            let decodedCurrentValue = currentValue;
+            if (typeof currentValue === 'string') {
+                try {
+                    decodedCurrentValue = decodeURIComponent(currentValue);
+                } catch {
+                    decodedCurrentValue = currentValue;
+                }
+            }
+            const queryTextReference = this.properties.queryText.reference;
+            const queryParameter = queryTextReference.startsWith('PageContext:UrlData:queryParameters.')
+                ? queryTextReference.substring('PageContext:UrlData:queryParameters.'.length)
+                : undefined;
+            const queryParameterChanged = queryParameter
+                && previousUrl.searchParams.getAll(queryParameter).join('\0')
+                    !== new URL(window.location.href).searchParams.getAll(queryParameter).join('\0');
+            const sourceValueChanged = !queryParameter && decodedCurrentValue !== this._lastQueryTextSourceValue;
+
+            if (queryParameterChanged || sourceValueChanged) {
+                this._lastQueryTextSourceValue = undefined;
+                this._lastQueryTextSourceReference = undefined;
                 this.render();
             }
         }

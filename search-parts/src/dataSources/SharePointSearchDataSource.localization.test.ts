@@ -15,7 +15,7 @@ jest.mock('CommonStrings', () => ({
 }), { virtual: true });
 jest.mock('@microsoft/sp-core-library', () => ({
     Text: { format: (s: string, ...args: string[]) => args.reduce((acc, arg, i) => acc.replace(`{${i}}`, arg), s) },
-    Log: { warn: jest.fn() },
+    Log: { warn: jest.fn(), error: jest.fn() },
     Guid: {},
     ServiceScope: {}
 }));
@@ -34,7 +34,7 @@ jest.mock('../controls/PropertyPaneNonReactiveTextField/PropertyPaneNonReactiveT
 jest.mock('../helpers/DataFilterHelper', () => ({}));
 jest.mock('../helpers/EnumHelper', () => ({}));
 jest.mock('./AvailableDataSources', () => ({ BuiltinDataSourceProviderKeys: {}, DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS: 100 }));
-jest.mock('../common/Constants', () => ({ AutoCalculatedDataSourceFields: {}, SortableFields: {} }));
+jest.mock('../common/Constants', () => ({ AutoCalculatedDataSourceFields: {}, SortableFields: ['Author', 'Created', 'FileType'] }));
 jest.mock('../helpers/ObjectHelper', () => ({}));
 jest.mock('../layouts/AvailableTemplates', () => ({ BuiltinFilterTemplates: {} }));
 jest.mock('../styles/Common.module.scss', () => ({}));
@@ -46,6 +46,73 @@ jest.mock('@microsoft/sp-lodash-subset', () => ({
 }));
 
 import { SharePointSearchDataSource } from './SharePointSearchDataSource';
+
+describe('SharePointSearchDataSource sort suggestions', () => {
+    function createDataSource(getAvailableManagedProperties: jest.Mock, cachedFields = [{ key: 'Created', text: 'Created' }]): SharePointSearchDataSource {
+        const source: SharePointSearchDataSource = Object.create(SharePointSearchDataSource.prototype);
+        Object.defineProperties(source, {
+            properties: { value: {
+                sortList: [{ sortField: 'CustomAlias' }, { sortField: '{QueryString.sort}' }],
+                selectedProperties: ['Title', 'TITLE', 'FileType', 'Author']
+            } },
+            _sortableFields: { value: cachedFields },
+            _sharePointSearchService: { value: { getAvailableManagedProperties } }
+        });
+        return source;
+    }
+
+    it.each(['verified', 'notSortable', 'failed', 'unknown'])('preserves a saved row casing and its %s status without duplicating the field', status => {
+        const source = createDataSource(jest.fn());
+        const shared = [{ key: 'Title', text: 'Title', data: status, disabled: status === 'notSortable' }, { key: 'Created', text: 'Created' }];
+        const firstRow = source['getSortOptionsForRow'](shared, 'Title');
+        const secondRow = source['getSortOptionsForRow'](shared, 'TITLE');
+        expect(firstRow[0]).toEqual({ key: 'Title', text: 'Title', data: status, disabled: status === 'notSortable' });
+        expect(secondRow[0]).toEqual({ key: 'TITLE', text: 'TITLE', data: status, disabled: status === 'notSortable' });
+        expect(secondRow.filter(option => String(option.key).toLowerCase() === 'title')).toHaveLength(1);
+        expect(shared[0].key).toBe('Title');
+        expect(secondRow[1]).toEqual(shared[1]);
+    });
+
+    it('merges suggestions and shows only fields with sortable flags', async () => {
+        const source = createDataSource(jest.fn().mockResolvedValue([
+            { name: 'RefinableString199' }, { name: 'title' }
+        ]));
+        const options = await source['getCheckedSortFields']();
+        expect(options.map(option => [option.key, option.data, Boolean(option.disabled)])).toEqual([
+            ['Author', 'verified', false],
+            ['RefinableString199', 'verified', false],
+            ['Created', 'verified', false]
+        ]);
+    });
+
+    it('checks suggestions beyond the former 100-field limit', async () => {
+        const source = createDataSource(jest.fn().mockResolvedValue(
+            [...Array.from({ length: 110 }, (_, index) => ({ name: `Field${index}` })), { name: 'RefinableString199' }]
+        ));
+        const options = await source['getCheckedSortFields']();
+        expect(options.find(option => option.key === 'Field109')).toBeUndefined();
+        expect(options.find(option => option.key === 'RefinableString199')).toMatchObject({ data: 'verified' });
+    });
+
+    it('retains configured and built-in suggestions when discovery fails', async () => {
+        const source = createDataSource(jest.fn().mockRejectedValue(new Error('HTTP 403')));
+        const options = await source['getCheckedSortFields']();
+        expect(options.map(option => option.key)).toEqual([
+            'Author', 'Created'
+        ]);
+        expect(options.find(option => option.key === 'Author')).toMatchObject({ data: 'verified' });
+    });
+
+    it('recovers verified built-in suggestions after an empty cache when discovery fails', async () => {
+        const source = createDataSource(jest.fn().mockRejectedValue(new Error('HTTP 403')), []);
+        source.properties.sortList = [];
+        source.properties.selectedProperties = [];
+
+        const options = await source['getCheckedSortFields']();
+        expect(options.map(option => option.key)).toEqual(['Author', 'Created']);
+        expect(options.every(option => option.data === 'verified')).toBe(true);
+    });
+});
 
 const FINANCE_ID = '8ead6aea-9b46-4831-9b06-1c4d8410f672';
 const INFRA_ID = '8a7d788f-96d7-4b84-a005-0377dce115e1';

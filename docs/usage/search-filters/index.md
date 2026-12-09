@@ -2,6 +2,8 @@
 
 The 'Filters' Web Part allows to filter the current results displayed in a 'Search Results' Web Part. This component is higly configurable to meet you requirements and it works for all data sources.
 
+Combo-box inputs and their dropdown lists retain the default white Fluent background regardless of the SharePoint section color, with matching default text colors. The surrounding filter layout continues to use the section theme.
+
 !["PnP Search Filters Web Part"](../../assets/webparts/search-filters/search_filters_wp_picker.png){: .center}
 
 !["PnP Search Filters Web Part"](../../assets/webparts/search-filters/search_filters_wp_default.png){: .center}
@@ -31,7 +33,7 @@ The filter settings are as follow:
 | **Setting** | **Description** |
 |------------|-----------------|
 | **Display Name** | A friendly name for the filter |
-| **Filter field** | The internal data source field to use as filter. Here you can select a field from the current data source (if data have been already retrieved) of type your own custom value (press enter to validate).
+| **Filter field** | The internal data source field to use as a filter. Suggestions come from connected Results web parts when results are available. You can also type a field name or alias and press Enter; existing values are preserved. See [SharePoint refiner checks](#sharepoint-refiner-checks) for the optional, non-blocking status shown for SharePoint Search suggestions. Static and custom filters may follow different rules. |
 | **# of values** | The maximum number of values to retrieve for a filter, up to 1000. When left unset, SharePoint Search defaults to 100 and Microsoft Search to 10. The field shows the default as a hint when all connected results sources have the same known default; it does not save that hint as a configured limit. Enter a number to override the default. |
 | **Show warning when limit is reached** | Off by default. When enabled, an info icon appears after the filter title if the connected API returns a number of refiner or aggregation values equal to or greater than the configured **# of values** limit. Hover the icon to see the warning details. |
 | **Template** | The template to use to display filter values. The builtin templates are: </br><ul><li>**Check box** <p align="center">!["Check box"](../../assets/webparts/search-filters/checkbox_template.png)</p></li><li>**Date range** <p align="center">!["Date range"](../../assets/webparts/search-filters/daterange_template.png)</p></li><li>**Date interval** <p align="center">!["Date interval"](../../assets/webparts/search-filters/dateinterval_template.png)</p></li><li>**Combo** <p align="center">!["Combo"](../../assets/webparts/search-filters/combo_template.png)</p></br> You can search a value directly in the list by typing keywords in the combo text field.</br></br><li>**People Template** <p align="center">!["People Template"](../../assets/webparts/search-filters/people_template.png) (a refiner for people values)</p></li><li>**People Picker** (searchable picker for tenant users)</li><li>**Hierarchical Refiner** (taxonomy tree for parent/child terms)</li></ul>
@@ -42,6 +44,12 @@ The filter settings are as follow:
 | **Operator between values** | If multi values is selected, the operator to use between values (OR/AND).
 | **Sort values by** | Sort values by name or by count.
 | **Sort direction** | Sort values in ascending/descending order.
+
+### SharePoint refiner checks
+
+When all connected Results web parts use SharePoint Search, opening a built-in refiner's field dropdown checks suggested fields against the bundled managed-property schema snapshot. Only properties with a displayed Refine flag are shown, with a green check mark labeled **Refinable in schema snapshot**. Properties absent from the snapshot or without that flag are omitted. If the snapshot cannot be loaded, no suggestions are shown and details are logged in the browser console.
+
+The snapshot was captured from one tenant's managed-property list and is not a live check of the current tenant, site, aliases, or search results. Flags hidden in that list cannot be verified, so an omitted suggestion is not conclusive proof that it cannot be used. Being marked refinable does not guarantee values for a particular query. Check the applicable [search schema](https://learn.microsoft.com/en-us/sharepoint/manage-search-schema) when in doubt. The check does not run for static People Picker or custom filter controls, or when connected sources include Microsoft Search or other data sources. Existing field values are preserved, and manually entered fields and aliases are not blocked or checked.
 
 ### Restricting the People Picker by email domain
 
@@ -71,6 +79,8 @@ Multiple selected values continue to use the configured **Operator between value
 Use **Show warning when limit is reached** together with **# of values** when a filter can return many refiner or aggregation values.
 
 When the warning is enabled, an info icon is shown next to the filter title if the connected API reports that the configured **# of values** limit was reached. This means the visible filter list may be truncated and not all matching values are currently shown.
+
+The warning reflects the current response. A completed search with no refiner values clears previous limit counts and warnings while retaining the filter controls needed to clear selections. With multiple connected Results web parts, a warning remains when another applicable source currently reports that its limit was reached.
 
 For troubleshooting, PnP Modern Search also writes a browser console message for each refiner or aggregation showing how many values were returned by the API and what limit was configured. When the returned count matches or exceeds the configured limit, the message is emitted as a warning and notes that additional values may have been truncated by the API.
 
@@ -102,8 +112,9 @@ When the **Hierarchical Refiner** template is selected, a **Hierarchical Setting
 |------------|-----------------|
 | **Term Set** | Select the term set used to build the tree. Term sets are grouped by term group, and you can search within available term sets. |
 | **Cache Duration** | Number of days to cache retrieved terms (1-5 days, default 3). |
-| **Hide nodes not in the current data set** | Removes branches that do not contain any values returned in the current result set. This option is useful when many terms are never or rarely used, making large parts of the tree irrelevant. |
+| **Hide nodes not in the current data set** | Removes branches that do not contain any values returned in the current result set. This option is useful when many terms are never or rarely used, making large parts of the tree irrelevant. When a completed search returns zero results, no selectable nodes are displayed (a "No values for this filter" message is shown instead); if a term is already selected, only that term and its ancestor path remain visible so the selection can be cleared. |
 | **Expand all nodes by default** | Expands the full taxonomy tree when the filter loads. This is different from the general **Expand by default** option, which only expands the root level. |
+| **Show parent term in selection pills** | Displays the immediate parent in the refiner's selection pill and the selected-filter summary above Search Results, for example `B:123` instead of `123`. Off by default. Root terms, tree labels, and filtering are unchanged. |
 | **Refresh Cache Now** | Clears the cached terms for the selected term set. The terms are fetched again the next time the hierarchical tree is loaded. |
 
 #### Option behavior with hierarchical template
@@ -127,6 +138,9 @@ When the **Hierarchical Refiner** template is selected, a **Hierarchical Setting
 
 - Selecting a parent node applies a taxonomy parent token so the selection includes child terms.
 - Selecting a leaf node applies that specific term only.
+- GUID-backed refiners distinguish terms with identical labels in different branches. Use a managed property mapped to the taxonomy ID crawled property when your term set contains duplicate labels.
+- Label-only matches are used only when the label is unique across the full term set, even if other branches are hidden.
+- Clearing a parent restored from an older filter link also clears the plain-label value saved with that parent.
 - If the search response does not contain a matching leaf refiner bucket, the fallback exact-term token preserves the term GUID's hyphens.
 - When a hierarchical value is already selected, the component automatically expands the selected branch so users can see the current context.
 

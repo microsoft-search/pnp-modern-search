@@ -197,7 +197,11 @@ define([], function () {
                     SortFieldUserSortLabel: "Käyttäjälajittelu",
                     EditSortLabel: "Muokkaa lajittelujärjestystä",
                     SortInvalidSortableFieldMessage: "Tämä ominaisuus ei ole lajiteltava",
-                    SortFieldColumnPlaceholder: "Valitse kenttä..."
+                    SortFieldColumnPlaceholder: "Valitse kenttä...",
+                    SortCheckVerified: "Lajiteltavissa rakenteen tilannekuvan mukaan",
+                    SortCheckFailed: "Rakenteen tilannekuvan tarkistus epäonnistui",
+                    SortCheckNotSortable: "Ei lajiteltavissa rakenteen tilannekuvan mukaan",
+                    SortCheckUnknown: "Ei tarkistettu"
                 }
             }
         },
@@ -216,7 +220,10 @@ define([], function () {
             DownloadCurrentDataAsCSVButtonText: "Vie hakutulos",
             ExportTextOnlyColumn: "{0} [Vain teksti]",
             ExportSearchResultsError: "Vientiä ei voitu suorittaa loppuun. Yritä uudelleen. Jos haku muuttui, vie päivitetyt tulokset.",
-            ExportSearchResultsDismissError: "Sulje vientivirhe"
+            ExportSearchResultsDismissError: "Sulje vientivirhe",
+            ExportSearchResultsMissingColumnsWarning: "Vienti on poistettu käytöstä, koska vientisarakkeita ei ole määritetty. Määritä sarakkeet verkko-osan CSV-vientiasetuksissa.",
+            ExportSearchResultsInvalidColumnsWarning: "Vienti on poistettu käytöstä, koska vientisarakkeiden määritys on virheellinen. Korjaa se verkko-osan CSV-vientiasetuksissa.",
+            SearchResultsMissingTitleWarning: "Näytä otsikko on käytössä, mutta verkko-osalle ei ole asetettu otsikkoa. Kirjoita otsikko suoraan verkko-osaan muokkaustilassa. Myös Näytä kaikki -linkki edellyttää otsikkoa."
         },
         Layouts: {
             Debug: {
@@ -266,6 +273,12 @@ define([], function () {
                 EnableDownload: "Salli lataus",
                 EnableCurrentDataCsvExport: "Ota nykyisten tietojen lataus CSV-muodossa käyttöön",
                 ExportColumnsJsonLabel: "Vietävät sarakkeet (JSON)",
+                CsvExportGroupName: "CSV-vienti",
+                EditExportColumnsButtonLabel: "Määritä vietävät sarakkeet",
+                ExportColumnsEditorDescription: "Valitse vietävät hallitut ominaisuudet ja anna CSV-sarakkeiden näyttönimet. Tallenna päivittää JSON-määrityksen; Peruuta jättää sen ennalleen.",
+                ExportColumnSelectedLabel: "Vie",
+                ExportManagedPropertyLabel: "Hallittu ominaisuus",
+                ExportColumnsEditorInvalidJson: "Nykyinen JSON-määritys on virheellinen. Peruuta ja korjaa se JSON-tekstikentässä ennen tämän muokkaimen avaamista uudelleen.",
                 ExportColumnsMissingPropertiesError: "Nämä vientiominaisuudet puuttuvat tietolähteen valituista ominaisuuksista: {0}. Lisää ne valittuihin ominaisuuksiin tai poista ne vientimäärityksestä.",
                 ExportColumnsJsonDescription: "Määritä JSON-objekti, joka yhdistää hallittujen ominaisuuksien nimet CSV-sarakkeiden otsikoihin. Esimerkki: {\"Title\":\"Title\",\"Author\":\"Created by\"}.",
                 ExportColumnsJsonValidationError: "Anna kelvollinen JSON-objekti, jossa on vähintään yksi hallitun ominaisuuden ja sarakeotsikon määritys.",

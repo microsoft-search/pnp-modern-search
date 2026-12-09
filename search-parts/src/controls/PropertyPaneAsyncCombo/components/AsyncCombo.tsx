@@ -16,6 +16,8 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
      * Flag to avoid options asynchronous fetch overlap
      */
     private searchInProgress: boolean;
+    private optionsLoaded: boolean = false;
+    private optionsVersion: number = 0;
 
     public constructor(props: IAsyncComboProps) {
         super(props);
@@ -179,18 +181,42 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
     }
 
     public componentDidUpdate(prevProps: IAsyncComboProps, prevState: IAsyncComboState) {
-        if (!isEqual(this.props.textDisplayValue, prevProps.textDisplayValue) && !isEqual(this.props.textDisplayValue, this.state.textDisplayValue)) {
-          this.setState({textDisplayValue: this.getTextDisplayValue()});
-        }
-        
-        if (this.props.availableOptions && !isEqual(this.props.availableOptions, prevProps.availableOptions) 
-            || !isEqual(this.props.stateKey, prevProps.stateKey)) {
+        const selectedKeysChanged = this.props.allowMultiSelect && !isEqual(this.props.defaultSelectedKeys, prevProps.defaultSelectedKeys);
+        const optionsChanged = (this.props.availableOptions && !isEqual(this.props.availableOptions, prevProps.availableOptions))
+            || !isEqual(this.props.stateKey, prevProps.stateKey);
 
-            this.setState({
-                options: this.props.availableOptions.map(x => ({...x})),
-                textDisplayValue: this.getTextDisplayValue()
+        const singleKeyChanged = !this.props.allowMultiSelect && !isEqual(this.props.defaultSelectedKey, prevProps.defaultSelectedKey);
+        const displayValueChanged = !isEqual(this.props.textDisplayValue, prevProps.textDisplayValue);
+
+        if (selectedKeysChanged || optionsChanged) {
+            if (optionsChanged) {
+                this.optionsLoaded = false;
+                this.optionsVersion++;
+            }
+            this.setState(state => this.getSynchronizedState(state, selectedKeysChanged, optionsChanged, singleKeyChanged));
+        } else if (singleKeyChanged) {
+            this.setState({ textDisplayValue: this.props.textDisplayValue || this.props.defaultSelectedKey || '' });
+        } else if (displayValueChanged && !isEqual(this.props.textDisplayValue, this.state.textDisplayValue)) {
+            this.setState({ textDisplayValue: this.props.textDisplayValue === '' ? '' : this.getTextDisplayValue() });
+        }
+    }
+
+    private getSynchronizedState(state: IAsyncComboState, selectedKeysChanged: boolean, optionsChanged: boolean, singleKeyChanged: boolean): IAsyncComboState {
+        const selectedKeys = selectedKeysChanged ? (this.props.defaultSelectedKeys || []) : state.selectedOptionKeys;
+        const options = optionsChanged ? (this.props.availableOptions || []).map(x => ({ ...x })) : [...state.options];
+        if (this.props.allowMultiSelect) {
+            selectedKeys.forEach(key => {
+                if (!options.some(option => option.key === key)) {
+                    options.push({ key, text: key });
+                }
             });
         }
+        return {
+            ...state,
+            selectedOptionKeys: selectedKeys,
+            options,
+            textDisplayValue: singleKeyChanged ? (this.props.textDisplayValue || this.props.defaultSelectedKey || '') : this.getTextDisplayValue(state)
+        };
     }
 
     public async onChange(event: React.FormEvent<IComboBox>, option?: IComboBoxOption, index?: number, value?: string) {
@@ -213,12 +239,17 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
 
                 if (!this.props.searchAsYouType) {
 
+                    const newOption: IComboBoxOption = { key: value, text: value };
+                    if (this.props.addUnlistedSingleValueToOptions === false) {
+                        this.props.onUpdate(newOption);
+                        return;
+                    }
+
                     // Case where the user starts to enter manual values without opening the dropdown values so the options are no fetched yet
                     if (this.props.availableOptions.length === 0) {
                         await this.getOptions();
                     }
 
-                    const newOption: IComboBoxOption = { key: value, text: value };
                     let options = update(this.state.options, {$push: [newOption] });
 
                     options = this.sortOptions(options);
@@ -314,17 +345,12 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
 
     private onRenderOption(option: IComboBoxOption, defaultRender?: (renderProps?: IComboBoxOption) => JSX.Element): JSX.Element {
 
-        if (this.props.onRenderOption) {
-            return this.props.onRenderOption(option, defaultRender);
-        } else {
-            if (option.key === LOADING_KEY) {
-                return  <div className={styles.spinner} style={{height: "100%"}}>
-                            <Spinner styles={{root: { height: "100%"}}} key={option.key} size={SpinnerSize.small}/>
-                        </div>;
-            } else {
-                return defaultRender(option);
-            }
+        if (option.key === LOADING_KEY) {
+            return  <div className={styles.spinner} style={{height: "100%"}}>
+                        <Spinner styles={{root: { height: "100%"}}} key={option.key} size={SpinnerSize.small}/>
+                    </div>;
         }
+        return this.props.onRenderOption ? this.props.onRenderOption(option, defaultRender) : defaultRender(option);
     }
 
     /**
@@ -334,11 +360,14 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
     private async getOptions(inputText?: string): Promise<void> {
 
         // Case when user opens the dropdown multiple times on the same field
-        if (this.state.options.length > 0 && !this.props.searchAsYouType) {
+        if (this.state.options.length > 0 && !this.props.searchAsYouType
+            && (this.optionsLoaded || this.props.availableOptions?.length > 0)
+            && (!this.props.loadOptionsOnFirstOpen || this.optionsLoaded)) {
             return;
         } else {
 
             let options: IComboBoxOption[] = [];
+            const optionsVersion = this.optionsVersion;
 
             this.setState({
                 options: [
@@ -352,16 +381,21 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
             });
 
             if (this.props.onLoadOptions) {
-                options = await this.props.onLoadOptions(inputText);
+                options = [...await this.props.onLoadOptions(inputText)];
             } else {
                 options = [];
             }
+            if (optionsVersion !== this.optionsVersion) {
+                return;
+            }
+            this.optionsLoaded = true;
     
             if (!this.props.searchAsYouType) {
 
                 if (!this.props.allowMultiSelect) {
                     
-                    if (options.filter(e => { return e.key === this.props.defaultSelectedKey; }).length === 0) {
+                    if (this.props.addUnlistedSingleValueToOptions !== false
+                        && options.filter(e => { return e.key === this.props.defaultSelectedKey; }).length === 0) {
                         options.push({
                             key: this.props.defaultSelectedKey,
                             text: this.props.textDisplayValue ? this.props.textDisplayValue : this.props.defaultSelectedKey as string
@@ -369,7 +403,7 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
                     }
                 } else {
 
-                    this.props.defaultSelectedKeys.map(defaultKey => {
+                    this.state.selectedOptionKeys.forEach(defaultKey => {
     
                         if (options.filter(e => { return e.key === defaultKey; }).length === 0) {
                             options.push({
@@ -385,7 +419,6 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
             
             this.setState({
                 options: options,
-                selectedOptionKeys: this.props.defaultSelectedKeys,
             });
 
             if (this.props.onUpdateOptions) {
@@ -395,7 +428,7 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
         }
     }
 
-    private getTextDisplayValue(): string {
+    private getTextDisplayValue(state: IAsyncComboState = this.state): string {
 
         let initialValue: string = null;
 
@@ -411,7 +444,7 @@ export class AsyncCombo extends React.Component<IAsyncComboProps, IAsyncComboSta
                 if (this.props.defaultSelectedKey) {
                     initialValue = this.props.defaultSelectedKey;
                 } else {
-                    initialValue = this.state.textDisplayValue;
+                    initialValue = state.textDisplayValue;
                 }
             }
         }

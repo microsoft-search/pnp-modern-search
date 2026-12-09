@@ -32,6 +32,10 @@ declare interface ISearchFiltersWebPartStrings {
         },
         DataFilterCollection: {
             SelectFilterComboBoxLabel: string;
+            RefinerCheckVerified: string;
+            RefinerCheckUnknown: string;
+            RefinerCheckFailed: string;
+            RefinerCheckNotRefinable: string;
             FilterNameLabel: string;
             FilterMaxBuckets: string;
             FilterMaxBucketsWarning: string;
@@ -53,6 +57,7 @@ declare interface ISearchFiltersWebPartStrings {
             AllowedEmailDomainsInvalidEntry: string;
             FilterExpandByDefault: string;
             ExpandAllNodesByDefault: string;
+            ShowParentInSelectionPill: string;
             HideNodesNotInDataSet: string;
             FilterType: string;
             FilterTypeRefiner: string;

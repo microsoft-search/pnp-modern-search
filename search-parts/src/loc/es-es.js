@@ -200,7 +200,11 @@ define([], function () {
                     SortFieldUserSortLabel: "Ordenación por usuario",
                     EditSortLabel: "Editar la configuración de ordenación",
                     SortInvalidSortableFieldMessage: "Esta propiedad no es ordenable",
-                    SortFieldColumnPlaceholder: "Seleccione el campo..."
+                    SortFieldColumnPlaceholder: "Seleccione el campo...",
+                    SortCheckVerified: "Ordenable en la instantánea del esquema",
+                    SortCheckFailed: "Error al comprobar la instantánea del esquema",
+                    SortCheckNotSortable: "No ordenable en la instantánea del esquema",
+                    SortCheckUnknown: "Sin comprobar"
                 }
             }
         },
@@ -219,7 +223,10 @@ define([], function () {
             DownloadCurrentDataAsCSVButtonText: "Exportar resultado de búsqueda",
             ExportTextOnlyColumn: "{0} [Solo texto]",
             ExportSearchResultsError: "No se pudo completar la exportación. Inténtelo de nuevo. Si cambió la búsqueda, exporte los resultados actualizados.",
-            ExportSearchResultsDismissError: "Cerrar error de exportación"
+            ExportSearchResultsDismissError: "Cerrar error de exportación",
+            ExportSearchResultsMissingColumnsWarning: "La exportación está deshabilitada porque no hay columnas de exportación configuradas. Configure las columnas en los ajustes de exportación CSV del elemento web.",
+            ExportSearchResultsInvalidColumnsWarning: "La exportación está deshabilitada porque la configuración de las columnas de exportación no es válida. Corríjala en los ajustes de exportación CSV del elemento web.",
+            SearchResultsMissingTitleWarning: "Mostrar título está habilitado, pero el elemento web no tiene título. Introduzca un título directamente en el elemento web durante la edición. El enlace Ver todo también requiere un título."
         },
         Layouts: {
             Debug: {
@@ -269,6 +276,12 @@ define([], function () {
                 EnableDownload: "Activar la descarga de archivos",
                 EnableCurrentDataCsvExport: "Habilitar la descarga de los datos actuales como CSV",
                 ExportColumnsJsonLabel: "Columnas de exportación (JSON)",
+                CsvExportGroupName: "Exportación CSV",
+                EditExportColumnsButtonLabel: "Configurar columnas de exportación",
+                ExportColumnsEditorDescription: "Seleccione las propiedades administradas que desea exportar e introduzca los nombres para mostrar de las columnas CSV. Guardar actualiza la asignación JSON; Cancelar la deja sin cambios.",
+                ExportColumnSelectedLabel: "Exportar",
+                ExportManagedPropertyLabel: "Propiedad administrada",
+                ExportColumnsEditorInvalidJson: "La asignación JSON existente no es válida. Cancele y corríjala en el cuadro de texto JSON antes de volver a abrir este editor.",
                 ExportColumnsMissingPropertiesError: "Estas propiedades de exportación no están entre las propiedades seleccionadas del origen de datos: {0}. Agréguelas o elimínelas de la asignación de exportación.",
                 ExportColumnsJsonDescription: "Escriba un objeto JSON que asigne nombres de propiedades administradas a los encabezados de columna CSV. Ejemplo: {\"Title\":\"Title\",\"Author\":\"Created by\"}.",
                 ExportColumnsJsonValidationError: "Escriba un objeto JSON válido con al menos una asignación de propiedad administrada a encabezado de columna.",

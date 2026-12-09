@@ -60,8 +60,9 @@ import { ExtensibilityConfigurationHelper } from '../../helpers/ExtensibilityCon
 import { HandlebarsCustomizationTracker } from '../../helpers/HandlebarsCustomizationTracker';
 import { PeoplePickerDomainHelper } from '../../helpers/PeoplePickerDomainHelper';
 import { IStaticPeopleFilterConfiguration } from './IStaticPeopleFilterConfiguration';
-import { getCommonDefaultMaxBuckets } from '../../dataSources/AvailableDataSources';
+import { BuiltinDataSourceProviderKeys, getCommonDefaultMaxBuckets } from '../../dataSources/AvailableDataSources';
 import MaxBucketsEditor from './components/MaxBucketsEditor';
+import { renderRefinerCheckOption } from './components/RefinerCheckOption';
 
 const LogSource = "SearchFiltersWebPart";
 
@@ -71,6 +72,7 @@ interface IHierarchicalFilterConfiguration extends IDataFilterConfiguration {
     cacheDuration?: number;
     hideNodesNotInDataSet?: boolean;
     expandAllNodesByDefault?: boolean;
+    showParentInSelectionPill?: boolean;
     showLimitExceededWarning?: boolean;
 }
 
@@ -746,6 +748,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                     configuration.cacheDuration = correspondingNewConfig.cacheDuration;
                     configuration.hideNodesNotInDataSet = correspondingNewConfig.hideNodesNotInDataSet;
                     configuration.expandAllNodesByDefault = correspondingNewConfig.expandAllNodesByDefault;
+                    configuration.showParentInSelectionPill = correspondingNewConfig.showParentInSelectionPill;
                 }
 
                 return configuration;
@@ -1034,6 +1037,25 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
     private getFilterSettings(): IPropertyPaneField<any>[] {
 
         let availableFieldOptionsFromResults: IComboBoxOption[] = [];
+        const connectedResults = this._dataSourceDynamicProperties
+            .map(property => DynamicPropertyHelper.tryGetValueSafe(property));
+        const canCheckSharePointRefiners = connectedResults.length > 0
+            && connectedResults.every(data => data?.dataSourceKey === BuiltinDataSourceProviderKeys.SharePointSearch);
+        let refinerCheck: Promise<IComboBoxOption[]> | undefined;
+        const loadCheckedOptions = (): Promise<IComboBoxOption[]> => {
+            if (!refinerCheck) {
+                refinerCheck = import(
+                    /* webpackChunkName: 'pnp-modern-search-managed-property-schema' */
+                    '../../helpers/ManagedPropertySchema'
+                )
+                    .then(({ checkRefinerSchemaOptions }) => checkRefinerSchemaOptions(availableFieldOptionsFromResults))
+                    .catch(error => {
+                        Log.error(LogSource, error instanceof Error ? error : new Error(String(error)), this.context.serviceScope);
+                        return [];
+                    });
+            }
+            return refinerCheck;
+        };
         const defaultMaxBuckets = getCommonDefaultMaxBuckets(this._dataSourceDynamicProperties.map(property => {
             const data: IDataResultSourceData | undefined = DynamicPropertyHelper.tryGetValueSafe(property);
             return data?.defaultMaxBuckets;
@@ -1078,17 +1100,24 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                 type: this._customCollectionFieldType.custom,
                 required: true,
                 onCustomRender: (field, value, onUpdate, item) => {
+                    const checkRefiners = canCheckSharePointRefiners
+                        && item.selectedTemplate !== BuiltinFilterTemplates.StaticPeople
+                        && !this.availableFilterControlDefinitions.some(control => control.key === item.selectedTemplate);
                     return (
                         React.createElement("div", { title: item[field.id] ? item[field.id] : '' },
                             React.createElement(AsyncCombo, {
                                 allowFreeform: true,
-                                availableOptions: availableFieldOptionsFromResults, // We remove already selected fields
+                                availableOptions: checkRefiners ? [] : availableFieldOptionsFromResults,
+                                loadOptionsOnFirstOpen: checkRefiners,
+                                addUnlistedSingleValueToOptions: !checkRefiners,
+                                stateKey: checkRefiners ? JSON.stringify(availableFieldOptionsFromResults) : undefined,
                                 placeholder: webPartStrings.PropertyPane.DataFilterCollection.SelectFilterComboBoxLabel,
                                 textDisplayValue: item[field.id] ? item[field.id] : '',
                                 defaultSelectedKey: item[field.id] ? item[field.id] : '',
                                 onLoadOptions: () => {
-                                    return Promise.resolve(availableFieldOptionsFromResults);
+                                    return checkRefiners ? loadCheckedOptions() : Promise.resolve(availableFieldOptionsFromResults);
                                 },
+                                onRenderOption: checkRefiners ? renderRefinerCheckOption : undefined,
                                 onUpdateOptions: () => { },
                                 onUpdate: (filterValue: IComboBoxOption) => {
                                     onUpdate(field.id, filterValue.key);
@@ -1408,6 +1437,8 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                             const effectiveCacheDuration = item.cacheDuration ?? 3;
                             const hideNodesNotInDataSet = item.hideNodesNotInDataSet ?? false;
                             const expandAllNodesByDefault = item.expandAllNodesByDefault ?? false;
+                            const showParentInSelectionPill = item.showParentInSelectionPill ?? false;
+                            const showParentLabel = webPartStrings.PropertyPane.DataFilterCollection.ShowParentInSelectionPill;
 
                             if (!showModal) {
                                 return React.createElement("div", {
@@ -1537,6 +1568,16 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                                             label: webPartStrings.PropertyPane.DataFilterCollection.ExpandAllNodesByDefault,
                                             onChange: (ev, checked?: boolean) => {
                                                 onUpdate('expandAllNodesByDefault', checked ?? false);
+                                            }
+                                        })
+                                    ),
+
+                                    React.createElement("div", { style: { marginBottom: '20px' } },
+                                        React.createElement(Checkbox, {
+                                            checked: showParentInSelectionPill,
+                                            label: showParentLabel,
+                                            onChange: (_ev, checked) => {
+                                                onUpdate('showParentInSelectionPill', checked ?? false);
                                             }
                                         })
                                     ),
@@ -2312,7 +2353,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
 
                 // 1. Concatenate all values from all connected results Web Parts
                 allAvailableFieldsFromResults = allAvailableFieldsFromResults.concat(dataSourceData.availableFieldsFromResults);
-                allAvailableFilters = allAvailableFilters.concat(dataSourceData.availablefilters as IFilterResultWithLimitInfo[]);
+                allAvailableFilters = allAvailableFilters.concat(cloneDeep(dataSourceData.availablefilters) as IFilterResultWithLimitInfo[]);
 
                 // Merge all custom registred Handlebars helpers from all connected Search Results Web Parts
                 if (dataSourceData.handlebarsContext) {

@@ -30,6 +30,7 @@ import { Dropdown, IComboBoxOption, IDropdownProps, ITextFieldProps, TextField }
 import { ISharePointSearchQuery, SortDirection, ISort } from "../models/search/ISharePointSearchQuery";
 import { AsyncCombo } from '../controls/PropertyPaneAsyncCombo/components/AsyncCombo';
 import { IAsyncComboProps } from '../controls/PropertyPaneAsyncCombo/components/IAsyncComboProps';
+import { renderCheckOption } from '../controls/PropertyPaneAsyncCombo/components/CheckOption';
 import { DateHelper } from '../helpers/DateHelper';
 import { PropertyPaneNonReactiveTextField } from '../controls/PropertyPaneNonReactiveTextField/PropertyPaneNonReactiveTextField';
 import { ITerm } from '../services/taxonomyService/ITaxonomyItems';
@@ -360,6 +361,14 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
 
     public getPropertyPaneGroupsConfiguration(): IPropertyPaneGroup[] {
 
+        let sortCheck: Promise<IComboBoxOption[]> | undefined;
+        const loadCheckedSortOptions = (): Promise<IComboBoxOption[]> => {
+            if (!sortCheck) {
+                sortCheck = this.getCheckedSortFields();
+            }
+            return sortCheck;
+        };
+
         return [
             {
                 groupName: commonStrings.DataSources.SharePointSearch.SourceName,
@@ -431,12 +440,27 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                                 required: true,
                                 onCustomRender: ((field, value, onUpdate, item, itemId, onError) => {
 
+                                    const selectedField: string = item[field.id] || '';
                                     return React.createElement("div", { key: `${field.id}-${itemId}` },
                                         React.createElement(AsyncCombo, {
-                                            defaultSelectedKey: item[field.id] ? item[field.id] : '',
+                                            defaultSelectedKey: selectedField,
                                             allowMultiSelect: false,
                                             allowFreeform: true,
-                                            availableOptions: this._sortableFields,
+                                            availableOptions: [],
+                                            loadOptionsOnFirstOpen: true,
+                                            addUnlistedSingleValueToOptions: false,
+                                            stateKey: JSON.stringify([
+                                                this.properties.selectedProperties,
+                                                this.properties.sortList?.map(sort => sort.sortField)
+                                            ]),
+                                            onLoadOptions: () => loadCheckedSortOptions()
+                                                .then(options => this.getSortOptionsForRow(options, selectedField)),
+                                            onRenderOption: (option, defaultRender) => renderCheckOption(option, {
+                                                verified: commonStrings.DataSources.SearchCommon.Sort.SortCheckVerified,
+                                                failed: commonStrings.DataSources.SearchCommon.Sort.SortCheckFailed,
+                                                notSortable: commonStrings.DataSources.SearchCommon.Sort.SortCheckNotSortable,
+                                                unknown: commonStrings.DataSources.SearchCommon.Sort.SortCheckUnknown
+                                            }, defaultRender),
                                             onUpdateOptions: ((options: IComboBoxOption[]) => {
                                                 this._sortableFields = options;
                                             }).bind(this),
@@ -927,6 +951,49 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
         });
 
         return this._availableManagedProperties;
+    }
+
+    private getSortOptionsForRow(options: IComboBoxOption[], selectedField: string): IComboBoxOption[] {
+        return options.map(option => String(option.key).toLowerCase() === selectedField.toLowerCase()
+            ? { ...option, key: selectedField, text: selectedField }
+            : option);
+    }
+
+    private async getCheckedSortFields(): Promise<IComboBoxOption[]> {
+        let discovered: string[] = [];
+        try {
+            discovered = (await this._sharePointSearchService.getAvailableManagedProperties()).map(property => property.name);
+        } catch (error) {
+            Log.error('[SharePointSearchDataSource.getCheckedSortFields()]',
+                error instanceof Error ? error : new Error(String(error)), this.serviceScope);
+        }
+
+        const fields = [
+            ...(this.properties.sortList || []).map(sort => sort.sortField),
+            ...(this.properties.selectedProperties || []),
+            ...discovered,
+            ...this._sortableFields.map(option => String(option.key)),
+            ...SortableFields
+        ];
+        const seen = new Set<string>();
+        const options: IComboBoxOption[] = fields.filter(field => {
+            if (!field || seen.has(field.toLowerCase())) {
+                return false;
+            }
+            seen.add(field.toLowerCase());
+            return true;
+        }).map(field => ({ key: field, text: field, data: 'unknown' }));
+        try {
+            const { checkSortSchemaOptions } = await import(
+                /* webpackChunkName: 'pnp-modern-search-managed-property-schema' */
+                '../helpers/ManagedPropertySchema'
+            );
+            return checkSortSchemaOptions(options);
+        } catch (error) {
+            Log.error('[SharePointSearchDataSource.getCheckedSortFields()]',
+                error instanceof Error ? error : new Error(String(error)), this.serviceScope);
+            return [];
+        }
     }
 
     private async _convertToSortList(sortList: ISortFieldConfiguration[]): Promise<ISort[]> {

@@ -4,6 +4,8 @@ The 'Search box' Web Part allows users to enter free text search queries connect
 
 The input uses compact SharePoint styling with small, 2-pixel corners, a theme-aware border and focus outline, and an inset search button. Its default height is 32 pixels; an explicitly configured height or color still takes precedence. The advanced scope icon stays inside the same input outline. Suggestions and search behavior are unchanged.
 
+The input retains the default white Fluent background regardless of the SharePoint section color, with matching default text and placeholder colors. Configured text and placeholder colors still take precedence.
+
 !["pnp Search Box Web Part"](../../assets/webparts/search-box/search_box_wp_picker.png){: .center}
 
 !["pnp Search Box Web Part"](../../assets/webparts/search-box/search_box_wp_default.png){: .center}
@@ -88,7 +90,7 @@ Both the standard input and the suggestion-enabled input use rounded corners and
 | **Search button text color** | The color of the text and icon on the search button. | _White_
 | **Show search button when input is empty** | Display the search button even when the search input field is empty. | False
 | **Search button display** | Choose how the search button appears: Icon only, Text only, or Both (text with icon). | _Icon only_
-| **Search icon name** | The Fluent UI icon name to display on the search button (e.g., Search, Forward, ChevronRight). See [Fluent UI Icons](https://developer.microsoft.com/en-us/fluentui#/styles/web/icons) for available icons. | _Search_
+| **Search icon name** | The Fluent UI icon to display on the search button. Open the dropdown to browse the full Fluent UI v8 MDL2 catalog, or filter by name using the search field at the top. Searching alone does not change the selection. You can also type a custom registered icon name. Clear the field to restore the default search icon. Disabled in "Text only" mode. See [Fluent UI Icons](https://developer.microsoft.com/en-us/fluentui#/styles/web/icons) for available icons. | _Search_
 | **Search button text** | The text to display on the search button when using "Text only" or "Both" display modes. | _"Search"_
 | **Reset styling to default** | Reset all styling options to their default values. | N/A
 

@@ -30,6 +30,16 @@ export interface IAsyncComboProps {
     onLoadOptions?: (inputText?: string) => Promise<IComboBoxOption[]>;
 
     /**
+     * Load options on first menu opening even when initial options are available.
+     */
+    loadOptionsOnFirstOpen?: boolean;
+
+    /**
+     * Add saved and freeform single values to the dropdown when they are not in the loaded options.
+     */
+    addUnlistedSingleValueToOptions?: boolean;
+
+    /**
      * Callback when a field value is updated
      */
     onUpdate: (value: IComboBoxOption | IComboBoxOption[]) => void;

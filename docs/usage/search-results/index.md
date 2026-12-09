@@ -56,7 +56,7 @@ The search results Web Part configuration is divided into four parts each corres
 
 The Handlebars Cards, Details List, Simple list, and Slider layouts can display an **Export Search result** action. It exports the dataset matching the current query, applied filters, selected vertical, and sort settings to CSV, rather than just the visible page or selected items. Adaptive Cards layouts do not expose this action or its settings.
 
-The feature is disabled by default. Enable **Enable download of current data as CSV** in the layout settings and configure **Export columns (JSON)**. See [Export search results to CSV](./layouts/index.md#export-search-results-to-csv) for configuration and an example column mapping.
+The feature is disabled by default. Enable **Enable download of current data as CSV** in the layout settings, then use **Configure export columns** to select properties and name the CSV columns, or edit **Export columns (JSON)** directly. See [Export search results to CSV](./layouts/index.md#export-search-results-to-csv) for configuration and an example column mapping.
 
 ## Styling
 
@@ -85,6 +85,10 @@ The title styling section allows you to customize the visual appearance of the w
 | **See all URL** | The destination URL for the action link. | _Empty_
 | **Open in new tab** | Opens the action link in a new browser tab. | _Off_
 | **Reset title styling to default** | Reset all title styling options to their default values. | N/A
+
+Enter the actual title directly on the web part while editing the page. **Show title** controls the title row; it does not set the title text. When enabled without a title, a warning appears directly below **Show title** in the property pane. The warning disappears when a non-empty title is entered or **Show title** is disabled. No warning is added to the web part header or published page.
+
+The optional **See all** link requires **Show title** to be enabled, a non-empty web part title, link text, and a destination URL. It navigates to that URL; it does not automatically expand results or remove filters.
 
 ## Common Settings
 

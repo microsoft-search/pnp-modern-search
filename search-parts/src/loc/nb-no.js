@@ -199,7 +199,11 @@ define([], function () {
                     SortFieldUserSortLabel: "Bruker sortering",
                     EditSortLabel: "Rediger sorteringsrekkefølge",
                     SortInvalidSortableFieldMessage: "Denne egenskapen kan inte sorteres",
-                    SortFieldColumnPlaceholder: "Velg egenskap…"
+                    SortFieldColumnPlaceholder: "Velg egenskap…",
+                    SortCheckVerified: "Kan sorteres ifølge øyeblikksbildet av skjemaet",
+                    SortCheckFailed: "Kontrollen av øyeblikksbildet av skjemaet mislyktes",
+                    SortCheckNotSortable: "Kan ikke sorteres ifølge øyeblikksbildet av skjemaet",
+                    SortCheckUnknown: "Ikke kontrollert"
                 }
             }
         },
@@ -218,7 +222,10 @@ define([], function () {
             DownloadCurrentDataAsCSVButtonText: "Eksporter søkeresultat",
             ExportTextOnlyColumn: "{0} [Bare tekst]",
             ExportSearchResultsError: "Eksporten kunne ikke fullføres. Prøv igjen. Hvis søket ble endret, eksporter de oppdaterte resultatene.",
-            ExportSearchResultsDismissError: "Lukk eksportfeil"
+            ExportSearchResultsDismissError: "Lukk eksportfeil",
+            ExportSearchResultsMissingColumnsWarning: "Eksport er deaktivert fordi ingen eksportkolonner er konfigurert. Konfigurer kolonner i nettdelens innstillinger for CSV-eksport.",
+            ExportSearchResultsInvalidColumnsWarning: "Eksport er deaktivert fordi konfigurasjonen av eksportkolonner er ugyldig. Rett den i nettdelens innstillinger for CSV-eksport.",
+            SearchResultsMissingTitleWarning: "Vis tittel er aktivert, men nettdelen har ingen tittel. Skriv inn en tittel direkte i nettdelen under redigering. Koblingen Se alle krever også en tittel."
         },
         Layouts: {
             Debug: {
@@ -267,6 +274,12 @@ define([], function () {
                 EnableDownload: "Aktiver nedlasting",
                 EnableCurrentDataCsvExport: "Aktiver nedlasting av gjeldende data som CSV",
                 ExportColumnsJsonLabel: "Eksportkolonner (JSON)",
+                CsvExportGroupName: "CSV-eksport",
+                EditExportColumnsButtonLabel: "Konfigurer eksportkolonner",
+                ExportColumnsEditorDescription: "Velg de forvaltede egenskapene som skal eksporteres, og angi visningsnavnene for CSV-kolonnene. Lagre oppdaterer JSON-tilordningen; Avbryt lar den være uendret.",
+                ExportColumnSelectedLabel: "Eksporter",
+                ExportManagedPropertyLabel: "Forvaltet egenskap",
+                ExportColumnsEditorInvalidJson: "Den eksisterende JSON-tilordningen er ugyldig. Avbryt og rett den i JSON-tekstfeltet før du åpner dette redigeringsvinduet igjen.",
                 ExportColumnsMissingPropertiesError: "Disse eksportegenskapene finnes ikke blant datakildens valgte egenskaper: {0}. Legg dem til i de valgte egenskapene, eller fjern dem fra eksporttilordningen.",
                 ExportColumnsJsonDescription: "Angi et JSON-objekt som tilordner navn på administrerte egenskaper til CSV-kolonneoverskrifter. Eksempel: {\"Title\":\"Title\",\"Author\":\"Created by\"}.",
                 ExportColumnsJsonValidationError: "Angi et gyldig JSON-objekt med minst én tilordning mellom en administrert egenskap og en kolonneoverskrift.",

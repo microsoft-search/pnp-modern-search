@@ -12,7 +12,7 @@ import { IDataFilterResultValue, IDataFilterResult, FilterComparisonOperator } f
 import LocalizationHelper from '../../helpers/LocalizationHelper';
 import { ISharePointSearchResponse } from '../../models/search/ISharePointSearchResponse';
 import { ISuggestResult, ISuggestQuery } from '../../models/search/ISuggestQuery';
-import { ISharePointSearchQuery, SortDirection } from '../../models/search/ISharePointSearchQuery';
+import { ISharePointSearchQuery } from '../../models/search/ISharePointSearchQuery';
 import { cloneDeep } from "@microsoft/sp-lodash-subset";
 import { Constants } from '../../common/Constants';
 
@@ -296,49 +296,6 @@ export class SharePointSearchService implements ISharePointSearchService {
             Log.error("[SharePointSearchService._getQueryLanguages()]", error, this.serviceScope);
             throw new Error(error);
         }
-    }
-
-    /**
-     * Determine if a SharePoint managed property is sortable
-     * @param property the SharePoint managed property
-     */
-    public async validateSortableProperty(property: string): Promise<boolean> {
-
-        let isSortable: boolean = false;
-
-        let searchQuery: ISharePointSearchQuery = {};
-        searchQuery.Querytext = "*";
-        searchQuery.SortList = [
-            {
-                Property: property,
-                Direction: SortDirection.Ascending
-            }
-        ];
-        searchQuery.RowLimit = 1;
-        searchQuery.SelectProperties = ['Path'];
-
-        try {
-            const response = await this.spHttpClient.post(this.searchEndpointUrl, SPHttpClient.configurations.v1, {
-                body: this.getRequestPayload(searchQuery),
-                headers: {
-                    'odata-version': '3.0',
-                    'accept': 'application/json;odata=nometadata',
-                    'X-ClientService-ClientTag': Constants.X_CLIENTSERVICE_CLIENTTAG,
-                    'UserAgent': Constants.X_CLIENTSERVICE_CLIENTTAG
-                }
-            });
-
-            if (response.ok) {
-                isSortable = true;
-
-            } else {
-                isSortable = false;
-            }
-        } catch {
-            isSortable = false;
-        }
-
-        return isSortable;
     }
 
     /**

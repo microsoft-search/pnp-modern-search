@@ -2,7 +2,7 @@ import * as React from 'react';
 import { ISearchBoxContainerProps } from './ISearchBoxContainerProps';
 import { QueryPathBehavior, UrlHelper, PageOpenBehavior } from '../../../helpers/UrlHelper';
 import { MessageBar, MessageBarType, SearchBox, IconButton, ISearchBox, DefaultButton, Icon, concatStyleSets, createTheme, ThemeProvider, getId } from '@fluentui/react';
-import { getSearchButtonColorStyles } from './SearchButtonStyles';
+import { getSearchButtonColorStyles, getSearchClearIconProps, getSearchClearWrapperStyles } from './SearchButtonStyles';
 import { ISearchBoxContainerState } from './ISearchBoxContainerState';
 import { isEqual } from '@microsoft/sp-lodash-subset';
 import * as webPartStrings from 'SearchBoxWebPartStrings';
@@ -44,7 +44,7 @@ export default class SearchBoxContainer extends React.Component<ISearchBoxContai
                 width: '100%',
                 height: '100%',
                 minWidth: '32px',
-                padding: displayMode === 'icon' ? '0 4px' : '0 12px',
+                padding: '0 12px',
                 justifyContent: 'center',
                 display: 'flex',
                 alignItems: 'center',
@@ -166,7 +166,7 @@ export default class SearchBoxContainer extends React.Component<ISearchBoxContai
             height: this.props.searchBoxHeight ? `${this.props.searchBoxHeight - 2}px` : 'auto',
             fontSize: this.props.searchBoxFontSize ? `${this.props.searchBoxFontSize}px` : undefined,
             padding: '0 8px',
-            paddingInlineStart: scopeLabel ? 0 : 8
+            paddingInlineStart: scopeLabel || this.state.searchInputValue ? 0 : 8
         };
 
         const dynamicPlaceholderStyle: React.CSSProperties = this.props.placeholderTextColor ? {
@@ -190,10 +190,13 @@ export default class SearchBoxContainer extends React.Component<ISearchBoxContai
                     placeholder={this.props.placeholderText ? this.props.placeholderText : webPartStrings.SearchBox.DefaultPlaceholder}
                     ariaLabel={`${scopeLabel ? `${scopeLabel}: ` : ''}${this.props.placeholderText || webPartStrings.SearchBox.DefaultPlaceholder}`}
                     className={`${styles.searchTextField} ${this.state.searchInputValue ? styles.hasSearchText : ''}`}
-                    clearButtonProps={{ iconProps: { iconName: 'Back' }, ariaLabel: webPartStrings.SearchBox.ClearButtonLabel }}
+                    clearButtonProps={{
+                        iconProps: getSearchClearIconProps(this.props.themeVariant, this.props.searchBoxTextColor),
+                        ariaLabel: webPartStrings.SearchBox.ClearButtonLabel
+                    }}
                     value={this.state.searchInputValue}
                     autoComplete="off"
-                    styles={{ root: dynamicSearchBoxTextStyle }}
+                    styles={{ root: dynamicSearchBoxTextStyle, clearButton: getSearchClearWrapperStyles() }}
                     style={{ ...dynamicPlaceholderStyle, ...dynamicIconStyle }}
                     onChange={(event) => {
                         const newInputValue = event && event.currentTarget ? event.currentTarget.value : "";
@@ -347,16 +350,19 @@ export default class SearchBoxContainer extends React.Component<ISearchBoxContai
         const scopeLabel = `${commonStrings.AdvancedSearch.Scope}: ${selectedScopeLabel}`;
         const scopeTheme = createTheme(this.props.themeVariant);
         const colors = scopeTheme.semanticColors;
+        const inputColors = createTheme().semanticColors;
+        const searchTextColor = this.props.searchBoxTextColor || inputColors.inputText;
         const themeStyles = {
             backgroundColor: 'transparent',
             '--search-border': this.props.searchBoxBorderColor || colors.inputBorder,
             '--search-border-hover': this.props.searchBoxBorderColor || colors.inputBorderHovered,
             '--search-focus': this.props.searchBoxBorderColor || colors.inputFocusBorderAlt,
-            '--search-background': colors.inputBackground,
-            '--search-text': this.props.searchBoxTextColor || colors.inputText,
+            '--search-background': inputColors.inputBackground,
+            '--search-text': searchTextColor,
+            '--search-font-family': scopeTheme.fonts.medium.fontFamily,
             '--search-font-size': `${this.props.searchBoxFontSize || 14}px`,
-            '--placeholder-color': this.props.placeholderTextColor || colors.inputPlaceholderText,
-            '--search-icon-color': colors.inputIcon,
+            '--placeholder-color': this.props.placeholderTextColor || inputColors.inputPlaceholderText,
+            '--search-icon-color': searchTextColor,
             '--search-button-background': this.props.searchButtonColor || colors.primaryButtonBackground,
             '--search-button-hover': this.props.searchButtonColor || colors.primaryButtonBackgroundHovered,
             '--search-button-text': colors.primaryButtonText,
@@ -395,11 +401,13 @@ export default class SearchBoxContainer extends React.Component<ISearchBoxContai
                     alignSelf: 'stretch',
                     border: 'none',
                     borderRadius: 2,
-                    color: colors.inputIcon,
-                    backgroundColor: colors.inputBackground
+                    color: searchTextColor,
+                    backgroundColor: inputColors.inputBackground
                 },
-                rootHovered: { backgroundColor: colors.buttonBackgroundHovered, color: colors.inputIcon },
-                rootPressed: { backgroundColor: colors.buttonBackgroundPressed, color: colors.inputIcon }
+                rootHovered: { backgroundColor: inputColors.buttonBackgroundHovered, color: searchTextColor },
+                rootPressed: { backgroundColor: inputColors.buttonBackgroundPressed, color: searchTextColor },
+                rootExpanded: { backgroundColor: inputColors.buttonBackgroundPressed, color: searchTextColor },
+                rootExpandedHovered: { backgroundColor: inputColors.buttonBackgroundHovered, color: searchTextColor }
             }}
         /> : undefined;
         const renderSearchBox = this.props.enableQuerySuggestions

@@ -199,7 +199,11 @@ define([], function () {
                     SortFieldUserSortLabel: "Uživatelské řazení",
                     EditSortLabel: "Upravit nastavení řazení",
                     SortInvalidSortableFieldMessage: "Tato vlastnost nelze řadit",
-                    SortFieldColumnPlaceholder: "Vyberte pole..."
+                    SortFieldColumnPlaceholder: "Vyberte pole...",
+                    SortCheckVerified: "Lze řadit podle snímku schématu",
+                    SortCheckFailed: "Ověření snímku schématu selhalo",
+                    SortCheckNotSortable: "Nelze řadit podle snímku schématu",
+                    SortCheckUnknown: "Nezkontrolováno"
                 }
             }
         },
@@ -218,7 +222,10 @@ define([], function () {
             DownloadCurrentDataAsCSVButtonText: "Exportovat výsledek hledání",
             ExportTextOnlyColumn: "{0} [Pouze text]",
             ExportSearchResultsError: "Export se nepodařilo dokončit. Zkuste to znovu. Pokud se hledání změnilo, exportujte aktualizované výsledky.",
-            ExportSearchResultsDismissError: "Zavřít chybu exportu"
+            ExportSearchResultsDismissError: "Zavřít chybu exportu",
+            ExportSearchResultsMissingColumnsWarning: "Export je zakázán, protože nejsou nakonfigurovány žádné sloupce exportu. Nakonfigurujte sloupce v nastavení exportu CSV webové části.",
+            ExportSearchResultsInvalidColumnsWarning: "Export je zakázán, protože konfigurace sloupců exportu je neplatná. Opravte ji v nastavení exportu CSV webové části.",
+            SearchResultsMissingTitleWarning: "Zobrazení názvu je zapnuto, ale webová část nemá název. Zadejte název přímo do webové části při úpravách. Také odkaz Zobrazit vše vyžaduje název."
         },
         Layouts: {
             Debug: {
@@ -266,6 +273,12 @@ define([], function () {
                 EnableDownload: "Povolit stažení",
                 EnableCurrentDataCsvExport: "Povolit stažení aktuálních dat jako CSV",
                 ExportColumnsJsonLabel: "Sloupce exportu (JSON)",
+                CsvExportGroupName: "Export CSV",
+                EditExportColumnsButtonLabel: "Nastavit sloupce exportu",
+                ExportColumnsEditorDescription: "Vyberte spravované vlastnosti k exportu a zadejte zobrazované názvy sloupců CSV. Uložit aktualizuje mapování JSON; Zrušit je ponechá beze změny.",
+                ExportColumnSelectedLabel: "Exportovat",
+                ExportManagedPropertyLabel: "Spravovaná vlastnost",
+                ExportColumnsEditorInvalidJson: "Stávající mapování JSON je neplatné. Zrušte úpravy a opravte je v textovém poli JSON před opětovným otevřením tohoto editoru.",
                 ExportColumnsMissingPropertiesError: "Tyto vlastnosti exportu nejsou mezi vybranými vlastnostmi zdroje dat: {0}. Přidejte je mezi vybrané vlastnosti nebo je odeberte z mapování exportu.",
                 ExportColumnsJsonDescription: "Zadejte objekt JSON mapující názvy spravovaných vlastností na záhlaví sloupců CSV. Příklad: {\"Title\":\"Title\",\"Author\":\"Created by\"}.",
                 ExportColumnsJsonValidationError: "Zadejte platný objekt JSON s alespoň jedním mapováním spravované vlastnosti na záhlaví sloupce.",

@@ -199,7 +199,11 @@ define([], function () {
                     SortFieldUserSortLabel: "Tri par l'utilisateur",
                     EditSortLabel: "Modifier l’ordre de tri",
                     SortInvalidSortableFieldMessage: "Cette propriété n’est pas triable",
-                    SortFieldColumnPlaceholder: "Sélectionner le champ..."
+                    SortFieldColumnPlaceholder: "Sélectionner le champ...",
+                    SortCheckVerified: "Triable dans l’instantané du schéma",
+                    SortCheckFailed: "Échec de la vérification de l’instantané du schéma",
+                    SortCheckNotSortable: "Non triable dans l’instantané du schéma",
+                    SortCheckUnknown: "Non vérifié"
                 }
             }
         },
@@ -218,7 +222,10 @@ define([], function () {
             DownloadCurrentDataAsCSVButtonText: "Exporter le résultat de recherche",
             ExportTextOnlyColumn: "{0} [Texte uniquement]",
             ExportSearchResultsError: "L'exportation n'a pas pu être terminée. Réessayez. Si la recherche a changé, exportez les résultats actualisés.",
-            ExportSearchResultsDismissError: "Fermer l'erreur d'exportation"
+            ExportSearchResultsDismissError: "Fermer l'erreur d'exportation",
+            ExportSearchResultsMissingColumnsWarning: "L'exportation est désactivée car aucune colonne d'exportation n'est configurée. Configurez les colonnes dans les paramètres d'exportation CSV du composant WebPart.",
+            ExportSearchResultsInvalidColumnsWarning: "L'exportation est désactivée car la configuration des colonnes d'exportation n'est pas valide. Corrigez-la dans les paramètres d'exportation CSV du composant WebPart.",
+            SearchResultsMissingTitleWarning: "Afficher le titre est activé, mais aucun titre n'est défini pour le composant WebPart. Saisissez un titre directement dans le composant en mode édition. Le lien Voir tout nécessite également un titre."
         },
         Layouts: {
             Debug: {
@@ -268,6 +275,12 @@ define([], function () {
                 EnableDownload: "Activer le téléchargement",
                 EnableCurrentDataCsvExport: "Activer le téléchargement des données actuelles au format CSV",
                 ExportColumnsJsonLabel: "Colonnes à exporter (JSON)",
+                CsvExportGroupName: "Exportation CSV",
+                EditExportColumnsButtonLabel: "Configurer les colonnes à exporter",
+                ExportColumnsEditorDescription: "Sélectionnez les propriétés gérées à exporter et saisissez les noms d’affichage des colonnes CSV. Enregistrer met à jour le mappage JSON ; Annuler le laisse inchangé.",
+                ExportColumnSelectedLabel: "Exporter",
+                ExportManagedPropertyLabel: "Propriété gérée",
+                ExportColumnsEditorInvalidJson: "Le mappage JSON existant n’est pas valide. Annulez et corrigez-le dans la zone de texte JSON avant de rouvrir cet éditeur.",
                 ExportColumnsMissingPropertiesError: "Ces propriétés d'exportation ne figurent pas parmi les propriétés sélectionnées de la source de données : {0}. Ajoutez-les ou retirez-les du mappage d'exportation.",
                 ExportColumnsJsonDescription: "Saisissez un objet JSON associant les noms des propriétés gérées aux en-têtes des colonnes CSV. Exemple : {\"Title\":\"Title\",\"Author\":\"Created by\"}.",
                 ExportColumnsJsonValidationError: "Saisissez un objet JSON valide contenant au moins une association entre une propriété gérée et un en-tête de colonne.",

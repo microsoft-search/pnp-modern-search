@@ -199,7 +199,11 @@ define([], function () {
                     SortFieldUserSortLabel: "Ordinamento utente",
                     EditSortLabel: "Modifica impostazioni di ordinamento",
                     SortInvalidSortableFieldMessage: "Questa proprietà non è ordinabile",
-                    SortFieldColumnPlaceholder: "Seleziona campo…"
+                    SortFieldColumnPlaceholder: "Seleziona campo…",
+                    SortCheckVerified: "Ordinabile nell'istantanea dello schema",
+                    SortCheckFailed: "Verifica dell'istantanea dello schema non riuscita",
+                    SortCheckNotSortable: "Non ordinabile nell'istantanea dello schema",
+                    SortCheckUnknown: "Non verificato"
                 }
             }
         },
@@ -218,7 +222,10 @@ define([], function () {
             DownloadCurrentDataAsCSVButtonText: "Esporta risultato di ricerca",
             ExportTextOnlyColumn: "{0} [Solo testo]",
             ExportSearchResultsError: "Impossibile completare l'esportazione. Riprovare. Se la ricerca è cambiata, esportare i risultati aggiornati.",
-            ExportSearchResultsDismissError: "Chiudi errore di esportazione"
+            ExportSearchResultsDismissError: "Chiudi errore di esportazione",
+            ExportSearchResultsMissingColumnsWarning: "L'esportazione è disabilitata perché non sono configurate colonne di esportazione. Configurare le colonne nelle impostazioni di esportazione CSV della web part.",
+            ExportSearchResultsInvalidColumnsWarning: "L'esportazione è disabilitata perché la configurazione delle colonne di esportazione non è valida. Correggerla nelle impostazioni di esportazione CSV della web part.",
+            SearchResultsMissingTitleWarning: "Mostra titolo è abilitato, ma non è impostato alcun titolo per la web part. Immettere un titolo direttamente nella web part durante la modifica. Anche il collegamento Vedi tutto richiede un titolo."
         },
         Layouts: {
             Debug: {
@@ -268,6 +275,12 @@ define([], function () {
                 EnableDownload: "Abilita download",
                 EnableCurrentDataCsvExport: "Abilita il download dei dati correnti in formato CSV",
                 ExportColumnsJsonLabel: "Colonne da esportare (JSON)",
+                CsvExportGroupName: "Esportazione CSV",
+                EditExportColumnsButtonLabel: "Configura colonne da esportare",
+                ExportColumnsEditorDescription: "Selezionare le proprietà gestite da esportare e immettere i nomi visualizzati delle colonne CSV. Salva aggiorna la mappatura JSON; Annulla la lascia invariata.",
+                ExportColumnSelectedLabel: "Esporta",
+                ExportManagedPropertyLabel: "Proprietà gestita",
+                ExportColumnsEditorInvalidJson: "La mappatura JSON esistente non è valida. Annullare e correggerla nella casella di testo JSON prima di riaprire questo editor.",
                 ExportColumnsMissingPropertiesError: "Queste proprietà di esportazione non sono tra le proprietà selezionate dell'origine dati: {0}. Aggiungerle oppure rimuoverle dalla mappatura di esportazione.",
                 ExportColumnsJsonDescription: "Immettere un oggetto JSON che associa i nomi delle proprietà gestite alle intestazioni delle colonne CSV. Esempio: {\"Title\":\"Title\",\"Author\":\"Created by\"}.",
                 ExportColumnsJsonValidationError: "Immettere un oggetto JSON valido con almeno un'associazione tra una proprietà gestita e un'intestazione di colonna.",

@@ -199,7 +199,11 @@ define([], function () {
                     SortFieldUserSortLabel: "Gebruiker sorteren",
                     EditSortLabel: "Bewerk sorteervolgorde",
                     SortInvalidSortableFieldMessage: "Deze eigenschap kan niet worden gesorteerd",
-                    SortFieldColumnPlaceholder: "Selecteer veld..."
+                    SortFieldColumnPlaceholder: "Selecteer veld...",
+                    SortCheckVerified: "Sorteerbaar volgens momentopname van het schema",
+                    SortCheckFailed: "Controle van momentopname van het schema mislukt",
+                    SortCheckNotSortable: "Niet sorteerbaar volgens momentopname van het schema",
+                    SortCheckUnknown: "Niet gecontroleerd"
                 }
             }
         },
@@ -218,7 +222,10 @@ define([], function () {
             DownloadCurrentDataAsCSVButtonText: "Zoekresultaat exporteren",
             ExportTextOnlyColumn: "{0} [Alleen tekst]",
             ExportSearchResultsError: "De export kon niet worden voltooid. Probeer het opnieuw. Als de zoekopdracht is gewijzigd, exporteer dan de bijgewerkte resultaten.",
-            ExportSearchResultsDismissError: "Exportfout sluiten"
+            ExportSearchResultsDismissError: "Exportfout sluiten",
+            ExportSearchResultsMissingColumnsWarning: "Exporteren is uitgeschakeld omdat er geen exportkolommen zijn geconfigureerd. Configureer kolommen in de CSV-exportinstellingen van het webonderdeel.",
+            ExportSearchResultsInvalidColumnsWarning: "Exporteren is uitgeschakeld omdat de configuratie van de exportkolommen ongeldig is. Corrigeer deze in de CSV-exportinstellingen van het webonderdeel.",
+            SearchResultsMissingTitleWarning: "Titel weergeven is ingeschakeld, maar er is geen titel voor het webonderdeel ingesteld. Voer tijdens het bewerken rechtstreeks in het webonderdeel een titel in. De koppeling Alles weergeven vereist ook een titel."
         },
         Layouts: {
             Debug: {
@@ -267,6 +274,12 @@ define([], function () {
                 EnableDownload: "Downloaden inschakelen",
                 EnableCurrentDataCsvExport: "Download van huidige gegevens als CSV inschakelen",
                 ExportColumnsJsonLabel: "Exportkolommen (JSON)",
+                CsvExportGroupName: "CSV-export",
+                EditExportColumnsButtonLabel: "Exportkolommen configureren",
+                ExportColumnsEditorDescription: "Selecteer de beheerde eigenschappen die u wilt exporteren en voer de weergavenamen van de CSV-kolommen in. Opslaan werkt de JSON-toewijzing bij; Annuleren laat deze ongewijzigd.",
+                ExportColumnSelectedLabel: "Exporteren",
+                ExportManagedPropertyLabel: "Beheerde eigenschap",
+                ExportColumnsEditorInvalidJson: "De bestaande JSON-toewijzing is ongeldig. Annuleer en corrigeer deze in het JSON-tekstvak voordat u deze editor opnieuw opent.",
                 ExportColumnsMissingPropertiesError: "Deze exporteigenschappen ontbreken in de geselecteerde eigenschappen van de gegevensbron: {0}. Voeg ze toe of verwijder ze uit de exportkoppeling.",
                 ExportColumnsJsonDescription: "Voer een JSON-object in dat beheerde eigenschapsnamen aan CSV-kolomkoppen koppelt. Voorbeeld: {\"Title\":\"Title\",\"Author\":\"Created by\"}.",
                 ExportColumnsJsonValidationError: "Voer een geldig JSON-object in met ten minste één koppeling tussen een beheerde eigenschap en een kolomkop.",

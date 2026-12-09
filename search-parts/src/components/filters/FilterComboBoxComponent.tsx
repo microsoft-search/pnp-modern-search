@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { BaseWebComponent, IDataFilterValueInfo, ExtensibilityConstants, IDataFilterInfo, FilterConditionOperator } from '@pnp/modern-search-extensibility';
 import * as ReactDOM from 'react-dom';
-import { IComboBoxOption, Label, Icon, SelectableOptionMenuItemType, ComboBox, IComboBox, Fabric, ITheme, getTheme } from '@fluentui/react';
+import { IComboBoxOption, Label, Icon, SelectableOptionMenuItemType, ComboBox, IComboBox, Fabric, createTheme, ITheme } from '@fluentui/react';
 import { IReadonlyTheme } from '@microsoft/sp-component-base';
 import update from 'immutability-helper';
 import styles from './FilterComboBoxComponent.module.scss';
@@ -146,7 +146,7 @@ export class FilterComboBox extends React.Component<IFilterComboBoxProps, IFilte
     public render() {
 
         let options = this.state.options;
-        const theme = (this.props.themeVariant as ITheme) || getTheme();
+        const theme = createTheme({ fonts: this.props.themeVariant?.fonts });
         const surfaceColor = theme.semanticColors.bodyBackground ?? '#ffffff';
         const textColor = theme.semanticColors.inputText ?? '#323130';
 
@@ -208,7 +208,7 @@ export class FilterComboBox extends React.Component<IFilterComboBoxProps, IFilte
                                                 selectedKey={this.state.selectedOptionKeys}                                         
                                                 options={options} // This will be mutated by the combo box when values are selected/unselected
                                                 placeholder={this.props.defaultOptions.length === 0 ? strings.Filters.FilterNoValuesMessage : strings.Filters.ComboBoxPlaceHolder}
-                                                onRenderOption={this._onRenderOption}
+                                                onRenderOption={(option, defaultRender) => this._onRenderOption(option, defaultRender, theme)}
                                                 useComboBoxAsMenuWidth={!this.props.isMulti}
                                                 onPendingValueChanged={(option?: IComboBoxOption, index?: number, value?: string)=> {
                                                     // Open the combo box
@@ -256,7 +256,7 @@ export class FilterComboBox extends React.Component<IFilterComboBoxProps, IFilte
                                     theme={theme}
                                     styles={{
                                         root: {
-                                            color: textColor,
+                                            color: this.props.themeVariant?.semanticColors?.bodyText ?? textColor,
                                             cursor: 'pointer'
                                         }
                                     }}
@@ -412,7 +412,7 @@ export class FilterComboBox extends React.Component<IFilterComboBoxProps, IFilte
         });
     }
 
-    private _onRenderOption(option: IComboBoxOption, defaultRender?: (renderProps?: IComboBoxOption) => JSX.Element) {
+    private _onRenderOption(option: IComboBoxOption, defaultRender: (renderProps?: IComboBoxOption) => JSX.Element, theme: ITheme) {
 
         switch(option.key) {
 
@@ -422,14 +422,14 @@ export class FilterComboBox extends React.Component<IFilterComboBoxProps, IFilte
                     <div style={{
                         fontWeight: 'normal',
                         height: '100%',
-                        color: this.props.themeVariant?.semanticColors?.bodyText ?? '#323130',
+                        color: theme.semanticColors.bodyText,
                         fontSize: 12,
                         marginLeft: -8
                     }}>
                         <FilterMulti
                             onApply={this._applyFilters}
                             onClear={this._clearFilters}
-                            themeVariant={this.props.themeVariant}
+                            themeVariant={theme}
                             applyDisabled={this.state.selectedValues.filter(s => s.selected).length === 0 || (isEqual(sortBy(this.state.selectedValues, 'value'), sortBy(this._initialSelectedValues, 'value')) && this.props.operator === this.state.operator)}
                             clearDisabled={this._initialOptions.filter(initialOption => initialOption.selected).length === 0}
                         />
@@ -441,14 +441,14 @@ export class FilterComboBox extends React.Component<IFilterComboBoxProps, IFilte
                     <div style={{
                         fontWeight: 'normal',
                         height: '100%',
-                        color: this.props.themeVariant?.semanticColors?.bodyText ?? '#323130',
+                        color: theme.semanticColors.bodyText,
                         fontSize: 12,
                         marginLeft: 5
                     }}>
                         <FilterValueOperator
                             onFilterOperatorUpdated={this._updatedOperator}
                             operator={this.props.operator} 
-                            themeVariant={this.props.themeVariant}
+                            themeVariant={theme}
                         />
                     </div>
                 );

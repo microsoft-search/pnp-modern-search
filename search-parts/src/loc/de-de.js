@@ -199,7 +199,11 @@ define([], function () {
                     SortFieldUserSortLabel: "Sortierung durch Benutzer",
                     EditSortLabel: "Sortierung bearbeiten",
                     SortInvalidSortableFieldMessage: "Diese Eigenschaft ist nicht sortierbar",
-                    SortFieldColumnPlaceholder: "Wähle Feld..."
+                    SortFieldColumnPlaceholder: "Wähle Feld...",
+                    SortCheckVerified: "Laut Schemaschnappschuss sortierbar",
+                    SortCheckFailed: "Prüfung des Schemaschnappschusses fehlgeschlagen",
+                    SortCheckNotSortable: "Laut Schemaschnappschuss nicht sortierbar",
+                    SortCheckUnknown: "Nicht geprüft"
                 }
             }
         },
@@ -218,7 +222,10 @@ define([], function () {
             DownloadCurrentDataAsCSVButtonText: "Suchergebnis exportieren",
             ExportTextOnlyColumn: "{0} [Nur Text]",
             ExportSearchResultsError: "Der Export konnte nicht abgeschlossen werden. Versuchen Sie es erneut. Falls sich die Suche geändert hat, exportieren Sie die aktualisierten Ergebnisse.",
-            ExportSearchResultsDismissError: "Exportfehler schließen"
+            ExportSearchResultsDismissError: "Exportfehler schließen",
+            ExportSearchResultsMissingColumnsWarning: "Der Export ist deaktiviert, da keine Exportspalten konfiguriert sind. Konfigurieren Sie Spalten in den CSV-Exporteinstellungen des Webparts.",
+            ExportSearchResultsInvalidColumnsWarning: "Der Export ist deaktiviert, da die Konfiguration der Exportspalten ungültig ist. Korrigieren Sie sie in den CSV-Exporteinstellungen des Webparts.",
+            SearchResultsMissingTitleWarning: "Titel anzeigen ist aktiviert, aber es wurde kein Webparttitel festgelegt. Geben Sie beim Bearbeiten direkt im Webpart einen Titel ein. Auch der Link Alle anzeigen benötigt einen Titel."
         },
         Layouts: {
             Debug: {
@@ -268,6 +275,12 @@ define([], function () {
                 EnableDownload: "Download aktivieren",
                 EnableCurrentDataCsvExport: "Download der aktuellen Daten als CSV aktivieren",
                 ExportColumnsJsonLabel: "Exportspalten (JSON)",
+                CsvExportGroupName: "CSV-Export",
+                EditExportColumnsButtonLabel: "Exportspalten konfigurieren",
+                ExportColumnsEditorDescription: "Wählen Sie die zu exportierenden verwalteten Eigenschaften aus und geben Sie die Anzeigenamen der CSV-Spalten ein. Speichern aktualisiert die JSON-Zuordnung; Abbrechen lässt sie unverändert.",
+                ExportColumnSelectedLabel: "Exportieren",
+                ExportManagedPropertyLabel: "Verwaltete Eigenschaft",
+                ExportColumnsEditorInvalidJson: "Die vorhandene JSON-Zuordnung ist ungültig. Brechen Sie ab und korrigieren Sie sie im JSON-Textfeld, bevor Sie diesen Editor erneut öffnen.",
                 ExportColumnsMissingPropertiesError: "Diese Exporteigenschaften fehlen in den ausgewählten Eigenschaften der Datenquelle: {0}. Fügen Sie sie hinzu oder entfernen Sie sie aus der Exportzuordnung.",
                 ExportColumnsJsonDescription: "Geben Sie ein JSON-Objekt ein, das verwaltete Eigenschaftsnamen den CSV-Spaltenüberschriften zuordnet. Beispiel: {\"Title\":\"Title\",\"Author\":\"Created by\"}.",
                 ExportColumnsJsonValidationError: "Geben Sie ein gültiges JSON-Objekt mit mindestens einer Zuordnung von verwalteter Eigenschaft zu Spaltenüberschrift ein.",

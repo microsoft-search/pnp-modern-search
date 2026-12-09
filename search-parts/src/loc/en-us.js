@@ -199,7 +199,11 @@ define([], function () {
                     SortFieldUserSortLabel: "User sort",
                     EditSortLabel: "Edit sort settings",
                     SortInvalidSortableFieldMessage: "This property is not sortable",
-                    SortFieldColumnPlaceholder: "Select field..."
+                    SortFieldColumnPlaceholder: "Select field...",
+                    SortCheckVerified: "Sortable in schema snapshot",
+                    SortCheckFailed: "Schema snapshot check failed",
+                    SortCheckNotSortable: "Not sortable in schema snapshot",
+                    SortCheckUnknown: "Not checked"
                 }
             }
         },
@@ -218,7 +222,10 @@ define([], function () {
             DownloadCurrentDataAsCSVButtonText: "Export Search result",
             ExportTextOnlyColumn: "{0} [Text Only]",
             ExportSearchResultsError: "The export could not be completed. Try again. If the search changed, export the updated results.",
-            ExportSearchResultsDismissError: "Dismiss export error"
+            ExportSearchResultsDismissError: "Dismiss export error",
+            ExportSearchResultsMissingColumnsWarning: "Export is disabled because no export columns are configured. Configure columns in the web part's CSV export settings.",
+            ExportSearchResultsInvalidColumnsWarning: "Export is disabled because the export column configuration is invalid. Correct it in the web part's CSV export settings.",
+            SearchResultsMissingTitleWarning: "Show title is enabled, but no web part title is set. Enter a title directly on the web part while editing. The See all link also requires a title."
         },
         Layouts: {
             Debug: {
@@ -268,6 +275,12 @@ define([], function () {
                 EnableDownload: "Enable download",
                 EnableCurrentDataCsvExport: "Enable download of current data as CSV",
                 ExportColumnsJsonLabel: "Export columns (JSON)",
+                CsvExportGroupName: "CSV export",
+                EditExportColumnsButtonLabel: "Configure export columns",
+                ExportColumnsEditorDescription: "Select the managed properties to export and enter their CSV column display names. Save updates the JSON mapping; Cancel leaves it unchanged.",
+                ExportColumnSelectedLabel: "Export",
+                ExportManagedPropertyLabel: "Managed property",
+                ExportColumnsEditorInvalidJson: "The existing JSON mapping is invalid. Cancel and correct it in the JSON textbox before opening this editor again.",
                 ExportColumnsMissingPropertiesError: "These export properties are not in the data source's selected properties: {0}. Add them to the selected properties or remove them from the export mapping.",
                 ExportColumnsJsonDescription: "Enter a JSON object mapping managed property names to CSV column headers. Example: {\"Title\":\"Title\",\"Author\":\"Created by\"}.",
                 ExportColumnsJsonValidationError: "Enter a valid JSON object with at least one managed-property-to-column-header mapping.",

@@ -22,6 +22,7 @@ import {
     LayoutRenderType
 } from '@pnp/modern-search-extensibility';
 import { ISearchFiltersTemplateContext } from '../../../models/common/ITemplateContext';
+import type { IFilterValueWithDisplayLabel } from '../../../models/dynamicData/IDataFilterSourceData';
 import { DisplayMode, Log } from '@microsoft/sp-core-library';
 import { DataFilterHelper } from '../../../helpers/DataFilterHelper';
 import { TaxonomyHelper } from '../../../helpers/TaxonomyHelper';
@@ -40,6 +41,7 @@ interface IHierarchicalFilterConfiguration extends IDataFilterConfiguration {
     cacheDuration?: number;
     hideNodesNotInDataSet?: boolean;
     expandAllNodesByDefault?: boolean;
+    showParentInSelectionPill?: boolean;
     showLimitExceededWarning?: boolean;
 }
 
@@ -52,6 +54,9 @@ interface IFilterResultWithLimitInfo extends IDataFilterResult {
 }
 
 interface IFilterInternalWithWarning extends IDataFilterInternal {
+    showParentInSelectionPill?: boolean;
+    hierarchicalTerms?: IHierarchicalTerm[];
+    ambiguousTermLabels?: string[];
     allowedEmailDomains?: string;
     domainSelectionRemoved?: boolean;
     showWarningMarker?: boolean;
@@ -193,11 +198,29 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         return rootTerms;
     }
 
-    private readonly pruneHierarchy = (terms: IHierarchicalTerm[], resultGuids: Set<string>, selectedGuids: Set<string>): IHierarchicalTerm[] => {
+    private readonly pruneHierarchy = (terms: IHierarchicalTerm[], resultGuids: Set<string>, selectedGuids: Set<string>, selectedLabels: Set<string>, isZeroResultResponse: boolean = false): IHierarchicalTerm[] => {
         return terms.reduce((visibleTerms: IHierarchicalTerm[], term) => {
-            const children = this.pruneHierarchy(term.children || [], resultGuids, selectedGuids);
+            const children = this.pruneHierarchy(term.children || [], resultGuids, selectedGuids, selectedLabels, isZeroResultResponse);
             const termGuid = TaxonomyHelper.normalizeGuid(TaxonomyHelper.extractGuidFromTermId(term.id));
-            const keepTerm = resultGuids.has(termGuid) || selectedGuids.has(termGuid) || children.length > 0;
+            const isSelectedByGuid = selectedGuids.has(termGuid);
+
+            // GUID-less selections (e.g. plain label refinement values) are matched by label,
+            // consistent with the label matching rules used by FilterHierarchicalComponent.
+            // Label matching only applies to the zero-result branch: in the non-empty branch
+            // an empty pruned result falls back to the full hierarchy, which remains the
+            // intended behavior for refiners that supply plain label values.
+            const isSelectedByLabel = isZeroResultResponse
+                && selectedLabels.size > 0
+                && selectedLabels.has(this.normalizeTermLabel(term.label));
+
+            // When hideNodesNotInDataSet is enabled and we have a zero-result response,
+            // only keep nodes that are explicitly selected, plus their ancestor path
+            // (children.length > 0 after pruning means a descendant is selected).
+            // This prevents showing the full hierarchy when search returns no results
+            // while retaining selected terms so they can be cleared.
+            const keepTerm = isZeroResultResponse
+                ? (isSelectedByGuid || isSelectedByLabel || children.length > 0)
+                : (resultGuids.has(termGuid) || isSelectedByGuid || children.length > 0);
 
             if (keepTerm) {
                 visibleTerms.push({
@@ -208,6 +231,82 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
             return visibleTerms;
         }, []);
+    }
+
+    private normalizeTermLabel(label: string): string {
+        return TaxonomyHelper.resolveHierarchyLabel(label).toLowerCase();
+    }
+
+    private getAmbiguousTermLabels(terms: IHierarchicalTerm[]): string[] {
+        const seen = new Set<string>();
+        const duplicates = new Set<string>();
+        const visit = (nodes: IHierarchicalTerm[]): void => {
+            nodes.forEach(term => {
+                const label = this.normalizeTermLabel(term.label);
+                if (seen.has(label)) duplicates.add(label);
+                seen.add(label);
+                visit(term.children);
+            });
+        };
+        visit(terms);
+        return Array.from(duplicates);
+    }
+
+    private readonly buildLabelSetFromFilterValues = (filterValues: Array<{ name?: string; value?: string }>): Set<string> => {
+        const labelSet = new Set<string>();
+
+        // Names covered by GUID-backed values in the same selection set: parent selections emit
+        // GPP/GP0 tokens plus a plain-label companion value with the same name, which must not
+        // be treated as a genuine label-only selection (it would retain unrelated same-named terms)
+        const guidBackedNames = new Set<string>();
+        (filterValues || []).forEach(filterValue => {
+            if (filterValue?.value && TaxonomyHelper.extractGuidsFromFilterValue(filterValue.value).length > 0) {
+                const normalizedName = this.normalizeTermLabel(filterValue.name || '');
+                if (normalizedName) {
+                    guidBackedNames.add(normalizedName);
+                }
+            }
+        });
+
+        const addLabel = (label: string): void => {
+            const normalizedLabel = this.normalizeTermLabel(label);
+            if (normalizedLabel && !guidBackedNames.has(normalizedLabel)) {
+                labelSet.add(normalizedLabel);
+            }
+        };
+
+        (filterValues || []).forEach(filterValue => {
+            if (!filterValue) {
+                return;
+            }
+
+            // GUID-backed values are matched by GUID only: extracting their display labels
+            // would also retain distinct terms that share the same label
+            if (filterValue.value && TaxonomyHelper.extractGuidsFromFilterValue(filterValue.value).length > 0) {
+                return;
+            }
+
+            if (filterValue.name) {
+                addLabel(filterValue.name);
+            }
+
+            if (filterValue.value) {
+                addLabel(filterValue.value.trim().replace(/^"(.*)"$/, '$1'));
+
+                const decodedValue = TaxonomyHelper.decodeHexString(filterValue.value);
+                if (decodedValue) {
+                    addLabel(decodedValue);
+                }
+            }
+        });
+
+        return labelSet;
+    }
+
+    private readonly getLabelSetSignature = (labelSet: Set<string>): string => {
+        // JSON serialization avoids ambiguity between e.g. {'a,b'} and {'a','b'}
+        // that a plain comma join would produce
+        return JSON.stringify(Array.from(labelSet.values()).sort((left, right) => left.localeCompare(right)));
     }
 
     private readonly buildGuidSetFromFilterValues = (filterValues: Array<{ value: string }>): Set<string> => {
@@ -1401,11 +1500,12 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             termGroupId: filterConfiguration.termGroupId,
             hideNodesNotInDataSet: filterConfiguration.hideNodesNotInDataSet,
             expandAllNodesByDefault: filterConfiguration.expandAllNodesByDefault,
+            showParentInSelectionPill: filterConfiguration.showParentInSelectionPill,
             isAwaitingResultSignals: filterWithLimitInfo.isAwaitingResultSignals
         };
     }
 
-    private async populateHierarchicalTerms(filterResultInternal: IFilterInternalWithWarning & { termSetId?: string; termGroupId?: string; hierarchicalTerms?: IHierarchicalTerm[]; hideNodesNotInDataSet?: boolean; expandAllNodesByDefault?: boolean }, availableFilter: IDataFilterResult, values: IDataFilterValueInternal[], filterConfiguration: IHierarchicalFilterConfiguration, debugContext?: IUpdateDebugContext): Promise<void> {
+    private async populateHierarchicalTerms(filterResultInternal: Pick<IFilterInternalWithWarning, 'hierarchicalTerms' | 'ambiguousTermLabels'>, availableFilter: IDataFilterResult, values: IDataFilterValueInternal[], filterConfiguration: IHierarchicalFilterConfiguration, debugContext?: IUpdateDebugContext): Promise<void> {
         if (filterConfiguration.selectedTemplate !== BuiltinFilterTemplates.Hierarchical
             || !filterConfiguration.termSetId
             || !filterConfiguration.termGroupId
@@ -1459,12 +1559,24 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             }
 
             const resultGuids = this.buildGuidSetFromFilterValues(availableFilter.values);
-            const selectedGuids = this.buildGuidSetFromFilterValues(values.filter(value => value.selected));
-            const prunedCacheKey = `${hierarchyCacheKey}::${this.getGuidSetSignature(resultGuids)}::${this.getGuidSetSignature(selectedGuids)}`;
+            const selectedValues = values.filter(value => value.selected);
+            const selectedGuids = this.buildGuidSetFromFilterValues(selectedValues);
+            const selectedLabels = this.buildLabelSetFromFilterValues(selectedValues);
+            filterResultInternal.ambiguousTermLabels = this.getAmbiguousTermLabels(hierarchicalTerms);
+            filterResultInternal.ambiguousTermLabels.forEach(label => selectedLabels.delete(label));
+            
+            // Detect when search has completed with zero results (not just loading state)
+            // to differentiate from initial load where we should show full hierarchy
+            const filterWithLimitInfo = availableFilter as IFilterResultWithLimitInfo;
+            const isZeroResultResponse = availableFilter.values.length === 0 && !filterWithLimitInfo.isAwaitingResultSignals;
+            
+            // The zero-result flag changes the pruning semantics, so it must be part of the cache key
+            // to avoid collisions between loading and settled zero-result states (both have empty GUID sets)
+            const prunedCacheKey = `${hierarchyCacheKey}::${this.getGuidSetSignature(resultGuids)}::${this.getGuidSetSignature(selectedGuids)}::${this.getLabelSetSignature(selectedLabels)}::${isZeroResultResponse ? '0' : '1'}`;
 
             let prunedHierarchy = this._prunedHierarchyCacheBySelectionKey.get(prunedCacheKey);
             if (!prunedHierarchy) {
-                prunedHierarchy = this.pruneHierarchy(hierarchicalTerms, resultGuids, selectedGuids);
+                prunedHierarchy = this.pruneHierarchy(hierarchicalTerms, resultGuids, selectedGuids, selectedLabels, isZeroResultResponse);
                 this.setLimitedCacheEntry(
                     this._prunedHierarchyCacheBySelectionKey,
                     prunedCacheKey,
@@ -1473,7 +1585,9 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                 );
             }
 
-            filterResultInternal.hierarchicalTerms = prunedHierarchy.length > 0 ? prunedHierarchy : hierarchicalTerms;
+            // On a settled zero-result response, keep the pruned hierarchy even when empty
+            // (only intentionally retained selections remain) instead of restoring the full tree
+            filterResultInternal.hierarchicalTerms = (prunedHierarchy.length > 0 || isZeroResultResponse) ? prunedHierarchy : hierarchicalTerms;
         } catch (error) {
             Log.error('SearchFiltersContainer', new Error(`Error fetching hierarchical terms for filter ${availableFilter.filterName}: ${error}`));
         }
@@ -2138,9 +2252,56 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         return this.props.filtersConfiguration.some(filter => filter.filterName === filterName && filter.selectedTemplate === BuiltinFilterTemplates.StaticPeople);
     }
 
+    private addHierarchicalDisplayLabels<T extends IFilterValueWithDisplayLabel>(values: T[], terms: IHierarchicalTerm[], ambiguousLabels = this.getAmbiguousTermLabels(terms)): T[] {
+        const guidsByValue = values.map(value => TaxonomyHelper.extractGuidsFromFilterValue(value.value));
+        const selectedGuids = new Set(guidsByValue.flat());
+        const ambiguous = new Set(ambiguousLabels);
+        const labelKeys = values.map((value, index) => guidsByValue[index].length === 0
+            ? this.normalizeTermLabel(value.name || value.value)
+            : '');
+        const selectedLabels = new Set(labelKeys.filter(label => label && !ambiguous.has(label)));
+        const labelsByGuid = new Map<string, string>();
+        const labelsByKey = new Map<string, string>();
+        const visit = (nodes: IHierarchicalTerm[], parentLabel?: string): void => {
+            if (labelsByGuid.size === selectedGuids.size && labelsByKey.size === selectedLabels.size) return;
+            nodes.forEach(term => {
+                const guid = TaxonomyHelper.normalizeGuid(TaxonomyHelper.extractGuidFromTermId(term.id));
+                const termLabel = TaxonomyHelper.resolveHierarchyLabel(term.label);
+                const key = termLabel.toLowerCase();
+                const displayLabel = parentLabel ? `${parentLabel}:${termLabel}` : termLabel;
+                if (selectedGuids.has(guid)) {
+                    labelsByGuid.set(guid, displayLabel);
+                }
+                if (selectedLabels.has(key)) labelsByKey.set(key, displayLabel);
+                visit(term.children, termLabel);
+            });
+        };
+        visit(terms);
+
+        const labelsByName = new Map<string, Set<string>>();
+        const labelledValues = values.map((value, index) => {
+            const guids = guidsByValue[index];
+            const label = guids.length === 1 ? labelsByGuid.get(guids[0]) : undefined;
+            if (!label) return value;
+            const labels = labelsByName.get(value.name) ?? new Set<string>();
+            labels.add(label);
+            labelsByName.set(value.name, labels);
+            return { ...value, displayLabel: label };
+        });
+
+        // A selected parent can also submit a plain-label companion. Give it the same summary label.
+        return labelledValues.map((value, index) => {
+            const labels = labelsByName.get(value.name);
+            if (guidsByValue[index].length > 0) return value;
+            const label = value.value === value.name && labels?.size === 1
+                ? Array.from(labels)[0]
+                : labelsByKey.get(labelKeys[index]);
+            return label ? { ...value, displayLabel: label } : value;
+        });
+    }
+
     /**
-     * Gets only the selected filters from the UI and convert them to format sent to the data source
-     * @param currentUiFilters the current UI filters (selected or not)
+     * Gets only the selected filters from the UI and converts them to the format sent to the data source.
      */
     private getSelectedFiltersFromUIFilters(currentUiFilters: IDataFilterInternal[]): IDataFilter[] {
 
@@ -2191,6 +2352,11 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     return newValue;
                 });
 
+                if (newSelectedFilter.selectedTemplate === BuiltinFilterTemplates.Hierarchical
+                    && newSelectedFilter.showParentInSelectionPill && newSelectedFilter.hierarchicalTerms) {
+                    newSelectedFilter.values = this.addHierarchicalDisplayLabels(newSelectedFilter.values, newSelectedFilter.hierarchicalTerms, newSelectedFilter.ambiguousTermLabels);
+                }
+
                 // Remove useless properties since we don't want to expose them in the data source, especially for consumers
                 // We need to return only proeprties used for IDataFilter to avoid confusion
                 delete newSelectedFilter.expandByDefault;
@@ -2206,7 +2372,9 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                 delete newSelectedFilter.allowedEmailDomains;
                 delete newSelectedFilter.domainSelectionRemoved;
                 // Strip hierarchical term tree — it's re-fetched on load and must not bloat the URL
-                delete (newSelectedFilter as any).hierarchicalTerms;
+                delete newSelectedFilter.hierarchicalTerms;
+                delete newSelectedFilter.ambiguousTermLabels;
+                delete newSelectedFilter.showParentInSelectionPill;
                 delete (newSelectedFilter as any).termSetId;
                 delete (newSelectedFilter as any).termGroupId;
 
@@ -2584,7 +2752,13 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
                     // Update the connected data source only after UI state has been restored.
                     // This prevents a stale getFiltersToDisplay() pass from overwriting deep-link selections on refresh.
-                    this.props.onUpdateFilters(dataFilters);
+                    if (dataFilters.some(filter => this.getHierarchicalDisplayConfiguration(filter))) {
+                        this.publishHierarchicalDeepLinkLabels(dataFilters).catch(error =>
+                            Log.error('SearchFiltersContainer', error)
+                        );
+                    } else {
+                        this.props.onUpdateFilters(dataFilters);
+                    }
                 });
 
             } catch {
@@ -2603,6 +2777,32 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         }
     }
 
+    private getHierarchicalDisplayConfiguration(filter: IDataFilter): IHierarchicalFilterConfiguration | undefined {
+        const configuration: IHierarchicalFilterConfiguration = DataFilterHelper.getConfigurationForFilter(filter, this.props.filtersConfiguration);
+        return configuration?.selectedTemplate === BuiltinFilterTemplates.Hierarchical && configuration.showParentInSelectionPill
+            ? configuration
+            : undefined;
+    }
+
+    private async publishHierarchicalDeepLinkLabels(filters: IDataFilter[]): Promise<void> {
+        const labelledFilters = await Promise.all(filters.map(async filter => {
+            const configuration = this.getHierarchicalDisplayConfiguration(filter);
+            if (!configuration) return filter;
+
+            const hierarchy: Pick<IFilterInternalWithWarning, 'hierarchicalTerms'> = {};
+            await this.populateHierarchicalTerms(hierarchy, { filterName: filter.filterName, values: [] }, [],
+                { ...configuration, hideNodesNotInDataSet: false });
+            return hierarchy.hierarchicalTerms
+                ? { ...filter, values: this.addHierarchicalDisplayLabels(filter.values, hierarchy.hierarchicalTerms) }
+                : filter;
+        }));
+
+        if (this.state.submittedFilters === filters) {
+            this.setState({ submittedFilters: labelledFilters });
+            this.props.onUpdateFilters(labelledFilters);
+        }
+    }
+
     /**
      * Set the current selected filters as query string in the URL for deep linking
      * @param submittedFilters the current submitted filters
@@ -2612,7 +2812,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         const sanitizedSubmittedFilters: IDataFilter[] = (submittedFilters || []).map(filter => {
             return {
                 ...filter,
-                values: (filter.values || []).map(value => {
+                values: (filter.values || []).map(({ displayLabel: _displayLabel, ...value }: IFilterValueWithDisplayLabel) => {
                     return {
                         ...value,
                             value: this.sanitizeTaxonomyRefinementValue(`${value.value ?? ''}`)

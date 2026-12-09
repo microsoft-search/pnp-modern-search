@@ -26,20 +26,22 @@ As a result, we accept pull requests from the community. You can refer to [this 
     - You don't provide any detailled steps to test it.
     - It contains a new feature that was not discussed previously with the maintainers.
 
-# Setting up the solution locally 
+# Setting up the solution locally
 
-Before making any PR, you need to setup this project locally on your machine. This solution is composed of three distinct parts:
+The repository contains two packages. The extensibility samples are in a separate repository.
+Check each package's `package.json` for its supported Node.js version and pinned pnpm version.
 
 | Project | Description
 | --------| ----------
 | `search-parts` | SPFx Web Parts code
-| `search-extensibility` | SPFx library component containing shared code between core Web Parts and extensibilty library.
-| `search-extensibility-demo`  | Reusable components to extend capabilities of core Web Parts https://github.com/microsoft-search/pnp-modern-search-extensibility-samples.
+| `search-extensibility` | Published package containing shared interfaces and base classes for extensions.
+| Extensibility samples | Reusable extensions in [pnp-modern-search-extensibility-samples](https://github.com/microsoft-search/pnp-modern-search-extensibility-samples).
 
 ## Setup the **search-extensibility** project
 
 !!! note
-    By default, the `search-parts` and `search-extensibility-demo` projects use the npm reference [`@pnp/modern-search-extensibility`](https://www.npmjs.com/package/@pnp/modern-search-extensibility){:target="_blank"}.
+    By default, `search-parts` and the extensibility samples use the published
+    [`@pnp/modern-search-extensibility`](https://www.npmjs.com/package/@pnp/modern-search-extensibility){:target="_blank"} package.
     
     Follow these steps only if you intend to perform some changes on the `search-extensibility` project.
 
@@ -48,25 +50,28 @@ Before making any PR, you need to setup this project locally on your machine. Th
     
     Please do not commit changes if you are not sure about what you are doing.
 
-The `search-extensibilty` project is an SPFx library component containing all the shared interfaces for the `search-parts` and `search-extensibility-demo` other SPFx projects. As a result, **a symbolic link must be build to these projects first before it can be used**:
+The `search-extensibility` package contains shared interfaces for the Web Parts and extensions.
+To test local package changes in a consuming project:
 
-1. Open the `search-extensibility` project and install dependencies using `npm i` or your favorite package manager.
-2. Build the project using the command `npm run build` or `gulp bundle`.
+1. Open `search-extensibility` and install dependencies with `pnpm install`.
+2. Build the package with `npm run build`.
 3. Run the command `npm link` to create a symbolic link.
 
-You can also refer to the official [SPFx documentation about library component usage](https://docs.microsoft.com/en-us/sharepoint/dev/spfx/library-component-tutorial).
+Linking creates a global npm link and changes the consuming project's `node_modules`. The Web Parts
+otherwise use the published package.
 
-> _A symbolic link is a shortcut that points to another directory or another project (in this case) on your system_
+## Setup the **search-parts** project
 
-## Setup the **search-parts** and **search-extensibility-demo** projects
-
-1. From the `search-parts` or `search-extensibility-demo` project, run `npm i`.
-2. Build the project using `npm run build` or `gulp bundle`.
+1. From `search-parts`, run `pnpm install`.
+2. Run `npx --no-install heft test` to build and run the unit tests.
+3. Run `npm run build` to run the production tests and package the solution.
 
 !!! note
-    If you made local changes on the `search-extensibility` project, after each `npm i`, you must link your local `search-extensibility` project using the command `npm link @pnp/modern-search-extensibility`
+    To use the local `search-extensibility` package, run
+    `npm link @pnp/modern-search-extensibility` from `search-parts` after installing its dependencies.
 
 ## Debug the solution
 
-- From Visual Studio Code console or any other console, from the `search-parts` folder, use the `npm run serve` command to start the server. We use [SPFx Fast Serve Tool](https://github.com/s-KaiNet/spfx-fast-serve) from Sergei Sergeev to speed up development process.
-- From Visual Studio Code, use the 'Hosted Workbench' debug configuration with your URL to debug the Web Parts. Any changes to the code will trigger a new build and refresh your page automatically within seconds.
+- From `search-parts`, run `npm start` to start the Heft development server.
+- Use the SharePoint-hosted workbench or an authorized SharePoint page to debug the Web Parts. Configure the
+  debug URL for your own environment.
