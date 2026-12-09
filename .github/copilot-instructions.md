@@ -6,6 +6,9 @@ This repository (**PnP Modern Search v4**) is a **SharePoint Framework (SPFx)** 
 These notes are **additional, project-specific** guidance for PR reviews — they supplement, not
 replace, the default review.
 
+Project-wide agent instructions are in [AGENTS.md](../AGENTS.md). The
+[project guide](../.agents/project-guide.md) covers setup, layout, and validation.
+
 ## Official SPFx skills reference
 
 - For SPFx work in `search-parts/` or `search-extensibility/`, load and follow the official
@@ -19,12 +22,18 @@ replace, the default review.
   webpack `chunks: 'async'` splitting works. Initial/sync split chunks would never load — be
   skeptical of changes that assume eager/sync vendor chunks.
 - **Bundle size is a first-class concern**. Flag new top-level/eager imports of heavy libraries
-  (Fluent UI, MGT, Adaptive Cards, Handlebars, Monaco/ACE, moment). Heavy or optional dependencies
+  (Fluent UI, Adaptive Cards, Handlebars, Monaco/ACE, moment). Heavy or optional dependencies
   should load on demand via dynamic `import()` with a `webpackChunkName` comment prefixed
   `pnp-modern-search-*`. Webpack customization lives in
   `search-parts/config/spfx-customize-webpack.js`.
-- **Microsoft Graph Toolkit (MGT)** must only load when the `useMicrosoftGraphToolkit` toggle is
-  enabled — never eagerly on every render.
+- **Optional features must be chunked**: flag new features that not every page or user needs
+  (optional layouts, data sources, editors, pickers, debug views, feature-flagged integrations)
+  when they are statically imported into the entry bundle. They should follow the patterns in
+  [Load optional features on demand](../.agents/project-guide.md#load-optional-features-on-demand).
+- **Microsoft Graph Toolkit (MGT)** is retired and unsupported. Flag new features or dependencies
+  that use it. Preserve the existing integration for compatibility unless a migration is agreed,
+  and load it only when the `useMicrosoftGraphToolkit` toggle is enabled. See the
+  [project guide](../.agents/project-guide.md).
 - **Property-pane controls**: shared controls should use the lazily-loaded references from
   `BaseWebPart.loadCommonPropertyPaneResources()` rather than eager
   `@pnp/spfx-property-controls` imports.
