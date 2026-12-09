@@ -73,5 +73,5 @@ otherwise use the published package.
 ## Debug the solution
 
 - From `search-parts`, run `npm start` to start the Heft development server.
-- Use a local workbench or an authorized SharePoint page to debug the Web Parts. Configure the
+- Use the SharePoint-hosted workbench or an authorized SharePoint page to debug the Web Parts. Configure the
   debug URL for your own environment.
