@@ -31,6 +31,8 @@ import { ExportCurrentResultsButtonWebComponent } from './ExportCurrentResultsBu
 import { DetailsSelectedItemButtonWebComponent } from './DetailsSelectedItemButtonComponent';
 import { FilterHierarchicalWebComponent } from './filters/FilterHierarchicalComponent';
 import { WarningMarkerWebComponent } from './WarningMarkerComponent';
+import { AddToCalendarWebComponent } from './AddToCalendarComponent';
+import { CopyLinkWebComponent } from './CopyLinkComponent';
 
 export class AvailableComponents {
 
@@ -165,6 +167,14 @@ export class AvailableComponents {
         {
             componentName: "pnp-warningmarker",
             componentClass: WarningMarkerWebComponent
+        },
+        {
+            componentName: "pnp-add-to-calendar",
+            componentClass: AddToCalendarWebComponent
+        },
+        {
+            componentName: "pnp-copy-link",
+            componentClass: CopyLinkWebComponent
         }
     ];
 }

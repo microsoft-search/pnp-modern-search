@@ -219,6 +219,12 @@ declare interface ICommonStrings {
       DownloadButtonText: string;
       DownloadCSVButtonText: string;
       DownloadCurrentDataAsCSVButtonText: string;
+      AddToCalendarButtonText: string;
+      AddToCalendarSuccessMessage: string;
+      AddToCalendarErrorMessage: string;
+      CopyLinkButtonText: string;
+      CopyLinkSuccessMessage: string;
+      CopyLinkErrorMessage: string;
       ExportTextOnlyColumn: string;
       ExportSearchResultsError: string;
       ExportSearchResultsDismissError: string;
