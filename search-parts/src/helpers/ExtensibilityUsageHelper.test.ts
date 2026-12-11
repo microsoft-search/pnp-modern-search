@@ -79,6 +79,31 @@ describe("ExtensibilityUsageHelper external templates", () => {
         });
     });
 
+    describe("ExtensibilityUsageHelper.debugLog", () => {
+        it("writes to the console only when a debug URL flag is present", () => {
+            const originalUrl = window.location.href;
+            const consoleLog = jest.spyOn(console, "log").mockImplementation(() => undefined);
+
+            try {
+                window.history.replaceState({}, "", "/");
+                ExtensibilityUsageHelper.debugLog("hidden");
+                expect(consoleLog).not.toHaveBeenCalled();
+
+                window.history.replaceState({}, "", "/?debug=true");
+                ExtensibilityUsageHelper.debugLog("visible", { detail: true });
+                expect(consoleLog).toHaveBeenCalledWith("visible", { detail: true });
+
+                consoleLog.mockClear();
+                window.history.replaceState({}, "", "/?pnpSearchDebug=1");
+                ExtensibilityUsageHelper.debugLog("also visible");
+                expect(consoleLog).toHaveBeenCalledWith("also visible");
+            } finally {
+                window.history.replaceState({}, "", originalUrl);
+                consoleLog.mockRestore();
+            }
+        });
+    });
+
     it("inspects Handlebars result-type external templates", async () => {
         const templateService = createTemplateService("<contoso-result></contoso-result>");
         const input = createResultsInput(templateService);

@@ -24,6 +24,7 @@ import { TokenService } from '../../services/tokenService/TokenService';
 import { ITokenService, IDataVertical } from '@pnp/modern-search-extensibility';
 import { BaseWebPart } from '../../common/BaseWebPart';
 import { PageOpenBehavior } from '../../helpers/UrlHelper';
+import { DebugHelper } from '../../helpers/DebugHelper';
 import { IDataVerticalConfiguration } from '../../models/common/IDataVerticalConfiguration';
 import { AudienceTargetingService } from '../../services/audienceTargetingService/AudienceTargetingService';
 import { IPropertyFieldGroupOrPerson } from '@pnp/spfx-property-controls';
@@ -517,7 +518,7 @@ export default class DataVerticalsWebPart extends BaseWebPart<ISearchVerticalsWe
                         type: this._customCollectionFieldType.custom,
                         onCustomRender: (field, value, onUpdate, item, itemId) => {
                             const onSelectionChanged = (e: CustomEvent<IDynamicPerson[]>) => {
-                                console.log(e.detail);
+                                DebugHelper.debugLog('People picker selection changed:', e.detail);
                                 onUpdate(field.id, e.detail.map(p => p.id));
                             };
                             LocalizationHelper.strings = {
