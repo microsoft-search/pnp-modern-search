@@ -14,6 +14,7 @@ import { ServiceScope, Guid, Text, Log } from '@microsoft/sp-core-library';
 import { sortBy, isEmpty, uniq, cloneDeep } from "@microsoft/sp-lodash-subset";
 import { PagingBehavior } from "@pnp/modern-search-extensibility";
 import { DataSourceHelper } from '../helpers/DataSourceHelper';
+import { DebugHelper } from '../helpers/DebugHelper';
 import { IDataContext } from "@pnp/modern-search-extensibility";
 import { SortFieldDirection } from "@pnp/modern-search-extensibility";
 import { ISharePointSearchService } from "../services/searchService/ISharePointSearchService";
@@ -289,6 +290,12 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
         }
 
         this._itemsCount = results.totalRows;
+        DebugHelper.debugLog('[PnP Modern Search][SharePoint Search] Search completed.', {
+            pageNumber: dataContext.pageNumber,
+            pageSize: searchQuery.RowLimit,
+            returnedItems: data.items?.length ?? 0,
+            totalResults: results.totalRows
+        });
 
         return data;
     }

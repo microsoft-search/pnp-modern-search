@@ -18,13 +18,17 @@ public invokeCardAction(action: any): void {
       // Process the action based on title
       switch (action.title) {
         case 'Click on item':
-          console.log(action.data);
+          if (window.location.search.toLowerCase().includes('debug=true')) {
+            console.log(action.data);
+          }
           break;
         case 'Global click':
           alert(action);
           break;
         default:
-          console.log('Action not supported!');
+          if (window.location.search.toLowerCase().includes('debug=true')) {
+            console.log('Action not supported!');
+          }
           break;
       }
     }

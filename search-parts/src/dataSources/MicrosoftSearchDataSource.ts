@@ -15,6 +15,7 @@ import { IMicrosoftSearchResultSet, IMicrosoftSearchResponse } from "../models/s
 import { ISortFieldConfiguration } from '../models/search/ISortFieldConfiguration';
 import { AsyncCombo } from "../controls/PropertyPaneAsyncCombo/components/AsyncCombo";
 import { DataSourceHelper } from '../helpers/DataSourceHelper';
+import { DebugHelper } from '../helpers/DebugHelper';
 import { IAsyncComboProps } from "../controls/PropertyPaneAsyncCombo/components/IAsyncComboProps";
 import { PropertyPaneNonReactiveTextField } from "../controls/PropertyPaneNonReactiveTextField/PropertyPaneNonReactiveTextField";
 import { IMicrosoftSearchDataSourceData } from "../models/search/IMicrosoftSearchDataSourceData";
@@ -286,6 +287,13 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
             // having the previous search results items count displayed.
             this._itemsCount = 0;
         }
+
+        DebugHelper.debugLog('[PnP Modern Search][Microsoft Search] Search completed.', {
+            pageNumber: dataContext.pageNumber,
+            pageSize: dataContext.itemsCountPerPage,
+            returnedItems: results.items?.length ?? 0,
+            totalResults: this._itemsCount
+        });
 
         return results;
     }

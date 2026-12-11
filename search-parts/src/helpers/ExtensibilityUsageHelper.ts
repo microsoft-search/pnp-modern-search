@@ -1,6 +1,7 @@
 import { LayoutRenderType } from "@pnp/modern-search-extensibility";
 import { IDataResultType } from "../models/common/IDataResultType";
 import { FileFormat, ITemplateService } from "../services/templateService/ITemplateService";
+import { DebugHelper } from "./DebugHelper";
 
 // NOTE: this helper intentionally does not import the built-in layout / data source / component /
 // suggestions modules. Those pull in heavy runtime dependencies (all the web component classes and
@@ -275,14 +276,7 @@ export class ExtensibilityUsageHelper {
      * polluting production browser consoles.
      */
     public static debugLog(message: string, ...args: unknown[]): void {
-        try {
-            const search = (globalThis.location?.search || "").toLowerCase();
-            if (search.includes("debug=true") || search.includes("pnpsearchdebug=1")) {
-                console.log(message, ...args);
-            }
-        } catch {
-            // Location may be unavailable in some hosts; diagnostics are best-effort.
-        }
+        DebugHelper.debugLog(message, ...args);
     }
 
     /**

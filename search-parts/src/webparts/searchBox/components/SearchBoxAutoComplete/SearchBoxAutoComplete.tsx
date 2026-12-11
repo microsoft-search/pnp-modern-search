@@ -8,6 +8,7 @@ import { isEqual, debounce } from '@microsoft/sp-lodash-subset';
 import { ISuggestion, ISuggestionProviderContext } from '@pnp/modern-search-extensibility';
 import * as webPartStrings from 'SearchBoxWebPartStrings';
 import { DomPurifyHelper } from '../../../../helpers/DomPurifyHelper';
+import { DebugHelper } from '../../../../helpers/DebugHelper';
 import { searchBoxIconProps } from '../SearchBoxIcon';
 
 const SUGGESTION_CHAR_COUNT_TRIGGER = 2;
@@ -335,7 +336,7 @@ export default class SearchBoxAutoComplete extends React.Component<ISearchBoxAut
                 suggestion.onSuggestionSelected(suggestion);
             }
             catch (error) {
-                console.log(`Error occurred while executing custom onSuggestionSeleted() handler. ${error}`);
+                DebugHelper.debugLog(`Error occurred while executing custom onSuggestionSeleted() handler. ${error}`);
             }
         }
 
