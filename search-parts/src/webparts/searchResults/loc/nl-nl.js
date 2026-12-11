@@ -25,6 +25,9 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Verberg eerste/laatste navigatieknoppen",
                 HideDisabledFieldName: "Verberg navigatieknoppen (vorige, vorige, eerste, laatste) wanneer deze uitgeschakeld zijn.",
                 EnableQueryStringFieldName: "Schakel paginanummer in URL in",
+                EnableSortQueryStringFieldName: "Schakel sortering in URL in",
+                SortQueryStringParameterFieldName: "Naam van URL-parameter voor sortering",
+                SortQueryStringParameterDescription: "De door de gebruiker gekozen sortering wordt opgeslagen als <parameter>=<veld>:<asc|desc>, bijv. sort=LastModifiedTime:desc. Alleen gebruikerssorteervelden worden geaccepteerd. Gebruik een unieke naam als de pagina meerdere zoekresultaten-webonderdelen bevat.",
                 TemplateSlots: {
                     GroupName: "Indelingssleuven",
                     ConfigureSlotsLabel: "Bewerk indelingssleuven voor deze databron",

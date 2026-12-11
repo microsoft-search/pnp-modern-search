@@ -25,6 +25,9 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Piilota ensimmäinen/viimeinen siirtymäpainikkeet",
                 HideDisabledFieldName: "Piilota siirtymäpainikkeet (edellinen, seuraava, ensimmäinen, viimeinen) jos ne eivät ole käytössä.",
                 EnableQueryStringFieldName: "Ota sivunumero käyttöön URL-osoitteessa",
+                EnableSortQueryStringFieldName: "Ota lajittelu käyttöön URL-osoitteessa",
+                SortQueryStringParameterFieldName: "Lajittelun URL-parametrin nimi",
+                SortQueryStringParameterDescription: "Käyttäjän valitsema lajittelu tallennetaan muodossa <parametri>=<kenttä>:<asc|desc>, esim. sort=LastModifiedTime:desc. Vain käyttäjän lajittelukentät hyväksytään. Käytä yksilöllistä nimeä, jos sivulla on useita hakutulosverkko-osia.",
                 TemplateSlots: {
                     GroupName: "Muotoilumääreet (slots)",
                     ConfigureSlotsLabel: "Muokkaa muotoilumääreitä tälle sisältölähteelle",

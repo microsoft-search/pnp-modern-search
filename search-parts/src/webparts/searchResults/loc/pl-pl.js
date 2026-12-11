@@ -25,6 +25,9 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Ukruj przyciski początek/koniec",
                 HideDisabledFieldName: "Ukryj przyciski nawigacyjne (poprzednia strona, następna strona, początek, koniec) gdy są nieaktywne.",
                 EnableQueryStringFieldName: "Włącz numer strony w URL",
+                EnableSortQueryStringFieldName: "Włącz sortowanie w URL",
+                SortQueryStringParameterFieldName: "Nazwa parametru URL sortowania",
+                SortQueryStringParameterDescription: "Sortowanie wybrane przez użytkownika jest zapisywane jako <parametr>=<pole>:<asc|desc>, np. sort=LastModifiedTime:desc. Akceptowane są tylko pola sortowania użytkownika. Użyj unikalnej nazwy, jeśli strona zawiera kilka składników Web Part wyników wyszukiwania.",
                 TemplateSlots: {
                     GroupName: "Sloty układu",
                     ConfigureSlotsLabel: "Edytuje sloty dla tego źródła danych",
