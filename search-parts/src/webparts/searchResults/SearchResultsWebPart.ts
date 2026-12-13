@@ -2848,6 +2848,7 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
 
     /**
      * Applies the sort from the configured query string parameter (missing or not allowed means the default sort).
+     * A changed sort resets to page 1; callers that also bind the page read it from the URL afterwards.
      * @returns true when the current sort changed
      */
     private _applySortFromQueryString(): boolean {
@@ -2862,6 +2863,7 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
         }
         this._currentSelectedSortFieldName = fieldName;
         this._currentSelectedSortDirection = direction;
+        this.currentPageNumber = 1;
         return true;
     }
 
