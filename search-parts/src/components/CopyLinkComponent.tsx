@@ -4,7 +4,7 @@ import { BaseWebComponent } from '@pnp/modern-search-extensibility';
 import { IReadonlyTheme } from '@microsoft/sp-component-base';
 import * as strings from 'CommonStrings';
 import { copyTextToClipboard, toAbsoluteLink } from '../helpers/ClipboardHelper';
-import { getTextAttribute, ITemplateActionResult, TemplateActionButton } from './TemplateActionButton';
+import { getBooleanAttribute, getTextAttribute, ITemplateActionResult, TemplateActionButton } from './TemplateActionButton';
 
 export interface ICopyLinkProps {
     /** The link to copy. Site-relative links are made absolute. */
@@ -52,8 +52,7 @@ export class CopyLinkWebComponent extends BaseWebComponent {
 
     public connectedCallback(): void {
         const props = this.resolveAttributes();
-        // data-copy is accepted as an alias of data-url
-        const url = getTextAttribute(this, 'url') || getTextAttribute(this, 'copy');
+        const url = getTextAttribute(this, 'url');
 
         if (!url) {
             console.warn('[PnP Modern Search] <pnp-copy-link>: data-url is missing. The button is disabled.');
@@ -64,7 +63,7 @@ export class CopyLinkWebComponent extends BaseWebComponent {
                 url={url}
                 label={getTextAttribute(this, 'label')}
                 successMessage={getTextAttribute(this, 'success-message')}
-                iconOnly={props.iconOnly === true}
+                iconOnly={getBooleanAttribute(this, 'icon-only')}
                 themeVariant={props.themeVariant}
             />,
             this

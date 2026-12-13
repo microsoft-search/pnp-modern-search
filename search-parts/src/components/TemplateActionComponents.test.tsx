@@ -187,16 +187,12 @@ describe('Template action web components', () => {
             link.remove();
         });
 
-        it('reads data-url, accepts data-copy as an alias and keeps text values as text', async () => {
+        it('reads data-url and keeps text values as text', async () => {
             copyMock.mockResolvedValue(true);
-            host.innerHTML = '<pnp-copy-link data-copy="https://contoso.com/legacy" data-label="1234"></pnp-copy-link>';
+            host.innerHTML = '<pnp-copy-link data-url="https://contoso.com/item" data-label="1234"></pnp-copy-link>';
             expect(label()).toBe('1234');
             await click();
-            expect(copyMock).toHaveBeenCalledWith('https://contoso.com/legacy');
-
-            host.innerHTML = '<pnp-copy-link data-url="https://contoso.com/new" data-copy="https://contoso.com/old"></pnp-copy-link>';
-            await click();
-            expect(copyMock).toHaveBeenLastCalledWith('https://contoso.com/new');
+            expect(copyMock).toHaveBeenCalledWith('https://contoso.com/item');
             host.innerHTML = '';
         });
 
@@ -272,5 +268,14 @@ describe('Template action web components', () => {
             expect(text).toContain('UID:42@pnp-modern-search\r\n');
             host.innerHTML = '';
         });
+
+        it.each([['1', true], ['True', true], ['yes', true], ['0', false], ['false', false], ['', false]])(
+            'reads data-all-day="%s" from a boolean managed property as all-day=%s', async (value, isAllDay) => {
+                host.innerHTML = `<pnp-add-to-calendar data-start="2026-04-15T00:00:00Z" data-all-day="${value}"></pnp-add-to-calendar>`;
+                await click();
+                const text = await readBlob(blobs[0]);
+                expect(text).toContain(isAllDay ? 'DTSTART;VALUE=DATE:20260415\r\n' : 'DTSTART:20260415T000000Z\r\n');
+                host.innerHTML = '';
+            });
     });
 });

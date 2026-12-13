@@ -4,7 +4,7 @@ import { BaseWebComponent } from '@pnp/modern-search-extensibility';
 import { IReadonlyTheme } from '@microsoft/sp-component-base';
 import * as strings from 'CommonStrings';
 import type { ICalendarEventInput, CalendarEventError } from '../helpers/CalendarFileHelper';
-import { getTextAttribute, ITemplateActionResult, TemplateActionButton } from './TemplateActionButton';
+import { getBooleanAttribute, getTextAttribute, ITemplateActionResult, TemplateActionButton } from './TemplateActionButton';
 
 export interface IAddToCalendarProps extends ICalendarEventInput {
     /** Button text. Defaults to the localized "Add to calendar". */
@@ -97,7 +97,7 @@ export class AddToCalendarWebComponent extends BaseWebComponent {
                 title={getTextAttribute(this, 'title')}
                 start={start}
                 end={getTextAttribute(this, 'end')}
-                allDay={props.allDay === true}
+                allDay={getBooleanAttribute(this, 'all-day')}
                 location={getTextAttribute(this, 'location')}
                 description={getTextAttribute(this, 'description')}
                 url={getTextAttribute(this, 'url')}
@@ -105,7 +105,7 @@ export class AddToCalendarWebComponent extends BaseWebComponent {
                 fileName={getTextAttribute(this, 'file-name')}
                 label={getTextAttribute(this, 'label')}
                 successMessage={getTextAttribute(this, 'success-message')}
-                iconOnly={props.iconOnly === true}
+                iconOnly={getBooleanAttribute(this, 'icon-only')}
                 themeVariant={props.themeVariant}
             />,
             this

@@ -43,6 +43,15 @@ export function getTextAttribute(element: Element, name: string): string | undef
     return value && value.trim() ? value : undefined;
 }
 
+/**
+ * Reads a `data-*` attribute as a boolean. `true`, `1` and `yes` (any case) are true, so that
+ * boolean managed property values such as "1" or "True" can be passed directly.
+ */
+export function getBooleanAttribute(element: Element, name: string): boolean {
+    const value = getTextAttribute(element, name);
+    return !!value && /^(true|1|yes)$/i.test(value.trim());
+}
+
 const visuallyHidden: React.CSSProperties = {
     position: 'absolute',
     width: 1,

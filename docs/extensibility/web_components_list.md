@@ -313,7 +313,7 @@ All-day event:
 |data-title|The event title. HTML, such as hit highlighting, is converted to plain text. Optional. `String`|
 |data-start|The event start. Required: the button is disabled when it is missing. Use an ISO 8601 date, such as `2026-04-15T14:00:00Z`. A value without a time zone is read in the user's time zone. `String`|
 |data-end|The event end. Optional. If not set, the event lasts one hour, or one day for an all-day event. For an all-day event, set the last day of the event: a one-day event can have the same start and end date. `String`|
-|data-all-day|If `true`, the event is created as an all-day event. The calendar date written in `data-start` and `data-end` is used and the time is ignored, so the date does not change with the user's time zone. Optional, default value `false`. `Boolean`|
+|data-all-day|If `true`, `1` or `yes` (any case), the event is created as an all-day event. The calendar date written in `data-start` and `data-end` is used and the time is ignored, so the date does not change with the user's time zone. You can pass a SharePoint Yes/No managed property directly, such as `{{fAllDayEventOWSBOOL}}`. Optional, default value `false`. `Boolean`|
 |data-location|The event location. Optional. `String`|
 |data-description|The event description. HTML is converted to plain text. Optional. `String`|
 |data-url|A link to the event page or item, added to the end of the description. Only `http` and `https` links are used. Optional. `String`|
@@ -340,7 +340,6 @@ If a date is not valid, the button shows an error when it is selected, and the r
 |Parameter|Description|
 |--|--|
 |data-url|The link to copy. A site-relative link, such as `/sites/hr/SitePages/Policy.aspx`, is copied as a full link. Required: the button is disabled when it is missing. `String`|
-|data-copy|Alternative name for `data-url`. `data-url` is used when both are set. `String`|
 |data-label|The button text. Optional, default value: "Copy link", in the user's language. `String`|
 |data-success-message|The text shown on the button and announced to screen readers after the link is copied. Optional, default value: "Link copied", in the user's language. `String`|
 |data-icon-only|If `true`, only the link icon is displayed. The button text is used as its accessible name and tooltip. Optional, default value `false`. `Boolean`|
