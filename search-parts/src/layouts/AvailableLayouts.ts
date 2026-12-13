@@ -5,6 +5,7 @@ import CardsContent from './results/cards/cards.html';
 import SliderContent from './results/slider/slider.html';
 import SimpleListContent from './results/simpleList/simple-list.html';
 import PeopleContent from './results/people/people.html';
+import EventCardsContent from './results/eventCards/event-cards.html';
 import VerticalContent from './filters/vertical/vertical.html';
 import HorizontalContent from './filters/horizontal/horizontal.html';
 import PanelContent from './filters/panel/panel.html';
@@ -24,6 +25,7 @@ export enum BuiltinLayoutsKeys {
     Slider = 'Slider',
     SimpleList = 'SimpleList',
     People = 'People',
+    EventCards = 'EventCards',
     Vertical = 'Vertical',
     Horizontal = 'Horizontal',
     Panel = 'Panel',
@@ -159,6 +161,15 @@ export class AvailableLayouts {
             iconName: 'People',
             type: LayoutType.Results,
             templateContent: PeopleContent,
+            renderType: LayoutRenderType.Handlebars,
+            serviceKey: null // ServiceKey will be created dynamically for builtin layout
+        },
+        {
+            name: strings.Layouts.EventCards.Name,
+            key: BuiltinLayoutsKeys.EventCards.toString(),
+            iconName: 'Calendar',
+            type: LayoutType.Results,
+            templateContent: EventCardsContent,
             renderType: LayoutRenderType.Handlebars,
             serviceKey: null // ServiceKey will be created dynamically for builtin layout
         }

@@ -347,6 +347,18 @@ define([], function () {
                 NextLabel: "Næste",
                 GoToPageLabel: "Gå til side {0}"
             },
+            EventCards: {
+                Name: "Begivenhedskort",
+                StartDateFieldLabel: "Egenskab for startdato",
+                EndDateFieldLabel: "Egenskab for slutdato",
+                LocationFieldLabel: "Egenskab for placering",
+                AllDayFieldLabel: "Egenskab for heldagsbegivenhed",
+                ManagedPropertyDescription: "Navnet på den administrerede egenskab. Den skal være blandt datakildens valgte egenskaber. Lad feltet være tomt for at skjule disse oplysninger.",
+                ManagedPropertyNotSelectedMessage: "'{0}' er ikke blandt datakildens valgte egenskaber. Tilføj den der først.",
+                ShowSummaryLabel: "Vis resumé",
+                ShowAddToCalendarLabel: "Vis knappen Føj til kalender",
+                ShowCopyLinkLabel: "Vis knappen Kopiér link"
+            },
             People: {
                 Name: "Personer",
                 ManagePeopleFieldsLabel: "Administrér personfelter",

@@ -348,6 +348,18 @@ define([], function () {
                 NextLabel: "Avanti",
                 GoToPageLabel: "Vai alla pagina {0}"
             },
+            EventCards: {
+                Name: "Schede eventi",
+                StartDateFieldLabel: "Proprietà data di inizio",
+                EndDateFieldLabel: "Proprietà data di fine",
+                LocationFieldLabel: "Proprietà luogo",
+                AllDayFieldLabel: "Proprietà evento di un'intera giornata",
+                ManagedPropertyDescription: "Nome della proprietà gestita. Deve essere inclusa nelle proprietà selezionate dell'origine dati. Lasciare vuoto per nascondere questa informazione.",
+                ManagedPropertyNotSelectedMessage: "'{0}' non è incluso nelle proprietà selezionate dell'origine dati. Aggiungerlo prima lì.",
+                ShowSummaryLabel: "Mostra riepilogo",
+                ShowAddToCalendarLabel: "Mostra il pulsante Aggiungi al calendario",
+                ShowCopyLinkLabel: "Mostra il pulsante Copia collegamento"
+            },
             People: {
                 Name: "Persone",
                 ManagePeopleFieldsLabel: "Gestisci campi delle persone",

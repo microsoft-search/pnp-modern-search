@@ -347,6 +347,18 @@ define([], function () {
                 NextLabel: "Volgende",
                 GoToPageLabel: "Ga naar pagina {0}"
             },
+            EventCards: {
+                Name: "Evenementkaarten",
+                StartDateFieldLabel: "Eigenschap voor begindatum",
+                EndDateFieldLabel: "Eigenschap voor einddatum",
+                LocationFieldLabel: "Eigenschap voor locatie",
+                AllDayFieldLabel: "Eigenschap voor evenement van een hele dag",
+                ManagedPropertyDescription: "Naam van de beheerde eigenschap. Deze moet voorkomen in de geselecteerde eigenschappen van de gegevensbron. Laat leeg om deze informatie te verbergen.",
+                ManagedPropertyNotSelectedMessage: "'{0}' staat niet in de geselecteerde eigenschappen van de gegevensbron. Voeg deze daar eerst toe.",
+                ShowSummaryLabel: "Samenvatting weergeven",
+                ShowAddToCalendarLabel: "Knop Toevoegen aan agenda weergeven",
+                ShowCopyLinkLabel: "Knop Koppeling kopiëren weergeven"
+            },
             People: {
                 Name: "Personen",
                 ManagePeopleFieldsLabel: "Beheer velden voor personen",

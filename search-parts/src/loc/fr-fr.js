@@ -347,6 +347,18 @@ define([], function () {
                 NextLabel: "Suivant",
                 GoToPageLabel: "Aller à la page {0}"
             },
+            EventCards: {
+                Name: "Cartes d'événements",
+                StartDateFieldLabel: "Propriété de date de début",
+                EndDateFieldLabel: "Propriété de date de fin",
+                LocationFieldLabel: "Propriété de lieu",
+                AllDayFieldLabel: "Propriété d'événement sur la journée entière",
+                ManagedPropertyDescription: "Nom de la propriété gérée. Elle doit figurer dans les propriétés sélectionnées de la source de données. Laissez vide pour masquer cette information.",
+                ManagedPropertyNotSelectedMessage: "'{0}' ne figure pas dans les propriétés sélectionnées de la source de données. Ajoutez-la d'abord.",
+                ShowSummaryLabel: "Afficher le résumé",
+                ShowAddToCalendarLabel: "Afficher le bouton Ajouter au calendrier",
+                ShowCopyLinkLabel: "Afficher le bouton Copier le lien"
+            },
             People: {
                 Name: "Personnel",
                 ManagePeopleFieldsLabel: "Champs de gestion des employés",

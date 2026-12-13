@@ -157,6 +157,17 @@ export class LayoutHelper {
                     serviceKey = ServiceKey.create<ILayout>('PnPModernSearchPeopleLayout', PeopleLayout);
                     break;
 
+                // Event cards
+                case BuiltinLayoutsKeys.EventCards:
+
+                    const { EventCardsLayout } = await import(
+                        /* webpackChunkName: 'pnp-modern-search-results-event-cards-layout' */
+                        '../layouts/results/eventCards/EventCardsLayout'
+                    );
+
+                    serviceKey = ServiceKey.create<ILayout>('PnPModernSearchEventCardsLayout', EventCardsLayout);
+                    break;
+
                 // Vertical
                 case BuiltinLayoutsKeys.Vertical:
 

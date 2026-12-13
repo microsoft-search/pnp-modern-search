@@ -348,6 +348,18 @@ define([], function () {
                 NextLabel: "Next",
                 GoToPageLabel: "Go to page {0}"
             },
+            EventCards: {
+                Name: "Event cards",
+                StartDateFieldLabel: "Start date property",
+                EndDateFieldLabel: "End date property",
+                LocationFieldLabel: "Location property",
+                AllDayFieldLabel: "All-day event property",
+                ManagedPropertyDescription: "Managed property name. It must be in the selected properties of the data source. Leave empty to hide this information.",
+                ManagedPropertyNotSelectedMessage: "'{0}' is not in the selected properties of the data source. Add it there first.",
+                ShowSummaryLabel: "Show summary",
+                ShowAddToCalendarLabel: "Show Add to calendar button",
+                ShowCopyLinkLabel: "Show Copy link button"
+            },
             People: {
                 Name: "People",
                 ManagePeopleFieldsLabel: "Manage people fields",

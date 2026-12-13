@@ -347,6 +347,18 @@ declare interface ICommonStrings {
         NextLabel: string;
         GoToPageLabel: string;
       };
+      EventCards: {
+        Name: string;
+        StartDateFieldLabel: string;
+        EndDateFieldLabel: string;
+        LocationFieldLabel: string;
+        AllDayFieldLabel: string;
+        ManagedPropertyDescription: string;
+        ManagedPropertyNotSelectedMessage: string;
+        ShowSummaryLabel: string;
+        ShowAddToCalendarLabel: string;
+        ShowCopyLinkLabel: string;
+      };
       People: {
         Name: string;
         ManagePeopleFieldsLabel: string;

@@ -348,6 +348,18 @@ define([], function () {
                 NextLabel: "Nästa",
                 GoToPageLabel: "Gå till sida {0}"
             },
+            EventCards: {
+                Name: "Händelsekort",
+                StartDateFieldLabel: "Egenskap för startdatum",
+                EndDateFieldLabel: "Egenskap för slutdatum",
+                LocationFieldLabel: "Egenskap för plats",
+                AllDayFieldLabel: "Egenskap för heldagshändelse",
+                ManagedPropertyDescription: "Namn på den hanterade egenskapen. Den måste finnas bland datakällans valda egenskaper. Lämna tomt för att dölja den här informationen.",
+                ManagedPropertyNotSelectedMessage: "'{0}' finns inte bland datakällans valda egenskaper. Lägg till den där först.",
+                ShowSummaryLabel: "Visa sammanfattning",
+                ShowAddToCalendarLabel: "Visa knappen Lägg till i kalender",
+                ShowCopyLinkLabel: "Visa knappen Kopiera länk"
+            },
             People: {
                 Name: "Person",
                 ManagePeopleFieldsLabel: "Hantera fält för personer",

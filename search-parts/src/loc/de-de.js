@@ -347,6 +347,18 @@ define([], function () {
                 NextLabel: "Weiter",
                 GoToPageLabel: "Gehe zu Seite {0}"
             },
+            EventCards: {
+                Name: "Ereigniskarten",
+                StartDateFieldLabel: "Eigenschaft für Startdatum",
+                EndDateFieldLabel: "Eigenschaft für Enddatum",
+                LocationFieldLabel: "Eigenschaft für Ort",
+                AllDayFieldLabel: "Eigenschaft für ganztägiges Ereignis",
+                ManagedPropertyDescription: "Name der verwalteten Eigenschaft. Sie muss in den ausgewählten Eigenschaften der Datenquelle enthalten sein. Leer lassen, um diese Information auszublenden.",
+                ManagedPropertyNotSelectedMessage: "'{0}' ist nicht in den ausgewählten Eigenschaften der Datenquelle enthalten. Fügen Sie sie zuerst dort hinzu.",
+                ShowSummaryLabel: "Zusammenfassung anzeigen",
+                ShowAddToCalendarLabel: "Schaltfläche „Zum Kalender hinzufügen“ anzeigen",
+                ShowCopyLinkLabel: "Schaltfläche „Link kopieren“ anzeigen"
+            },
             People: {
                 Name: "People",
                 ManagePeopleFieldsLabel: "Personenfelder verwalten",

@@ -345,6 +345,18 @@ define([], function () {
                 NextLabel: "Další",
                 GoToPageLabel: "Přejít na stránku {0}"
             },
+            EventCards: {
+                Name: "Karty událostí",
+                StartDateFieldLabel: "Vlastnost data zahájení",
+                EndDateFieldLabel: "Vlastnost data ukončení",
+                LocationFieldLabel: "Vlastnost umístění",
+                AllDayFieldLabel: "Vlastnost celodenní události",
+                ManagedPropertyDescription: "Název spravované vlastnosti. Musí být mezi vybranými vlastnostmi zdroje dat. Pokud chcete tuto informaci skrýt, nechte pole prázdné.",
+                ManagedPropertyNotSelectedMessage: "Vlastnost '{0}' není mezi vybranými vlastnostmi zdroje dat. Nejprve ji tam přidejte.",
+                ShowSummaryLabel: "Zobrazit souhrn",
+                ShowAddToCalendarLabel: "Zobrazit tlačítko Přidat do kalendáře",
+                ShowCopyLinkLabel: "Zobrazit tlačítko Kopírovat odkaz"
+            },
             People: {
                 Name: "Lidé",
                 ManagePeopleFieldsLabel: "Spravovat pole osob",

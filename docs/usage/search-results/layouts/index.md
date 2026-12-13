@@ -26,6 +26,10 @@ By default, the following layouts are provided:
 
 {!usage/search-results/layouts/people.md!}
 
+### Event cards
+
+{!usage/search-results/layouts/event-cards.md!}
+
 ### Debug
 
 {!usage/search-results/layouts/debug.md!}
