@@ -52,16 +52,22 @@ export class AddToCalendar extends React.Component<IAddToCalendarProps> {
     }
 
     private _addToCalendar = async (): Promise<ITemplateActionResult> => {
-        const helper = await loadCalendarFileHelper();
-        const result = helper.buildCalendarFile(this.props);
+        try {
+            const helper = await loadCalendarFileHelper();
+            const result = helper.buildCalendarFile(this.props);
 
-        if (!result.content) {
-            console.warn(`[PnP Modern Search] <pnp-add-to-calendar>: ${ERROR_DESCRIPTIONS[result.error]} (${result.error === 'invalidEnd' || result.error === 'endBeforeStart' ? this.props.end : this.props.start}).`);
+            if (!result.content) {
+                console.warn(`[PnP Modern Search] <pnp-add-to-calendar>: ${ERROR_DESCRIPTIONS[result.error]} (${result.error === 'invalidEnd' || result.error === 'endBeforeStart' ? this.props.end : this.props.start}).`);
+                return { succeeded: false, message: strings.Controls.AddToCalendarErrorMessage };
+            }
+
+            helper.downloadCalendarFile(result.content, helper.getCalendarFileName(this.props.fileName || this.props.title));
+            return { succeeded: true, message: this.props.successMessage || strings.Controls.AddToCalendarSuccessMessage };
+        } catch (error) {
+            // The file builder could not be loaded or the download failed
+            console.warn('[PnP Modern Search] <pnp-add-to-calendar>: the calendar file could not be created.', error);
             return { succeeded: false, message: strings.Controls.AddToCalendarErrorMessage };
         }
-
-        helper.downloadCalendarFile(result.content, helper.getCalendarFileName(this.props.fileName || this.props.title));
-        return { succeeded: true, message: this.props.successMessage || strings.Controls.AddToCalendarSuccessMessage };
     };
 
     public render(): React.ReactElement {

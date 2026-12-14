@@ -151,7 +151,19 @@ function addUtcDays(date: Date, days: number): Date {
     return new Date(date.getTime() + days * 24 * ONE_HOUR_MS);
 }
 
+function hasControlCharacters(value: string): boolean {
+    return Array.from(value).some(char => {
+        const code = char.charCodeAt(0);
+        return code < 32 || code === 127;
+    });
+}
+
 function isWebUrl(value: string): boolean {
+    // The URL parser silently drops CR, LF and tabs, but the original string is written to the file:
+    // reject them so that a URL cannot add lines (properties) to the calendar file.
+    if (hasControlCharacters(value)) {
+        return false;
+    }
     try {
         const protocol = new URL(value).protocol;
         return protocol === 'https:' || protocol === 'http:';
@@ -161,7 +173,8 @@ function isWebUrl(value: string): boolean {
 }
 
 function createUid(uid: string | undefined): string {
-    const stable = (uid || '').replace(/[^\w.@-]/g, '');
+    // Keep the identifier as supplied (escaped as TEXT), so that distinct identifiers give distinct UIDs
+    const stable = escapeText((uid || '').trim());
     if (stable) {
         return stable.indexOf('@') === -1 ? `${stable}@${UID_DOMAIN}` : stable;
     }
@@ -217,7 +230,10 @@ export function buildCalendarFile(event: ICalendarEventInput, now: Date = new Da
             end = parsedEnd;
         }
         dateLines.push(`DTSTART:${formatUtcDateTime(start)}`);
-        dateLines.push(`DTEND:${formatUtcDateTime(end)}`);
+        // DTEND must be later than DTSTART: a zero-duration event has no DTEND (RFC 5545 section 3.6.1)
+        if (end.getTime() > start.getTime()) {
+            dateLines.push(`DTEND:${formatUtcDateTime(end)}`);
+        }
     }
 
     const url = (event.url || '').trim();

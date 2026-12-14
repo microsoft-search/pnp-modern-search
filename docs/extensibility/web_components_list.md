@@ -312,11 +312,11 @@ All-day event:
 |--|--|
 |data-title|The event title. HTML, such as hit highlighting, is converted to plain text. Optional. `String`|
 |data-start|The event start. Required: the button is disabled when it is missing. Use an ISO 8601 date, such as `2026-04-15T14:00:00Z`. A value without a time zone is read in the user's time zone. `String`|
-|data-end|The event end. Optional. If not set, the event lasts one hour, or one day for an all-day event. For an all-day event, set the last day of the event: a one-day event can have the same start and end date. `String`|
+|data-end|The event end. Optional. If not set, the event lasts one hour, or one day for an all-day event. If it is the same as the start, the event has no duration. For an all-day event, set the last day of the event: a one-day event can have the same start and end date. `String`|
 |data-all-day|If `true`, `1` or `yes` (any case), the event is created as an all-day event. The calendar date written in `data-start` and `data-end` is used and the time is ignored, so the date does not change with the user's time zone. You can pass a SharePoint Yes/No managed property directly, such as `{{fAllDayEventOWSBOOL}}`. Optional, default value `false`. `Boolean`|
 |data-location|The event location. Optional. `String`|
 |data-description|The event description. HTML is converted to plain text. Optional. `String`|
-|data-url|A link to the event page or item, added to the end of the description. Only `http` and `https` links are used. Optional. `String`|
+|data-url|A link to the event page or item, added to the end of the description. Only `http` and `https` links without line breaks or other control characters are used. Optional. `String`|
 |data-uid|A stable identifier for the event, such as `{{UniqueId}}`. When it is set, importing the same event again updates it in the calendar instead of adding a duplicate. Optional. `String`|
 |data-file-name|The name of the downloaded file, without extension. Optional, default value: the title. `String`|
 |data-label|The button text. Optional, default value: "Add to calendar", in the user's language. `String`|

@@ -48,10 +48,11 @@ describe('CalendarFileHelper.buildCalendarFile', () => {
         expect(property(content, 'DTEND')).toBe('DTEND:20260416T003000Z');
     });
 
-    it('accepts an end equal to the start', () => {
+    it('accepts an end equal to the start and omits DTEND, which must be later than DTSTART', () => {
         const { content, error } = buildCalendarFile({ start: '2026-04-15T14:00:00Z', end: '2026-04-15T14:00:00Z' }, NOW);
         expect(error).toBeUndefined();
-        expect(property(content, 'DTEND')).toBe('DTEND:20260415T140000Z');
+        expect(property(content, 'DTSTART')).toBe('DTSTART:20260415T140000Z');
+        expect(property(content, 'DTEND')).toBeUndefined();
     });
 
     it('creates an all-day event from the date written in the value, without a time zone shift', () => {
@@ -137,6 +138,20 @@ describe('CalendarFileHelper.buildCalendarFile', () => {
         expect(property(content, 'DESCRIPTION')).toBeUndefined();
     });
 
+    it.each([
+        'https://contoso.example/event\r\nATTENDEE:mailto:injected@example.test',
+        'https://contoso.example/event\nATTENDEE:mailto:injected@example.test',
+        'https://contoso.example/event\rX-INJECTED:1',
+        'https://contoso.example/ev\tent',
+    ])('ignores a link that contains control characters, so it cannot add properties: %j', url => {
+        const { content } = buildCalendarFile({ title: 'Linked', start: '2026-04-15T14:00:00Z', url }, NOW);
+        expect(property(content, 'URL')).toBeUndefined();
+        expect(property(content, 'DESCRIPTION')).toBeUndefined();
+        expect(property(content, 'ATTENDEE')).toBeUndefined();
+        expect(property(content, 'X-INJECTED')).toBeUndefined();
+        expect(contentLines(content).every(line => /^(BEGIN|END|VERSION|PRODID|CALSCALE|METHOD|UID|DTSTAMP|DTSTART|DTEND|SUMMARY):/.test(line) || line === '')).toBe(true);
+    });
+
     it('omits empty optional properties', () => {
         const { content } = buildCalendarFile({ start: '2026-04-15T14:00:00Z' }, NOW);
         expect(property(content, 'SUMMARY')).toBe('SUMMARY:');
@@ -147,13 +162,32 @@ describe('CalendarFileHelper.buildCalendarFile', () => {
     it('uses a stable UID when one is given, so importing again updates the event', () => {
         const first = buildCalendarFile({ start: '2026-04-15T14:00:00Z', uid: '{3F2504E0-4F89-11D3-9A0C-0305E82C3301}' }, NOW);
         const second = buildCalendarFile({ start: '2026-04-15T14:00:00Z', uid: '{3F2504E0-4F89-11D3-9A0C-0305E82C3301}' }, NOW);
-        expect(property(first.content, 'UID')).toBe('UID:3F2504E0-4F89-11D3-9A0C-0305E82C3301@pnp-modern-search');
+        expect(property(first.content, 'UID')).toBe('UID:{3F2504E0-4F89-11D3-9A0C-0305E82C3301}@pnp-modern-search');
         expect(property(second.content, 'UID')).toBe(property(first.content, 'UID'));
     });
 
     it('keeps a UID that already contains a domain', () => {
         const { content } = buildCalendarFile({ start: '2026-04-15T14:00:00Z', uid: 'event-42@contoso.com' }, NOW);
         expect(property(content, 'UID')).toBe('UID:event-42@contoso.com');
+    });
+
+    it('keeps distinct identifiers distinct', () => {
+        const uid = (value: string): string => property(buildCalendarFile({ start: '2026-04-15T14:00:00Z', uid: value }, NOW).content, 'UID');
+        expect(uid('https://contoso.example/a/b')).not.toBe(uid('https://contoso.example/ab'));
+        expect(uid('https://contoso.example/a/b')).toBe('UID:https://contoso.example/a/b@pnp-modern-search');
+    });
+
+    it('keeps an identifier with only non-ASCII characters, so it is stable', () => {
+        const first = buildCalendarFile({ start: '2026-04-15T14:00:00Z', uid: 'événement' }, NOW);
+        const second = buildCalendarFile({ start: '2026-04-15T14:00:00Z', uid: 'événement' }, NOW);
+        expect(property(first.content, 'UID')).toBe('UID:événement@pnp-modern-search');
+        expect(property(second.content, 'UID')).toBe(property(first.content, 'UID'));
+    });
+
+    it('escapes an identifier that contains TEXT special characters or line breaks', () => {
+        const { content } = buildCalendarFile({ start: '2026-04-15T14:00:00Z', uid: 'a;b,c\r\nX-INJECTED:1' }, NOW);
+        expect(property(content, 'UID')).toBe('UID:a\\;b\\,c\\nX-INJECTED:1@pnp-modern-search');
+        expect(property(content, 'X-INJECTED')).toBeUndefined();
     });
 
     it('generates a unique UID when none is given', () => {

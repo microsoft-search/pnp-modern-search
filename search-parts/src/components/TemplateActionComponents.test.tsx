@@ -238,6 +238,18 @@ describe('Template action web components', () => {
             expect(warn).toHaveBeenCalledWith(expect.stringContaining('data-end is not a valid date (yesterday)'));
         });
 
+        it('shows and announces the localized error when the download fails', async () => {
+            const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+            URL.createObjectURL = jest.fn(() => { throw new Error('Blocked'); });
+            render(<AddToCalendar title='Team meeting' start='2026-04-15T14:00:00Z' />);
+
+            await click();
+            expect(downloads).toHaveLength(0);
+            expect(label()).toBe('The calendar file could not be created');
+            expect(status().textContent).toBe('The calendar file could not be created');
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining('could not be created'), expect.any(Error));
+        });
+
         it('is disabled without a start date', () => {
             render(<AddToCalendar title='No date' />);
             expect(button().disabled || button().getAttribute('aria-disabled') === 'true').toBe(true);
