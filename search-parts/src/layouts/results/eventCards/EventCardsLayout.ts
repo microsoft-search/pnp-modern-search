@@ -54,6 +54,11 @@ const FIELD_PROPERTIES: (keyof typeof EVENT_CARDS_DEFAULT_FIELDS)[] = ['startDat
 
 export class EventCardsLayout extends BaseLayout<IEventCardsLayoutProperties> {
 
+    /**
+     * The selected properties of the data source, as last passed to the property pane
+     */
+    private _availableFields: string[] = [];
+
     public async onInit(): Promise<void> {
         FIELD_PROPERTIES.forEach(property => {
             const value = this.properties[property];
@@ -66,6 +71,8 @@ export class EventCardsLayout extends BaseLayout<IEventCardsLayoutProperties> {
     }
 
     public getPropertyPaneFieldsConfiguration(availableFields: string[]): IPropertyPaneField<any>[] {
+
+        this._availableFields = availableFields || [];
 
         const fieldLabels: { [key in keyof typeof EVENT_CARDS_DEFAULT_FIELDS]: string } = {
             startDateField: strings.Layouts.EventCards.StartDateFieldLabel,
@@ -103,6 +110,28 @@ export class EventCardsLayout extends BaseLayout<IEventCardsLayoutProperties> {
     }
 
     /**
+     * Stores a managed property name with the spelling of the matching selected property.
+     * Validation ignores case, but values are read from the results with a case-sensitive lookup.
+     */
+    public onPropertyUpdate(propertyPath: string, oldValue: any, newValue: any): void {
+        const property = FIELD_PROPERTIES.find(name => propertyPath === `layoutProperties.${name}`);
+        if (!property || typeof newValue !== 'string') {
+            return;
+        }
+        const fieldName = newValue.trim();
+        const selectedField = this._findSelectedField(fieldName, this._availableFields);
+        this.properties[property] = selectedField || fieldName;
+    }
+
+    private _findSelectedField(fieldName: string, availableFields: string[]): string | undefined {
+        if (!fieldName || !availableFields) {
+            return undefined;
+        }
+        const lowerCaseName = fieldName.toLowerCase();
+        return availableFields.find(field => field === fieldName) || availableFields.find(field => field && field.toLowerCase() === lowerCaseName);
+    }
+
+    /**
      * Warns when a managed property is not returned by the data source, so the cards would show no value.
      * An empty value is allowed: the related information is then not displayed.
      */
@@ -111,7 +140,6 @@ export class EventCardsLayout extends BaseLayout<IEventCardsLayoutProperties> {
         if (!fieldName || !availableFields || availableFields.length === 0) {
             return '';
         }
-        const isSelected = availableFields.some(field => field && field.toLowerCase() === fieldName.toLowerCase());
-        return isSelected ? '' : strings.Layouts.EventCards.ManagedPropertyNotSelectedMessage.replace('{0}', fieldName);
+        return this._findSelectedField(fieldName, availableFields) ? '' : strings.Layouts.EventCards.ManagedPropertyNotSelectedMessage.replace('{0}', fieldName);
     }
 }

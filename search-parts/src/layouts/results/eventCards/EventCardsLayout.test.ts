@@ -88,6 +88,27 @@ describe('EventCardsLayout', () => {
         expect(field.properties.onGetErrorMessage(value)).toBe(expected);
     });
 
+    it.each([
+        ['eventdateowsdate', 'EventDateOWSDATE'],
+        ['  EventDateOWSDATE ', 'EventDateOWSDATE'],
+        ['StartOWSDATE', 'StartOWSDATE'],
+        ['', '']
+    ])('stores %j as %j, the spelling used to read the results', async (value, expected) => {
+        const layout = await createLayout();
+        layout.getPropertyPaneFieldsConfiguration(['Title', 'EventDateOWSDATE']);
+        layout.properties.startDateField = value;
+        layout.onPropertyUpdate('layoutProperties.startDateField', EVENT_CARDS_DEFAULT_FIELDS.startDateField, value);
+        expect(layout.properties.startDateField).toBe(expected);
+    });
+
+    it('does not change other properties when they are updated', async () => {
+        const layout = await createLayout({ showSummary: false });
+        layout.getPropertyPaneFieldsConfiguration(['Title']);
+        layout.onPropertyUpdate('layoutProperties.showSummary', true, false);
+        layout.onPropertyUpdate('selectedLayoutKey', 'Cards', 'EventCards');
+        expect(layout.properties).toEqual({ ...EVENT_CARDS_DEFAULT_FIELDS, showSummary: false, showAddToCalendar: true, showCopyLink: true });
+    });
+
     it('does not validate when the selected properties are unknown', async () => {
         const layout = await createLayout();
         const field = layout.getPropertyPaneFieldsConfiguration([])
@@ -178,7 +199,7 @@ describe('Event cards template', () => {
         expect(text(host.querySelector('.eventCards--meta'))).toBe('[LLL:2026-04-15T14:00:00Z] – [LLL:2026-04-16T10:00:00Z]');
     });
 
-    it.each(['1', 'True', 'true', 'Yes'])('shows an all-day event (%s) without times and without a time zone shift', allDay => {
+    it.each(['1', 'True', 'true', 'TRUE', 'tRuE', 'Yes', 'yEs', true, 1] as unknown[])('shows an all-day event (%j) without times and without a time zone shift', allDay => {
         const host = render([{ ...timedEvent, fAllDayEventOWSBOOL: allDay, EventDateOWSDATE: '2026-04-15T00:00:00Z', EndDateOWSDATE: '2026-04-17T23:59:00Z' }]);
         expect(text(host.querySelector('.eventCards--date'))).toBe('[MMM/2:2026-04-15T00:00:00Z] [D/2:2026-04-15T00:00:00Z]');
         expect(text(host.querySelector('.eventCards--meta'))).toBe('[LL/2:2026-04-15T00:00:00Z] – [LL/2:2026-04-17T23:59:00Z]');
@@ -203,8 +224,17 @@ describe('Event cards template', () => {
         expect(host.querySelector('pnp-add-to-calendar').getAttribute('data-all-day')).toBe('true');
     });
 
+    it.each([null, ''])('infers an all-day event from the times when the all-day field is %j', allDay => {
+        const host = render([{ ...timedEvent, fAllDayEventOWSBOOL: allDay, EventDateOWSDATE: '2026-04-15T00:00:00Z', EndDateOWSDATE: '2026-04-15T23:59:00Z' }]);
+        expect(text(host.querySelector('.eventCards--meta'))).toBe('[LL/2:2026-04-15T00:00:00Z]');
+        expect(host.querySelector('pnp-add-to-calendar').getAttribute('data-all-day')).toBe('true');
+    });
+
     it.each([
         ['the all-day field is 0', { fAllDayEventOWSBOOL: '0', EventDateOWSDATE: '2026-04-15T00:00:00Z', EndDateOWSDATE: '2026-04-15T23:59:00Z' }],
+        ['the all-day field is the number 0', { fAllDayEventOWSBOOL: 0, EventDateOWSDATE: '2026-04-15T00:00:00Z', EndDateOWSDATE: '2026-04-15T23:59:00Z' }],
+        ['the all-day field is false', { fAllDayEventOWSBOOL: false, EventDateOWSDATE: '2026-04-15T00:00:00Z', EndDateOWSDATE: '2026-04-15T23:59:00Z' }],
+        ['the all-day field is "False"', { fAllDayEventOWSBOOL: 'False', EventDateOWSDATE: '2026-04-15T00:00:00Z', EndDateOWSDATE: '2026-04-15T23:59:00Z' }],
         ['the event does not start at midnight UTC', { fAllDayEventOWSBOOL: null, EventDateOWSDATE: '2026-04-15T00:30:00Z', EndDateOWSDATE: '2026-04-15T23:59:00Z' }],
         ['the event does not end at 23:59 UTC', { fAllDayEventOWSBOOL: null, EventDateOWSDATE: '2026-04-15T00:00:00Z', EndDateOWSDATE: '2026-04-15T12:00:00Z' }],
         ['the event has no end', { fAllDayEventOWSBOOL: null, EventDateOWSDATE: '2026-04-15T00:00:00Z', EndDateOWSDATE: null }],

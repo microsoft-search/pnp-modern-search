@@ -5,7 +5,6 @@ import CardsContent from './results/cards/cards.html';
 import SliderContent from './results/slider/slider.html';
 import SimpleListContent from './results/simpleList/simple-list.html';
 import PeopleContent from './results/people/people.html';
-import EventCardsContent from './results/eventCards/event-cards.html';
 import VerticalContent from './filters/vertical/vertical.html';
 import HorizontalContent from './filters/horizontal/horizontal.html';
 import PanelContent from './filters/panel/panel.html';
@@ -169,7 +168,8 @@ export class AvailableLayouts {
             key: BuiltinLayoutsKeys.EventCards.toString(),
             iconName: 'Calendar',
             type: LayoutType.Results,
-            templateContent: EventCardsContent,
+            // Loaded on demand with the layout (see LayoutHelper.getTemplateContent), to keep this optional layout out of the entry bundles
+            templateContent: '',
             renderType: LayoutRenderType.Handlebars,
             serviceKey: null // ServiceKey will be created dynamically for builtin layout
         }

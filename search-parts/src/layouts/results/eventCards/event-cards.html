@@ -93,8 +93,8 @@
                     {{/or}}
                 </div>
                 {{/inline}}
-                {{!-- All-day: the all-day field says so, or it is empty and the event runs 00:00Z to 23:59Z, as SharePoint stores all-day events --}}
-                {{#or (test (slot item layout.allDayField) "^(1|[Tt]rue|TRUE|[Yy]es|YES)$") (and (not (slot item layout.allDayField)) (test (slot item layout.startDateField) "T00:00(:00)?([.]0+)?Z$") (test (slot item layout.endDateField) "T23:59(:00|:59)?([.]0+)?Z$"))}}
+                {{!-- All-day: the all-day field is 1, true or yes (any case), or it has no value and the event runs 00:00Z to 23:59Z, as SharePoint stores all-day events. An explicit false or 0 is never all-day. --}}
+                {{#or (test (slot item layout.allDayField) "^(1|[Tt][Rr][Uu][Ee]|[Yy][Ee][Ss])$") (and (or (eq (slot item layout.allDayField) undefined) (eq (slot item layout.allDayField) null) (eq (slot item layout.allDayField) "")) (test (slot item layout.startDateField) "T00:00(:00)?([.]0+)?Z$") (test (slot item layout.endDateField) "T23:59(:00|:59)?([.]0+)?Z$"))}}
                 {{> eventCard card=item settings=layout allDay=true timeHandling=2 dateFormat="LL"}}
                 {{else}}
                 {{> eventCard card=item settings=layout allDay=false timeHandling=0 dateFormat="LLL"}}

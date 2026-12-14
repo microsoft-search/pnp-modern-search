@@ -256,6 +256,27 @@ export class LayoutHelper {
     /**
      * Builds the layout options list from available layouts
      */
+    /**
+     * Returns the template content of a layout definition.
+     * Optional built-in layouts load their template on demand, in the same chunk as their layout class.
+     * @param layoutDefinition the layout definition
+     */
+    public static async getTemplateContent(layoutDefinition: ILayoutDefinition | undefined): Promise<string> {
+        if (!layoutDefinition) {
+            return undefined;
+        }
+
+        if (layoutDefinition.key === BuiltinLayoutsKeys.EventCards && !layoutDefinition.templateContent) {
+            const { default: eventCardsContent } = await import(
+                /* webpackChunkName: 'pnp-modern-search-results-event-cards-layout' */
+                '../layouts/results/eventCards/event-cards.html'
+            );
+            return eventCardsContent;
+        }
+
+        return layoutDefinition.templateContent;
+    }
+
     public static getLayoutOptions(availableLayoutDefinitions: ILayoutDefinition[]): IPropertyPaneChoiceGroupOption[] {
 
         let layoutOptions: IPropertyPaneChoiceGroupOption[] = [];
