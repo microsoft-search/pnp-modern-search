@@ -62,7 +62,6 @@ import { PeoplePickerDomainHelper } from '../../helpers/PeoplePickerDomainHelper
 import { IStaticPeopleFilterConfiguration } from './IStaticPeopleFilterConfiguration';
 import { BuiltinDataSourceProviderKeys, getCommonDefaultMaxBuckets } from '../../dataSources/AvailableDataSources';
 import MaxBucketsEditor from './components/MaxBucketsEditor';
-import { renderRefinerCheckOption } from './components/RefinerCheckOption';
 
 const LogSource = "SearchFiltersWebPart";
 
@@ -1041,20 +1040,20 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
             .map(property => DynamicPropertyHelper.tryGetValueSafe(property));
         const canCheckSharePointRefiners = connectedResults.length > 0
             && connectedResults.every(data => data?.dataSourceKey === BuiltinDataSourceProviderKeys.SharePointSearch);
-        let refinerCheck: Promise<IComboBoxOption[]> | undefined;
-        const loadCheckedOptions = (): Promise<IComboBoxOption[]> => {
-            if (!refinerCheck) {
-                refinerCheck = import(
+        let refinerSchemaOptions: Promise<IComboBoxOption[]> | undefined;
+        const loadRefinerSchemaOptions = (): Promise<IComboBoxOption[]> => {
+            if (!refinerSchemaOptions) {
+                refinerSchemaOptions = import(
                     /* webpackChunkName: 'pnp-modern-search-managed-property-schema' */
                     '../../helpers/ManagedPropertySchema'
                 )
-                    .then(({ checkRefinerSchemaOptions }) => checkRefinerSchemaOptions(availableFieldOptionsFromResults))
+                    .then(({ getRefinableSchemaOptions }) => getRefinableSchemaOptions())
                     .catch(error => {
                         Log.error(LogSource, error instanceof Error ? error : new Error(String(error)), this.context.serviceScope);
                         return [];
                     });
             }
-            return refinerCheck;
+            return refinerSchemaOptions;
         };
         const defaultMaxBuckets = getCommonDefaultMaxBuckets(this._dataSourceDynamicProperties.map(property => {
             const data: IDataResultSourceData | undefined = DynamicPropertyHelper.tryGetValueSafe(property);
@@ -1110,14 +1109,13 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                                 availableOptions: checkRefiners ? [] : availableFieldOptionsFromResults,
                                 loadOptionsOnFirstOpen: checkRefiners,
                                 addUnlistedSingleValueToOptions: !checkRefiners,
-                                stateKey: checkRefiners ? JSON.stringify(availableFieldOptionsFromResults) : undefined,
+                                stateKey: checkRefiners ? 'sharepoint-refiner-schema' : undefined,
                                 placeholder: webPartStrings.PropertyPane.DataFilterCollection.SelectFilterComboBoxLabel,
                                 textDisplayValue: item[field.id] ? item[field.id] : '',
                                 defaultSelectedKey: item[field.id] ? item[field.id] : '',
                                 onLoadOptions: () => {
-                                    return checkRefiners ? loadCheckedOptions() : Promise.resolve(availableFieldOptionsFromResults);
+                                    return checkRefiners ? loadRefinerSchemaOptions() : Promise.resolve(availableFieldOptionsFromResults);
                                 },
-                                onRenderOption: checkRefiners ? renderRefinerCheckOption : undefined,
                                 onUpdateOptions: () => { },
                                 onUpdate: (filterValue: IComboBoxOption) => {
                                     onUpdate(field.id, filterValue.key);

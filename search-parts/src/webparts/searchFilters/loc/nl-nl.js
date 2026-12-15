@@ -33,10 +33,6 @@ define([], function () {
             },
             DataFilterCollection: {
                 SelectFilterComboBoxLabel: "Selecteer veld",
-                RefinerCheckVerified: "Filterbaar volgens momentopname van het schema",
-                RefinerCheckUnknown: "Niet geverifieerd in momentopname van het schema",
-                RefinerCheckFailed: "Controle van momentopname van het schema mislukt",
-                RefinerCheckNotRefinable: "Niet filterbaar volgens momentopname van het schema",
                 FilterNameLabel: "Filterveld",
                 FilterMaxBuckets: "# waarden",
                 FilterMaxBucketsWarning: "Het maximale aantal waarden is 1000",

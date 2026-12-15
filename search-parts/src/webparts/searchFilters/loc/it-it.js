@@ -33,10 +33,6 @@ define([], function () {
             },
             DataFilterCollection: {
                 SelectFilterComboBoxLabel: "Seleziona campo",
-                RefinerCheckVerified: "Filtrabile nell'istantanea dello schema",
-                RefinerCheckUnknown: "Non verificato nell'istantanea dello schema",
-                RefinerCheckFailed: "Verifica dell'istantanea dello schema non riuscita",
-                RefinerCheckNotRefinable: "Non filtrabile nell'istantanea dello schema",
                 FilterNameLabel: "Campo filtro",
                 FilterMaxBuckets: "# di valori",
                 FilterMaxBucketsWarning: "Il numero massimo di valori è 1000",
