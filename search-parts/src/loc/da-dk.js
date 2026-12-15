@@ -278,6 +278,7 @@ define([], function () {
                 CsvExportGroupName: "CSV-eksport",
                 EditExportColumnsButtonLabel: "Konfigurer eksportkolonner",
                 ExportColumnsEditorDescription: "Vælg de administrerede egenskaber, der skal eksporteres, og angiv CSV-kolonnernes visningsnavne. Gem opdaterer JSON-tilknytningen; Annuller lader den være uændret.",
+                ExportColumnsNoSelection: "Ingen eksportkolonner er valgt. Vælg mindst én egenskab i kolonnen Eksportér før du gemmer.",
                 ExportColumnSelectedLabel: "Eksportér",
                 ExportManagedPropertyLabel: "Administreret egenskab",
                 ExportColumnsEditorInvalidJson: "Den eksisterende JSON-tilknytning er ugyldig. Annuller, og ret den i JSON-tekstfeltet, før du åbner denne editor igen.",

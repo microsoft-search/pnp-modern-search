@@ -276,6 +276,7 @@ define([], function () {
                 CsvExportGroupName: "CSV-vienti",
                 EditExportColumnsButtonLabel: "Määritä vietävät sarakkeet",
                 ExportColumnsEditorDescription: "Valitse vietävät hallitut ominaisuudet ja anna CSV-sarakkeiden näyttönimet. Tallenna päivittää JSON-määrityksen; Peruuta jättää sen ennalleen.",
+                ExportColumnsNoSelection: "Vietäviä sarakkeita ei ole valittu. Valitse vähintään yksi ominaisuus Vie-sarakkeesta ennen tallentamista.",
                 ExportColumnSelectedLabel: "Vie",
                 ExportManagedPropertyLabel: "Hallittu ominaisuus",
                 ExportColumnsEditorInvalidJson: "Nykyinen JSON-määritys on virheellinen. Peruuta ja korjaa se JSON-tekstikentässä ennen tämän muokkaimen avaamista uudelleen.",

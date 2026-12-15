@@ -278,6 +278,7 @@ define([], function () {
                 CsvExportGroupName: "CSV-Export",
                 EditExportColumnsButtonLabel: "Exportspalten konfigurieren",
                 ExportColumnsEditorDescription: "Wählen Sie die zu exportierenden verwalteten Eigenschaften aus und geben Sie die Anzeigenamen der CSV-Spalten ein. Speichern aktualisiert die JSON-Zuordnung; Abbrechen lässt sie unverändert.",
+                ExportColumnsNoSelection: "Es sind keine Exportspalten ausgewählt. Wählen Sie vor dem Speichern mindestens eine Eigenschaft in der Spalte Exportieren aus.",
                 ExportColumnSelectedLabel: "Exportieren",
                 ExportManagedPropertyLabel: "Verwaltete Eigenschaft",
                 ExportColumnsEditorInvalidJson: "Die vorhandene JSON-Zuordnung ist ungültig. Brechen Sie ab und korrigieren Sie sie im JSON-Textfeld, bevor Sie diesen Editor erneut öffnen.",

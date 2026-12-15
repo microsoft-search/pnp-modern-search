@@ -279,6 +279,7 @@ define([], function () {
                 CsvExportGroupName: "CSV-export",
                 EditExportColumnsButtonLabel: "Konfigurera exportkolumner",
                 ExportColumnsEditorDescription: "Välj de hanterade egenskaper som ska exporteras och ange visningsnamnen för CSV-kolumnerna. Spara uppdaterar JSON-mappningen; Avbryt lämnar den oförändrad.",
+                ExportColumnsNoSelection: "Inga exportkolumner har valts. Välj minst en egenskap i kolumnen Exportera innan du sparar.",
                 ExportColumnSelectedLabel: "Exportera",
                 ExportManagedPropertyLabel: "Hanterad egenskap",
                 ExportColumnsEditorInvalidJson: "Den befintliga JSON-mappningen är ogiltig. Avbryt och rätta den i JSON-textfältet innan du öppnar den här redigeraren igen.",

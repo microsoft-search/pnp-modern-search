@@ -280,6 +280,7 @@ declare interface ICommonStrings {
         ExportColumnSelectedLabel: string;
         ExportManagedPropertyLabel: string;
         ExportColumnsEditorInvalidJson: string;
+        ExportColumnsNoSelection: string;
         ExportColumnsJsonDescription: string;
         ExportColumnsJsonValidationError: string;
         ExportColumnsMissingPropertiesError: string;

@@ -7,6 +7,7 @@ jest.mock('CommonStrings', () => ({
             ExportManagedPropertyLabel: 'Managed property',
             DisplayNameColumnLabel: 'Column display name',
             ExportColumnsEditorInvalidJson: 'Correct the JSON textbox first',
+            ExportColumnsNoSelection: 'Select at least one property before saving',
             ExportColumnsJsonValidationError: 'Invalid mapping',
             ExportColumnsMissingPropertiesError: 'Missing selected properties: {0}'
         }
@@ -80,14 +81,18 @@ describe('export columns editor', () => {
         expect(checkbox('Path').checked).toBe(true);
     });
 
-    it('starts an empty configuration with every selected property available and unchecked', async () => {
-        value = '';
+    it.each(['', '  ', '{}', '{\n  }'])('shows guidance for an empty configuration %j and enables saving after a selection', async empty => {
+        value = empty;
         mount(['Title', 'Title', 'Author']);
         await open();
         expect(document.querySelectorAll('[role="checkbox"], input[type="checkbox"]').length).toBe(2);
         expect(checkbox('Title').checked).toBe(false);
+        expect(Array.from(document.querySelectorAll('[role="status"]')).some(element =>
+            element.textContent.includes('Select at least one property before saving'))).toBe(true);
+        expect(document.querySelector('[role="alert"]')).toBeNull();
         expect(button('Save').disabled).toBe(true);
         toggle('Title');
+        expect(document.body.textContent).not.toContain('Select at least one property before saving');
         expect(button('Save').disabled).toBe(false);
         act(() => { Simulate.click(button('Save')); });
         expect(JSON.parse(value)).toEqual({ Title: 'Title' });
@@ -131,13 +136,18 @@ describe('export columns editor', () => {
         expect(button('Save').disabled).toBe(false);
         toggle('Title');
         expect(button('Save').disabled).toBe(true);
+        await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+        expect(Array.from(document.querySelectorAll('[role="status"]')).some(element =>
+            element.textContent.includes('Select at least one property before saving'))).toBe(true);
     });
 
-    it.each(['{', '[]', '{}', '{"Title":42}', '{"Title":""}'])('never overwrites invalid existing JSON: %s', async invalidJson => {
+    it.each(['{', '[]', '{"Title":42}', '{"Title":""}'])('never overwrites invalid existing JSON: %s', async invalidJson => {
         value = invalidJson;
         mount();
         await open();
         expect(document.body.textContent).toContain('Correct the JSON textbox first');
+        expect(document.querySelector('[role="alert"]').textContent).toContain('Correct the JSON textbox first');
+        expect(document.body.textContent).not.toContain('Select at least one property before saving');
         toggle('Title');
         expect(button('Save').disabled).toBe(true);
         act(() => { Simulate.click(button('Cancel')); });
