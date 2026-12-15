@@ -277,6 +277,7 @@ define([], function () {
                 CsvExportGroupName: "CSV-export",
                 EditExportColumnsButtonLabel: "Exportkolommen configureren",
                 ExportColumnsEditorDescription: "Selecteer de beheerde eigenschappen die u wilt exporteren en voer de weergavenamen van de CSV-kolommen in. Opslaan werkt de JSON-toewijzing bij; Annuleren laat deze ongewijzigd.",
+                ExportColumnsNoSelection: "Er zijn geen exportkolommen geselecteerd. Selecteer vóór het opslaan ten minste één eigenschap in de kolom Exporteren.",
                 ExportColumnSelectedLabel: "Exporteren",
                 ExportManagedPropertyLabel: "Beheerde eigenschap",
                 ExportColumnsEditorInvalidJson: "De bestaande JSON-toewijzing is ongeldig. Annuleer en corrigeer deze in het JSON-tekstvak voordat u deze editor opnieuw opent.",

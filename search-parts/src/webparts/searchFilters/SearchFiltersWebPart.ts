@@ -20,6 +20,8 @@ import * as webPartStrings from 'SearchFiltersWebPartStrings';
 import * as commonStrings from 'CommonStrings';
 const SearchFilters = React.lazy(() => import(/* webpackChunkName: 'pnp-modern-search-filters-container' */ './components/SearchFiltersContainer'));
 const AllowedEmailDomainsEditor = React.lazy(() => import(/* webpackChunkName: 'pnp-modern-search-allowed-domains-editor' */ './components/AllowedEmailDomainsEditor'));
+const FilterFieldTextInput = React.lazy(() => import(/* webpackChunkName: 'pnp-modern-search-property-pane' */ '@fluentui/react/lib/TextField')
+    .then(({ TextField }) => ({ default: TextField })));
 import { ISearchFiltersContainerProps } from './components/ISearchFiltersContainerProps';
 import ISearchFiltersWebPartProps from './ISearchFiltersWebPartProps';
 import IDynamicDataService from '../../services/dynamicDataService/IDynamicDataService';
@@ -1092,7 +1094,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
             });
         }
 
-        if (availableFieldOptionsFromResults.length > 0) {
+        if (availableFieldOptionsFromResults.length > 0 || canCheckSharePointRefiners) {
             filterNameCollectionField = [{
                 id: 'filterName',
                 title: webPartStrings.PropertyPane.DataFilterCollection.FilterNameLabel,
@@ -1102,6 +1104,17 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                     const checkRefiners = canCheckSharePointRefiners
                         && item.selectedTemplate !== BuiltinFilterTemplates.StaticPeople
                         && !this.availableFilterControlDefinitions.some(control => control.key === item.selectedTemplate);
+                    if (!checkRefiners && availableFieldOptionsFromResults.length === 0) {
+                        return React.createElement(React.Suspense, { fallback: null },
+                            React.createElement(FilterFieldTextInput, {
+                                placeholder: field.title,
+                                value: item[field.id] || '',
+                                required: field.required,
+                                inputClassName: 'PropertyFieldCollectionData__panel__string-field',
+                                onChange: (_event, newValue) => onUpdate(field.id, newValue)
+                            })
+                        );
+                    }
                     return (
                         React.createElement("div", { title: item[field.id] ? item[field.id] : '' },
                             React.createElement(AsyncCombo, {

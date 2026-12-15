@@ -276,6 +276,7 @@ define([], function () {
                 CsvExportGroupName: "Export CSV",
                 EditExportColumnsButtonLabel: "Nastavit sloupce exportu",
                 ExportColumnsEditorDescription: "Vyberte spravované vlastnosti k exportu a zadejte zobrazované názvy sloupců CSV. Uložit aktualizuje mapování JSON; Zrušit je ponechá beze změny.",
+                ExportColumnsNoSelection: "Nejsou vybrány žádné sloupce pro export. Před uložením vyberte alespoň jednu vlastnost ve sloupci Exportovat.",
                 ExportColumnSelectedLabel: "Exportovat",
                 ExportManagedPropertyLabel: "Spravovaná vlastnost",
                 ExportColumnsEditorInvalidJson: "Stávající mapování JSON je neplatné. Zrušte úpravy a opravte je v textovém poli JSON před opětovným otevřením tohoto editoru.",

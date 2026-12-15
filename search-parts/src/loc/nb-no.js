@@ -277,6 +277,7 @@ define([], function () {
                 CsvExportGroupName: "CSV-eksport",
                 EditExportColumnsButtonLabel: "Konfigurer eksportkolonner",
                 ExportColumnsEditorDescription: "Velg de forvaltede egenskapene som skal eksporteres, og angi visningsnavnene for CSV-kolonnene. Lagre oppdaterer JSON-tilordningen; Avbryt lar den være uendret.",
+                ExportColumnsNoSelection: "Ingen eksportkolonner er valgt. Velg minst én egenskap i Eksporter-kolonnen før du lagrer.",
                 ExportColumnSelectedLabel: "Eksporter",
                 ExportManagedPropertyLabel: "Forvaltet egenskap",
                 ExportColumnsEditorInvalidJson: "Den eksisterende JSON-tilordningen er ugyldig. Avbryt og rett den i JSON-tekstfeltet før du åpner dette redigeringsvinduet igjen.",

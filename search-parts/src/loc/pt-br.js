@@ -278,6 +278,7 @@ define([], function () {
                 CsvExportGroupName: "Exportação CSV",
                 EditExportColumnsButtonLabel: "Configurar colunas de exportação",
                 ExportColumnsEditorDescription: "Selecione as propriedades gerenciadas para exportar e insira os nomes de exibição das colunas CSV. Salvar atualiza o mapeamento JSON; Cancelar o mantém inalterado.",
+                ExportColumnsNoSelection: "Nenhuma coluna de exportação selecionada. Selecione pelo menos uma propriedade na coluna Exportar antes de salvar.",
                 ExportColumnSelectedLabel: "Exportar",
                 ExportManagedPropertyLabel: "Propriedade gerenciada",
                 ExportColumnsEditorInvalidJson: "O mapeamento JSON existente é inválido. Cancele e corrija-o na caixa de texto JSON antes de abrir este editor novamente.",
