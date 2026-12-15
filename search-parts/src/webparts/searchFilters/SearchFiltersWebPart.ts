@@ -64,6 +64,7 @@ import { IStaticPeopleFilterConfiguration } from './IStaticPeopleFilterConfigura
 import { BuiltinDataSourceProviderKeys, getCommonDefaultMaxBuckets } from '../../dataSources/AvailableDataSources';
 import MaxBucketsEditor from './components/MaxBucketsEditor';
 import { renderRefinerCheckOption } from './components/RefinerCheckOption';
+import { TypeFilterFieldCell } from './components/TypeFilterFieldCell';
 
 const LogSource = "SearchFiltersWebPart";
 
@@ -1028,6 +1029,27 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
      * Determines if a filters configuration option is supported by the control selected for a filter.
      * Builtin controls always support all options, custom controls can opt out from the ones they don't use.
      */
+    /**
+     * Returns an unused internal name for a filter using the 'Type' template. The name is not a managed property,
+     * it only identifies the filter in the configuration, on the dynamic data and in the deep link.
+     *
+     * The names come from the last applied configuration, so two 'Type' filters added in one property pane session
+     * without applying in between share the first name.
+     */
+    private getTypeFilterFieldName(): string {
+        const usedNames = (this.properties.filtersConfiguration || [])
+            .map(configuration => (configuration.filterName || '').toLowerCase());
+
+        let candidate = 'type';
+        let suffix = 2;
+
+        while (usedNames.indexOf(candidate) !== -1) {
+            candidate = `type${suffix++}`;
+        }
+
+        return candidate;
+    }
+
     private supportsFilterOption(selectedTemplate: string, option: 'multiValues' | 'valuesCount' | 'maxBuckets'): boolean {
         return FilterControlHelper.supportsOption(selectedTemplate, this.availableFilterControlDefinitions, option);
     }
@@ -1101,6 +1123,17 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                 type: this._customCollectionFieldType.custom,
                 required: true,
                 onCustomRender: (field, value, onUpdate, item) => {
+                    // The 'Type' categories come from several managed properties, so the row needs no property
+                    if (item.selectedTemplate === BuiltinFilterTemplates.Type) {
+                        return React.createElement(TypeFilterFieldCell, {
+                            value: value,
+                            displayName: item.displayValue,
+                            suggestedName: this.getTypeFilterFieldName(),
+                            typeLabel: webPartStrings.PropertyPane.DataFilterCollection.Templates.TypeTemplate,
+                            onUpdate: onUpdate
+                        });
+                    }
+
                     const checkRefiners = canCheckSharePointRefiners
                         && item.selectedTemplate !== BuiltinFilterTemplates.StaticPeople
                         && !this.availableFilterControlDefinitions.some(control => control.key === item.selectedTemplate);

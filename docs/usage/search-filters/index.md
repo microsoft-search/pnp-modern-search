@@ -187,7 +187,7 @@ The Web Part supports two types of filters (_'Static'_ and _'Refiner'_). However
 
 ## Type filter (content categories)
 
-The **Type** template groups the often long list of `FileType`, `contentclass`, `contenttypeid` and `PromotedState` refiner values into a few categories, for example `Word`, `Excel`, `Image`, `Site`, `Page`, `News` and `Folder`. Add it as a **Refiner** filter and select the **Type** template. The filter field name is only used as the label of the filter, because the values come from several managed properties.
+The **Type** template groups the often long list of `FileType`, `contentclass`, `contenttypeid` and `PromotedState` refiner values into a few categories, for example `Word`, `Excel`, `Image`, `Site`, `Page`, `News` and `Folder`. Add a **Refiner** filter and select the **Type** template. You don't pick a managed property: the field column is disabled and the web part fills in the name `type` and the display name `Type` for you. The categories come from several managed properties, which the web part requests by itself.
 
 The web part reads the refinement values of `FileType`, `contentclass`, `contenttypeid`, and `PromotedState`, and merges the values of a category into one entry with a summed result count. Categories without a matching value are not shown. All result counts follow the query that is sent, so they reflect the current search term, query template, and other selected filters.
 
