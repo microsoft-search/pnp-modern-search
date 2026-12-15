@@ -28,6 +28,7 @@ define([], function () {
                 EnableSortQueryStringFieldName: "Sortierung in der URL aktivieren",
                 SortQueryStringParameterFieldName: "Name des URL-Parameters für die Sortierung",
                 SortQueryStringParameterDescription: "Die vom Benutzer gewählte Sortierung wird als <Parameter>=<Feld>:<asc|desc> gespeichert, z. B. sort=LastModifiedTime:desc. Nur Benutzersortierfelder werden akzeptiert. Verwenden Sie einen eindeutigen Namen, wenn die Seite mehrere Suchergebnis-Webparts enthält.",
+                SortQueryStringParameterReservedError: "\"page\" ist für die Seitenzahl reserviert. Wählen Sie einen anderen Namen.",
                 TemplateSlots: {
                     GroupName: "Layout Slots",
                     ConfigureSlotsLabel: "Layout Slots für diese Datenquelle bearbeiten",

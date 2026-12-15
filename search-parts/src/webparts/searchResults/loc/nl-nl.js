@@ -28,6 +28,7 @@ define([], function () {
                 EnableSortQueryStringFieldName: "Schakel sortering in URL in",
                 SortQueryStringParameterFieldName: "Naam van URL-parameter voor sortering",
                 SortQueryStringParameterDescription: "De door de gebruiker gekozen sortering wordt opgeslagen als <parameter>=<veld>:<asc|desc>, bijv. sort=LastModifiedTime:desc. Alleen gebruikerssorteervelden worden geaccepteerd. Gebruik een unieke naam als de pagina meerdere zoekresultaten-webonderdelen bevat.",
+                SortQueryStringParameterReservedError: "\"page\" is gereserveerd voor het paginanummer. Kies een andere naam.",
                 TemplateSlots: {
                     GroupName: "Indelingssleuven",
                     ConfigureSlotsLabel: "Bewerk indelingssleuven voor deze databron",

@@ -28,6 +28,7 @@ define([], function () {
                 EnableSortQueryStringFieldName: "Włącz sortowanie w URL",
                 SortQueryStringParameterFieldName: "Nazwa parametru URL sortowania",
                 SortQueryStringParameterDescription: "Sortowanie wybrane przez użytkownika jest zapisywane jako <parametr>=<pole>:<asc|desc>, np. sort=LastModifiedTime:desc. Akceptowane są tylko pola sortowania użytkownika. Użyj unikalnej nazwy, jeśli strona zawiera kilka składników Web Part wyników wyszukiwania.",
+                SortQueryStringParameterReservedError: "\"page\" jest zarezerwowane dla numeru strony. Wybierz inną nazwę.",
                 TemplateSlots: {
                     GroupName: "Sloty układu",
                     ConfigureSlotsLabel: "Edytuje sloty dla tego źródła danych",

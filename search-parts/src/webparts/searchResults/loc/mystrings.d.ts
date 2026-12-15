@@ -27,6 +27,7 @@ declare interface ISearchResultsWebPartStrings {
             EnableSortQueryStringFieldName: string;
             SortQueryStringParameterFieldName: string;
             SortQueryStringParameterDescription: string;
+            SortQueryStringParameterReservedError: string;
             TemplateSlots: {
                 GroupName: string;
                 ConfigureSlotsLabel: string;

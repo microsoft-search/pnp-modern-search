@@ -28,6 +28,7 @@ define([], function () {
                 EnableSortQueryStringFieldName: "Attiva l'ordinamento nell'URL",
                 SortQueryStringParameterFieldName: "Nome del parametro URL per l'ordinamento",
                 SortQueryStringParameterDescription: "L'ordinamento scelto dall'utente viene salvato come <parametro>=<campo>:<asc|desc>, ad es. sort=LastModifiedTime:desc. Sono accettati solo i campi di ordinamento utente. Usa un nome univoco se la pagina contiene più web part dei risultati di ricerca.",
+                SortQueryStringParameterReservedError: "\"page\" è riservato al numero di pagina. Scegli un altro nome.",
                 TemplateSlots: {
                     GroupName: "Slot di layout",
                     ConfigureSlotsLabel: "Modifica slot di layout per questa fonte di dati",

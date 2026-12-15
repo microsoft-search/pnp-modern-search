@@ -28,6 +28,7 @@ define([], function () {
                 EnableSortQueryStringFieldName: "Aktivera sortering i URL",
                 SortQueryStringParameterFieldName: "Namn på URL-parameter för sortering",
                 SortQueryStringParameterDescription: "Användarens valda sortering lagras som <parameter>=<fält>:<asc|desc>, t.ex. sort=LastModifiedTime:desc. Endast användarsorteringsfält accepteras. Använd ett unikt namn om sidan har flera webbdelar för sökresultat.",
+                SortQueryStringParameterReservedError: "\"page\" är reserverat för sidnumret. Välj ett annat namn.",
                 TemplateSlots: {
                     GroupName: "Layout",
                     ConfigureSlotsLabel: "Redigera layout för den här datakällan",

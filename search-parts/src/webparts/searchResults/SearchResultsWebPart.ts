@@ -55,7 +55,7 @@ import { IDataVerticalSourceData } from '../../models/dynamicData/IDataVerticalS
 import { BaseWebPart } from '../../common/BaseWebPart';
 import commonStyles from '../../styles/Common.module.scss';
 import { UrlHelper } from '../../helpers/UrlHelper';
-import { buildSortUrl, getSortQueryStringParameterName, readSortFromUrl } from '../../helpers/SortQueryStringHelper';
+import { buildSortUrl, getSortQueryStringParameterName, isReservedSortQueryStringParameter, readSortFromUrl } from '../../helpers/SortQueryStringHelper';
 import { ObjectHelper } from '../../helpers/ObjectHelper';
 import { ItemSelectionMode } from '../../models/common/IItemSelectionProps';
 import { DynamicPropertyHelper } from '../../helpers/DynamicPropertyHelper';
@@ -255,8 +255,8 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
      */
     private _hasInitializedPagingFromQueryString = false;
 
-    /** Tracks whether the initial sort query string parameter (ex: `?sort=Title:asc`) has been applied */
-    private _hasInitializedSortFromQueryString = false;
+    /** The sort query string parameter last applied from the URL (undefined while the binding is off) */
+    private _appliedSortQueryStringParameter: string = undefined;
 
     /**
      * The available connections as property pane group
@@ -1825,7 +1825,8 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
                 groupFields.push(PropertyPaneHorizontalRule(), PropertyPaneToggle('sorting.enableQueryString', { label: strings.EnableSortQueryStringFieldName }));
                 if (this.properties.sorting.enableQueryString) {
                     groupFields.push(PropertyPaneTextField('sorting.queryStringParameter', {
-                        label: strings.SortQueryStringParameterFieldName, description: strings.SortQueryStringParameterDescription, placeholder: 'sort'
+                        label: strings.SortQueryStringParameterFieldName, description: strings.SortQueryStringParameterDescription, placeholder: 'sort',
+                        onGetErrorMessage: (value: string) => isReservedSortQueryStringParameter(value) ? strings.SortQueryStringParameterReservedError : ''
                     }));
                 }
             }
@@ -2475,10 +2476,10 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
         // Input query text
         const inputQueryText = await this._getInputQueryTextValue();
 
-        // Sort in query string: honor the sort from the URL on the first render so deep-links work.
-        // Later changes are pushed by the sort event handler and read back on popstate.
-        if (this.properties.sorting.enableQueryString && !this._hasInitializedSortFromQueryString) {
-            this._hasInitializedSortFromQueryString = true;
+        // Apply the URL sort on first render and when the binding is turned on or its parameter changes (later: sort handler/popstate)
+        const sortParameter = this.properties.sorting.enableQueryString ? getSortQueryStringParameterName(this.properties.sorting.queryStringParameter) : undefined;
+        if (sortParameter !== this._appliedSortQueryStringParameter) {
+            this._appliedSortQueryStringParameter = sortParameter;
             this._applySortFromQueryString();
         }
 
@@ -2852,7 +2853,7 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
      * @returns true when the current sort changed
      */
     private _applySortFromQueryString(): boolean {
-        if (!this.dataSource) {
+        if (!this.dataSource || !this.properties.sorting.enableQueryString) {
             return false;
         }
         const sort = readSortFromUrl(globalThis.location.href, this.properties.sorting.queryStringParameter, this.dataSource.getSortableFields());
@@ -2885,7 +2886,7 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
      */
     private _handlePopState() {
         this._popStateHandler = () => {
-            let shouldRender = this.properties.sorting.enableQueryString && this._applySortFromQueryString();
+            let shouldRender = this._applySortFromQueryString();
             if (this.properties.paging.enableQueryString) {
                 const queryStringParams = UrlHelper.getQueryStringParams();
                 const pageNumberFromQueryString = Number.parseInt(queryStringParams['page'], 10);

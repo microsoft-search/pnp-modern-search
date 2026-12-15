@@ -28,6 +28,7 @@ define([], function () {
                 EnableSortQueryStringFieldName: "Enable sort in query string",
                 SortQueryStringParameterFieldName: "Sort query string parameter name",
                 SortQueryStringParameterDescription: "The user selected sort is stored as <parameter>=<field>:<asc|desc>, e.g. sort=LastModifiedTime:desc. Only user sort fields are accepted. Use a unique name if the page has several Search Results Web Parts.",
+                SortQueryStringParameterReservedError: "\"page\" is reserved for the page number. Choose another name.",
                 TemplateSlots: {
                     GroupName: "Layout slots",
                     ConfigureSlotsLabel: "Edit layout slots for this data source",

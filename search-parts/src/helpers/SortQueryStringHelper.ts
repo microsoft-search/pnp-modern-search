@@ -2,6 +2,20 @@ import { SortFieldDirection } from '@pnp/modern-search-extensibility';
 
 export const DEFAULT_SORT_QUERY_STRING_PARAMETER = 'sort';
 
+/**
+ * Query string parameters owned by other Search Results features, which the sort must never use.
+ * `page` is the fixed paging parameter: sharing it would let the page reset delete the sort.
+ */
+export const RESERVED_SORT_QUERY_STRING_PARAMETERS = ['page'];
+
+/**
+ * Returns true when the name is reserved for another feature (case-insensitive)
+ */
+export function isReservedSortQueryStringParameter(name: string | undefined): boolean {
+    const normalized = (name || '').trim().toLowerCase();
+    return RESERVED_SORT_QUERY_STRING_PARAMETERS.indexOf(normalized) !== -1;
+}
+
 export interface ISortQueryStringValue {
     field: string;
     direction: SortFieldDirection;
@@ -53,11 +67,11 @@ export function serializeSortQueryStringValue(field: string | undefined, directi
 }
 
 /**
- * Normalizes a configured query string parameter name, falling back to the default when empty
+ * Normalizes a configured query string parameter name, falling back to the default when empty or reserved
  */
 export function getSortQueryStringParameterName(configured: string | undefined): string {
     const trimmed = (configured || '').trim();
-    return trimmed.length > 0 ? trimmed : DEFAULT_SORT_QUERY_STRING_PARAMETER;
+    return trimmed.length > 0 && !isReservedSortQueryStringParameter(trimmed) ? trimmed : DEFAULT_SORT_QUERY_STRING_PARAMETER;
 }
 
 /**

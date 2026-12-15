@@ -4,7 +4,7 @@ jest.mock('@pnp/modern-search-extensibility', () => ({
 
 import { SortFieldDirection } from '@pnp/modern-search-extensibility';
 import {
-    buildSortUrl, DEFAULT_SORT_QUERY_STRING_PARAMETER, getSortQueryStringParameterName, readSortFromUrl,
+    buildSortUrl, DEFAULT_SORT_QUERY_STRING_PARAMETER, getSortQueryStringParameterName, isReservedSortQueryStringParameter, readSortFromUrl,
     parseSortQueryStringValue, serializeSortQueryStringValue
 } from './SortQueryStringHelper';
 
@@ -69,6 +69,29 @@ describe('SortQueryStringHelper', () => {
             expect(getSortQueryStringParameterName(undefined)).toBe(DEFAULT_SORT_QUERY_STRING_PARAMETER);
             expect(getSortQueryStringParameterName('   ')).toBe(DEFAULT_SORT_QUERY_STRING_PARAMETER);
             expect(getSortQueryStringParameterName(' orderby ')).toBe('orderby');
+        });
+    });
+
+    describe('reserved parameter names', () => {
+        it('treats the paging parameter as reserved, case-insensitively', () => {
+            expect(isReservedSortQueryStringParameter('page')).toBe(true);
+            expect(isReservedSortQueryStringParameter(' Page ')).toBe(true);
+            expect(isReservedSortQueryStringParameter('sort')).toBe(false);
+            expect(isReservedSortQueryStringParameter(undefined)).toBe(false);
+        });
+
+        it('falls back to the default name for a saved reserved name', () => {
+            expect(getSortQueryStringParameterName('page')).toBe(DEFAULT_SORT_QUERY_STRING_PARAMETER);
+            expect(getSortQueryStringParameterName('PAGE')).toBe(DEFAULT_SORT_QUERY_STRING_PARAMETER);
+        });
+
+        it('never reads or writes the sort through the paging parameter', () => {
+            const base = 'https://contoso.sharepoint.com/sites/s/SitePages/search.aspx';
+            expect(readSortFromUrl(`${base}?page=Title:desc`, 'page', allowed)).toBeUndefined();
+            expect(readSortFromUrl(`${base}?page=2&sort=Title:desc`, 'page', allowed)).toEqual({ field: 'Title', direction: SortFieldDirection.Descending });
+            const url = new URL(buildSortUrl(`${base}?page=2`, 'page', 'Title', SortFieldDirection.Descending));
+            expect(url.searchParams.get('page')).toBe('2');
+            expect(url.searchParams.get('sort')).toBe('Title:desc');
         });
     });
 
