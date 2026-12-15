@@ -29,6 +29,7 @@ import { IDynamicDataCallables, IDynamicDataPropertyDefinition } from '@microsof
 import { ComponentType } from '../../common/ComponentType';
 import { IDataFilterSourceData } from '../../models/dynamicData/IDataFilterSourceData';
 import { IDataFilter, ILayoutDefinition, LayoutType, ILayout, FilterConditionOperator, IDataFilterResult, IDataFilterConfiguration, FilterType, IDataFilterResultValue, IComponentDefinition, FilterSortType, FilterSortDirection, IExtensibilityLibrary, IFilterControlDefinition } from '@pnp/modern-search-extensibility';
+import { buildTypeFilterResult } from '../../helpers/TypeRefinementMapping';
 import { AsyncCombo } from '../../controls/PropertyPaneAsyncCombo/components/AsyncCombo';
 import { IAsyncComboProps } from '../../controls/PropertyPaneAsyncCombo/components/IAsyncComboProps';
 import { AvailableLayouts, BuiltinLayoutsKeys } from '../../layouts/AvailableLayouts';
@@ -1212,6 +1213,10 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                                 key: BuiltinFilterTemplates.Hierarchical,
                                 text: webPartStrings.PropertyPane.DataFilterCollection.Templates.HierarchicalFilterTemplate
                             },
+                            {
+                                key: BuiltinFilterTemplates.Type,
+                                text: webPartStrings.PropertyPane.DataFilterCollection.Templates.TypeTemplate
+                            },
                             // Filter controls coming from the registered extensibility libraries
                             ...this.availableFilterControlDefinitions.map(control => {
                                 return {
@@ -2330,6 +2335,39 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
     }
 
     /**
+     * Replaces the refinement values behind every 'Type' filter by the categories they describe, so the
+     * filter offers 'Word' or 'Image' instead of raw file extensions and content classes. The values of
+     * all connected sources are merged first, so a category holds the total count of its buckets.
+     *
+     * @param filters The refinement values of all connected sources
+     * @returns The same filters, with one value per category added for every configured 'Type' filter
+     */
+    private appendTypeFilterValues(filters: IDataFilterResult[]): IDataFilterResult[] {
+
+        const typeConfigurations = BuiltinFilterTemplates.Type
+            ? this.properties.filtersConfiguration
+                .filter(configuration => configuration.selectedTemplate === BuiltinFilterTemplates.Type)
+            : [];
+
+        if (typeConfigurations.length === 0) {
+            return filters;
+        }
+
+        const categoryNames = webPartStrings.TypeFilter as { [key: string]: string };
+
+        // The name given to the filter is not a managed property, so a value with that name coming from
+        // a source is replaced by the categories.
+        const filtersWithoutTypes = filters.filter(filter => {
+            return !typeConfigurations.some(configuration => (filter.filterName || '').toLowerCase() === (configuration.filterName || '').toLowerCase());
+        });
+
+        return typeConfigurations.reduce((mergedFilters, configuration) => {
+            const typeFilter = buildTypeFilterResult(filters, categoryNames, configuration.filterName);
+            return typeFilter ? mergedFilters.concat([typeFilter]) : mergedFilters;
+        }, filtersWithoutTypes);
+    }
+
+    /**
      * Merges the filters data coming from multiple connected sources
      * @param dynamicProperties the dynamic properties for connected sources
      */
@@ -2398,8 +2436,11 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
             }
         });
 
-        // 4. Sort all values according to filter configuration
-        const sortedFilters = allMergedFilters.map(filter => {
+        // 4. Replace the managed properties behind a 'Type' filter by the categories they describe
+        const filtersWithTypes = this.appendTypeFilterValues(allMergedFilters);
+
+        // 5. Sort all values according to filter configuration
+        const sortedFilters = filtersWithTypes.map(filter => {
 
             let sortByField = 'name';
             let sortDirection = FilterSortDirection.Ascending;

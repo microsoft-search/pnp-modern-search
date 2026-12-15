@@ -80,7 +80,8 @@ define([], function () {
                     PeopleTemplate: "Plantilla de persona",
                     StaticPeopleTemplate: "Selector de personas",
                     TaxonomyPickerTemplate: "Selector de taxonomía",
-                    HierarchicalFilterTemplate: "Filtro jerárquico"
+                    HierarchicalFilterTemplate: "Filtro jerárquico",
+                    TypeTemplate: "Tipo",
                 },
                 SortBy: "Ordenar los valores por",
                 SortDirection: "Dirección de ordenación",
@@ -116,6 +117,31 @@ define([], function () {
             FilterBorderThicknessLabel: "Grosor de borde del filtro",
             ResetToDefaultLabel: "Restablecer estilo por defecto",
             ResetToDefaultDescription: "Restablecer todas las opciones de estilo a sus valores por defecto"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Imagen",
+            Video: "Vídeo",
+            Audio: "Audio",
+            Archive: "Comprimido",
+            Email: "Correo electrónico",
+            Design: "Diseño",
+            Font: "Fuente",
+            Text: "Texto",
+            Code: "Código",
+            WebPage: "Página web",
+            Site: "Sitio",
+            Page: "Página",
+            News: "Noticias",
+            List: "Lista",
+            ListItem: "Elemento de lista",
+            Folder: "Carpeta",
+            DocumentSet: "Conjunto de documentos"
         }
     }
 });

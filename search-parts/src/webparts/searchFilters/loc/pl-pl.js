@@ -80,7 +80,8 @@ define([], function () {
                     PeopleTemplate: "Szablon osoby",
                     StaticPeopleTemplate: "Selektor osób",
                     TaxonomyPickerTemplate: "Wybór terminu",
-                    HierarchicalFilterTemplate: "Filtr hierarchiczny"
+                    HierarchicalFilterTemplate: "Filtr hierarchiczny",
+                    TypeTemplate: "Typ",
                 },
                 SortBy: "Sortuj po",
                 SortDirection: "Kierunek sortowania",
@@ -116,6 +117,31 @@ define([], function () {
             FilterBorderThicknessLabel: "Grubość obramowania filtra",
             ResetToDefaultLabel: "Przywróć domyślny styl",
             ResetToDefaultDescription: "Przywróć wszystkie opcje stylu do wartości domyślnych"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Obraz",
+            Video: "Wideo",
+            Audio: "Audio",
+            Archive: "Archiwum",
+            Email: "E-mail",
+            Design: "Projekt",
+            Font: "Czcionka",
+            Text: "Tekst",
+            Code: "Kod",
+            WebPage: "Strona internetowa",
+            Site: "Witryna",
+            Page: "Strona",
+            News: "Wiadomości",
+            List: "Lista",
+            ListItem: "Element listy",
+            Folder: "Folder",
+            DocumentSet: "Zestaw dokumentów"
         }
     }
 });

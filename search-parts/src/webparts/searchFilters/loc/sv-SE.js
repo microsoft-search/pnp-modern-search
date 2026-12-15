@@ -80,7 +80,8 @@ define([], function () {
                     PeopleTemplate: "Person mall",
                     StaticPeopleTemplate: "Personväljare",
                     TaxonomyPickerTemplate: "Taxonomiväljare",
-                    HierarchicalFilterTemplate: "Hierarkiskt filter"
+                    HierarchicalFilterTemplate: "Hierarkiskt filter",
+                    TypeTemplate: "Typ",
                 },
                 SortBy: "Sorteringsordning",
                 SortDirection: "Sorteringsriktning",
@@ -116,6 +117,31 @@ define([], function () {
             FilterBorderThicknessLabel: "Filter kanttjocklek",
             ResetToDefaultLabel: "Återställ till standardstil",
             ResetToDefaultDescription: "Återställ alla stilalternativ till sina standardvärden"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Bild",
+            Video: "Video",
+            Audio: "Ljud",
+            Archive: "Arkiv",
+            Email: "E-post",
+            Design: "Formgivning",
+            Font: "Typsnitt",
+            Text: "Text",
+            Code: "Kod",
+            WebPage: "Webbsida",
+            Site: "Plats",
+            Page: "Sida",
+            News: "Nyheter",
+            List: "Lista",
+            ListItem: "Listobjekt",
+            Folder: "Mapp",
+            DocumentSet: "Dokumentuppsättning"
         }
     }
 });

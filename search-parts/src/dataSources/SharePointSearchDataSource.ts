@@ -43,6 +43,7 @@ import { StringHelper } from '../helpers/StringHelper';
 import { AutoCalculatedDataSourceFields, SortableFields } from '../common/Constants';
 import { ObjectHelper } from '../helpers/ObjectHelper';
 import { BuiltinFilterTemplates } from '../layouts/AvailableTemplates';
+import { TypeRefinementFields } from '../helpers/TypeRefinementMapping';
 import commonStyles from '../styles/Common.module.scss';
 import { PnPClientStorage } from "@pnp/common/storage";
 
@@ -50,6 +51,13 @@ const TAXONOMY_REFINER_REGEX = /((L0|GP0)\|#.?([0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[
 const HIDDEN_TAXONOMY_REFINER_VALUE_REGEX = /^(GT0|GP0|GTSet|GPP)\|#/i;
 const HIDDEN_TERM_SET_REFINER_VALUE_REGEX = /^(GTSet|GPP)\|#/i;
 const EDIT_MODE_REFINER_LIMIT = 100;
+
+/**
+ * Number of buckets requested for the managed properties behind the 'Type' filter. Their values are
+ * merged into a handful of categories, so the categories stay correct even when a tenant holds many
+ * distinct file types or content type ids.
+ */
+const TYPE_REFINER_BUCKET_LIMIT = 2000;
 
 export enum BuiltinSourceIds {
     Documents = 'e7ec8cee-ded8-43c9-beb5-436b54b31e84',
@@ -1142,6 +1150,13 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                 return filterConfig.selectedTemplate !== BuiltinFilterTemplates.StaticPeople && filterConfig.filterType !== FilterType.StaticFilter;
             }).map(filterConfig => {
 
+                // The 'Type' filter shows categories built from several managed properties, so those
+                // properties are requested instead of the name given to the filter.
+                if (filterConfig.selectedTemplate === BuiltinFilterTemplates.Type) {
+                    const typeLimit = this.getEffectiveRefinerLimit(filterConfig.maxBuckets || TYPE_REFINER_BUCKET_LIMIT);
+                    return TypeRefinementFields.map(field => `${field}(filter=${typeLimit}/0/*,deephits=1000000)`).join(',');
+                }
+
                 // Special case with Date managed properties
                 const regexExpr = "(RefinableDate\\d+)(?=,|$)|" +
                     "(RefinableDateInvariant00\\d+)(?=,|$)|" +
@@ -1203,6 +1218,22 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
 
             }).join(',');
 
+            // Values carrying their own KQL clause (ex: the 'Type' filter) restrict the query itself
+            // instead of the refinement filters. The categories can therefore use operators and
+            // wildcards FQL does not support, and the counts shown are for the query being executed.
+            const kqlFilters = dataContext.filters.selectedFilters.filter(selectedFilter => {
+                return (selectedFilter.values || []).some(value => Boolean(value.kql));
+            });
+
+            if (kqlFilters.length > 0) {
+                const kqlConditions = DataFilterHelper.buildKqlRefinementString(kqlFilters, this.dayjs, dataContext.filters.filterOperator);
+                if (!isEmpty(kqlConditions)) {
+                    const updatedQuery = DataFilterHelper.appendKqlCondition(searchQuery.QueryTemplate, searchQuery.Querytext, kqlConditions);
+                    searchQuery.QueryTemplate = updatedQuery.queryTemplate;
+                    searchQuery.Querytext = updatedQuery.queryText;
+                }
+            }
+
             // Get refinement filters
             if (dataContext.filters.selectedFilters.length > 0) {
 
@@ -1214,7 +1245,10 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                     }
 
                 } else {
-                    refinementFilters = refinementFilters.concat(DataFilterHelper.buildFqlRefinementString(dataContext.filters.selectedFilters, this.dayjs));
+                    const refinementString = DataFilterHelper.buildFqlRefinementString(dataContext.filters.selectedFilters, this.dayjs);
+                    if (refinementString.length > 0) {
+                        refinementFilters = refinementFilters.concat(refinementString);
+                    }
                 }
             }
 

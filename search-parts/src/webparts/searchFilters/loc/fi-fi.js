@@ -80,7 +80,8 @@ define([], function () {
                     PeopleTemplate: "Henkilö malli",
                     StaticPeopleTemplate: "Henkilövalitsin",
                     TaxonomyPickerTemplate: "Taksonomiavalinta",
-                    HierarchicalFilterTemplate: "Hierarkkinen suodatin"
+                    HierarchicalFilterTemplate: "Hierarkkinen suodatin",
+                    TypeTemplate: "Tyyppi",
                 },
                 SortBy: "Lajitteluperuste",
                 SortDirection: "Lajittelun suunta",
@@ -116,6 +117,31 @@ define([], function () {
             FilterBorderThicknessLabel: "Suodattimen reunan paksuus",
             ResetToDefaultLabel: "Palauta oletustyyli",
             ResetToDefaultDescription: "Palauta kaikki tyyliasetukset oletusarvoihinsa"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Kuva",
+            Video: "Video",
+            Audio: "Ääni",
+            Archive: "Arkisto",
+            Email: "Sähköposti",
+            Design: "Muotoilu",
+            Font: "Fontti",
+            Text: "Teksti",
+            Code: "Koodi",
+            WebPage: "Web-sivu",
+            Site: "Sivusto",
+            Page: "Sivu",
+            News: "Uutiset",
+            List: "Luettelo",
+            ListItem: "Luettelon kohde",
+            Folder: "Kansio",
+            DocumentSet: "Dokumenttijoukko"
         }
     }
 });

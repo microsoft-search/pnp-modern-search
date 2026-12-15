@@ -121,6 +121,12 @@ export class DataFilterHelper {
                 let dateOperator = null;
                 const fieldValues = values
                     .map(refinement => {
+                        // Values carrying their own clause (ex: the 'Type' filter) describe several
+                        // managed properties at once, so they are used as written.
+                        if (refinement.kql) {
+                            return `(${refinement.kql})`;
+                        }
+
                         if (DataFilterHelper.isIsoDateValue(refinement.value, dayjs)) {
                             if (!startDate && (refinement.operator === FilterComparisonOperator.Geq || refinement.operator === FilterComparisonOperator.Gt)) {
                                 dateOperator = ">=";
@@ -144,6 +150,11 @@ export class DataFilterHelper {
                 }
                 else if (endDate) {
                     refinementQueryConditions.push(`${filter.filterName}${dateOperator}${endDate}`);
+                }
+                else if (fieldValues.length === 1 && !!values[0].kql) {
+                    // One clause only: keep it readable instead of nesting another parenthesis around it.
+                    const clause = values[0].kql.trim();
+                    refinementQueryConditions.push(clause.startsWith('(') && clause.endsWith(')') ? clause : `(${clause})`);
                 }
                 else {
                     const joinedFieldValues = fieldValues.length > 1
@@ -171,6 +182,17 @@ export class DataFilterHelper {
         selectedFilters.forEach(filter => {
 
             let operator: any = filter.operator;
+
+            // Values with their own KQL clause (ex: the 'Type' filter) are added to the query by the
+            // data source and must not be sent as refinement filters.
+            const kqlValueCount = (filter.values || []).filter(filterValue => filterValue.kql).length;
+            if (kqlValueCount > 0) {
+
+                filter = { ...filter, values: (filter.values || []).filter(filterValue => !filterValue.kql) };
+                if (filter.values.length === 0) {
+                    return;
+                }
+            }
 
             // Multi values
             if (filter.values.length > 1) {
@@ -280,6 +302,38 @@ export class DataFilterHelper {
         });
 
         return refinementQueryConditions;
+    }
+
+    /**
+     * Adds a KQL condition to a query, keeping the query valid when it holds no keywords.
+     *
+     * The condition is appended to the query template when that template already restricts the query,
+     * and to the query text otherwise. With neither keywords nor a template, the condition becomes the
+     * whole query, which is what a 'filter only' search needs.
+     *
+     * @param queryTemplate The resolved query template
+     * @param queryText The resolved query text
+     * @param kql The condition to add, without surrounding parentheses
+     * @returns The query text and query template to use
+     */
+    public static appendKqlCondition(queryTemplate: string, queryText: string, kql: string): { queryTemplate: string; queryText: string } {
+
+        const condition = `(${kql})`;
+        const template = (queryTemplate || '').trim();
+        const text = (queryText || '').trim();
+
+        const templateRestricts = !isEmpty(template.replace(/\{searchTerms\}/gi, ''));
+        const textRestricts = !isEmpty(text) && text !== '*';
+
+        if (templateRestricts) {
+            return { queryTemplate: `${template} AND ${condition}`, queryText };
+        }
+
+        if (textRestricts) {
+            return { queryTemplate, queryText: `${text} AND ${condition}` };
+        }
+
+        return { queryTemplate, queryText: condition };
     }
 
     private static decodeHexRefinementToken(value: string): string | null {

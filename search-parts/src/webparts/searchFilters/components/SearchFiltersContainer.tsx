@@ -1330,7 +1330,9 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             selectedOnce: false,
             disabled: false,
             value: availableValue.value,
-            count: availableValue.count
+            count: availableValue.count,
+            kql: availableValue.kql,
+            icon: availableValue.icon
         };
 
         let valueIdx = this.getMatchingSelectedValueIndex(`${availableValue.value}`, selectedValueIndexByRaw, selectedFilterValues);
@@ -1659,6 +1661,8 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             name: this.resolveFilterDisplayName(`${filterValue.name ?? ''}`, `${filterValue.value ?? ''}`, selectedTemplate),
             value: filterValue.value,
             operator: filterValue.operator,
+            kql: filterValue.kql,
+            icon: filterValue.icon,
             selectedOnce: true
         };
     }
@@ -1669,6 +1673,8 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                 selected: filterValue.selected,
                 name: this.resolveFilterDisplayName(`${filterValue.name ?? ''}`, `${filterValue.value ?? ''}`, filterConfiguration.selectedTemplate),
                 value: filterValue.value,
+                kql: filterValue.kql,
+                icon: filterValue.icon,
                 selectedOnce: true
             };
         });

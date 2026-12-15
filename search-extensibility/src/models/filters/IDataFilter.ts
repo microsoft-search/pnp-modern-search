@@ -17,6 +17,21 @@ export interface IDataFilterValue {
      * The comparison operator to use with this value. If not provided, the 'Equals' operator will be used.
      */
     operator?: FilterComparisonOperator;
+
+    /**
+     * A ready to use KQL clause describing this value, used instead of the
+     * `<filterName>:<name>` condition when the value is not a single value of a single
+     * managed property. Data sources put such a value in the query instead of in the
+     * refinement filters (FQL), which lets one displayed value match several properties
+     * and use operators FQL does not support.
+     */
+    kql?: string;
+
+    /**
+     * An icon shown before the value name. The value is a file extension (ex: 'docx'), which is
+     * rendered with the Fluent UI file type icons, or the name of a Fluent UI icon (ex: 'Home').
+     */
+    icon?: string;
 }
 
 /**
