@@ -8,6 +8,7 @@ jest.mock('CommonStrings', () => ({
             DisplayNameColumnLabel: 'Column display name',
             ExportColumnsEditorInvalidJson: 'Correct the JSON textbox first',
             ExportColumnsNoSelection: 'Select at least one property before saving',
+            ExportColumnsJsonSyntaxError: 'Invalid JSON syntax',
             ExportColumnsJsonValidationError: 'Invalid mapping',
             ExportColumnsMissingPropertiesError: 'Missing selected properties: {0}'
         }
