@@ -31,7 +31,6 @@ import { IDynamicDataCallables, IDynamicDataPropertyDefinition } from '@microsof
 import { ComponentType } from '../../common/ComponentType';
 import { IDataFilterSourceData } from '../../models/dynamicData/IDataFilterSourceData';
 import { IDataFilter, ILayoutDefinition, LayoutType, ILayout, FilterConditionOperator, IDataFilterResult, IDataFilterConfiguration, FilterType, IDataFilterResultValue, IComponentDefinition, FilterSortType, FilterSortDirection, IExtensibilityLibrary, IFilterControlDefinition } from '@pnp/modern-search-extensibility';
-import { buildTypeFilterResult, compareTypeFilterValues, getTypeCategory, TypeRefinementFields } from '../../helpers/TypeRefinementMapping';
 import { DebugHelper } from '../../helpers/DebugHelper';
 import { AsyncCombo } from '../../controls/PropertyPaneAsyncCombo/components/AsyncCombo';
 import { IAsyncComboProps } from '../../controls/PropertyPaneAsyncCombo/components/IAsyncComboProps';
@@ -117,6 +116,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
     private _isResultsLoading: boolean = false;
     private _resultsLoadingCompletionVersion: number = 0;
     private readonly _typeFilterDraftNames = new Map<string, string>();
+    private _typeRefinementMapping: typeof import('../../helpers/TypeRefinementMapping');
 
     private captureResultsLoadingState(): boolean {
         const isLoading = this._dataSourceDynamicProperties.some(dynamicProperty => Boolean(DynamicPropertyHelper.tryGetValueSafe(dynamicProperty)?.isLoading));
@@ -125,6 +125,11 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
         }
         this._isResultsLoading = isLoading;
         return isLoading;
+    }
+
+    private hasSharePointSearchSource(): boolean {
+        return this._dataSourceDynamicProperties.some(property =>
+            DynamicPropertyHelper.tryGetValueSafe(property)?.dataSourceKey === BuiltinDataSourceProviderKeys.SharePointSearch);
     }
 
     /**
@@ -394,6 +399,11 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
             // Re-resolve the effective configuration so legacy pages can inherit its libraries.
             await this.ensureExtensionsLoaded();
 
+            if (!this._typeRefinementMapping
+                && this.properties.filtersConfiguration?.some(configuration => configuration.selectedTemplate === BuiltinFilterTemplates.Type)) {
+                this._typeRefinementMapping = await import(/* webpackChunkName: 'pnp-modern-search-type-refinement' */ '../../helpers/TypeRefinementMapping');
+            }
+
             // Determine the template content to display
             // In the case of an external template is selected, the render is done asynchronously waiting for the content to be fetched
             await this.initTemplate();
@@ -447,6 +457,12 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
             return;
         }
 
+        if (!this.errorMessage && !this._typeRefinementMapping
+            && this.properties.filtersConfiguration?.some(configuration => configuration.selectedTemplate === BuiltinFilterTemplates.Type)) {
+            this.render().catch(error => Log.error(LogSource, error instanceof Error ? error : new Error(String(error))));
+            return;
+        }
+
         let renderRootElement: JSX.Element = null;
         let filterResults: IDataFilterResult[] = [];
 
@@ -495,6 +511,8 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                         isResultsLoading,
                         resultsLoadingCompletionVersion: this._resultsLoadingCompletionVersion,
                         filtersConfiguration: resolvedFiltersConfiguration,
+                        typeRefinementMapping: this._typeRefinementMapping,
+                        hasSharePointSearchSource: this.hasSharePointSearchSource(),
                         domElement: this.domElement,
                         instanceId: this.instanceId,
                         selectedLayoutKey: this.properties.selectedLayoutKey,
@@ -644,7 +662,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
     }
 
     /**
-     * Gives a name to every filter row using the 'Type' template which has none.
+     * Gives each Type filter a name distinct from all other filter rows.
      *
      * The categories of such a filter are built from several managed properties, so the row can be saved without a
      * property. The name is still needed to attach the categories to the row, and a row without a name would be
@@ -656,10 +674,19 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
     private withTypeFilterNames(configurations: IDataFilterConfiguration[]): IDataFilterConfiguration[] {
 
         const usedNames = (configurations || []).map(configuration => (configuration.filterName || '').toLowerCase());
+        const assignedNames = new Set((configurations || [])
+            .filter(configuration => configuration.selectedTemplate !== BuiltinFilterTemplates.Type && configuration.filterName)
+            .map(configuration => configuration.filterName.toLowerCase()));
 
         return (configurations || []).map(configuration => {
 
-            if (configuration.selectedTemplate !== BuiltinFilterTemplates.Type || configuration.filterName) {
+            if (configuration.selectedTemplate !== BuiltinFilterTemplates.Type) {
+                return configuration;
+            }
+
+            const currentName = (configuration.filterName || '').toLowerCase();
+            if (currentName && !assignedNames.has(currentName)) {
+                assignedNames.add(currentName);
                 return configuration;
             }
 
@@ -669,6 +696,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                 candidate = `type${suffix++}`;
             }
             usedNames.push(candidate);
+            assignedNames.add(candidate);
 
             return { ...configuration, filterName: candidate };
         });
@@ -760,12 +788,9 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
 
         if (propertyPath.localeCompare('filtersConfiguration') === 0 && !isEqual(oldValue, newValue)) {
 
-            // Remove duplicate fields. We can't have multiple filters with the same field
-            this.properties.filtersConfiguration = uniqBy(this.properties.filtersConfiguration, 'filterName');
-
             // Set correct default values according to the template
             const nextConfigurations = newValue as IHierarchicalFilterConfiguration[];
-            this.properties.filtersConfiguration = nextConfigurations.map(nextConfiguration => {
+            this.properties.filtersConfiguration = this.withTypeFilterNames(nextConfigurations.map(nextConfiguration => {
 
                 // The options unsupported by a custom filter control are disabled in the property pane, but a value
                 // configured before selecting the control could still be persisted, so reset them here as well
@@ -794,7 +819,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                 }
 
                 return configuration;
-            });
+            }));
 
             // Reset filters
             this._selectedFilters = [];
@@ -2436,7 +2461,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
      * @param filtersConfiguration The effective filters configuration
      * @returns The same filters, with one value per category added for every configured 'Type' filter
      */
-    private appendTypeFilterValues(filters: IDataFilterResult[], filtersConfiguration: IDataFilterConfiguration[], typeRefinements: IFilterResultWithLimitInfo[]): IDataFilterResult[] {
+    private appendTypeFilterValues(filters: IDataFilterResult[], filtersConfiguration: IDataFilterConfiguration[], sources: IDataResultSourceData[]): IDataFilterResult[] {
 
         const typeConfigurations = BuiltinFilterTemplates.Type
             ? (filtersConfiguration || [])
@@ -2447,7 +2472,11 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
             return filters;
         }
 
+        const { buildTypeFilterResult, getTypeCategory, TypeRefinementFields } = this._typeRefinementMapping;
         const categoryNames = webPartStrings.TypeFilter as { [key: string]: string };
+        const typeSources = sources.filter(source => source.dataSourceKey === BuiltinDataSourceProviderKeys.SharePointSearch);
+        const typeRefinements = typeSources.reduce((all, source) =>
+            all.concat(source.availablefilters as IFilterResultWithLimitInfo[]), [] as IFilterResultWithLimitInfo[]);
 
         // The name given to the filter is not a managed property, so a value with that name coming from
         // a source is replaced by the categories.
@@ -2456,7 +2485,21 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
         });
 
         return typeConfigurations.reduce((mergedFilters, configuration) => {
-            const typeFilter = buildTypeFilterResult(typeRefinements, categoryNames, configuration.filterName) as IFilterResultWithLimitInfo;
+            const typeFilter: IFilterResultWithLimitInfo = { filterName: configuration.filterName, values: [] };
+            typeSources.forEach(source => {
+                const sourceFilter = buildTypeFilterResult(source.availablefilters, categoryNames, configuration.filterName);
+                if (!sourceFilter) return;
+                this.correctSelectedTypeCounts([sourceFilter], [configuration], [source]);
+                sourceFilter.values.forEach(value => {
+                    const existing = typeFilter.values.find(item => item.value === value.value);
+                    if (!existing) {
+                        typeFilter.values.push(value);
+                    } else {
+                        existing.count = existing.count === undefined || value.count === undefined
+                            ? undefined : existing.count + value.count;
+                    }
+                });
+            });
             const selectedKeys = (this._selectedFilters.find(filter => filter.filterName === configuration.filterName)?.values || [])
                 .map(value => value.value);
             const selectedFields = selectedKeys.map(key => {
@@ -2488,12 +2531,13 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                 categories: typeFilter ? typeFilter.values.map(value => `${value.value}: ${value.count}`) : 'none'
             });
 
-            return typeFilter ? mergedFilters.concat([typeFilter]) : mergedFilters;
+            return typeFilter.values.length ? mergedFilters.concat([typeFilter]) : mergedFilters;
         }, filtersWithoutTypes);
     }
 
     private correctSelectedTypeCounts(filters: IDataFilterResult[], configurations: IDataFilterConfiguration[], sources: IDataResultSourceData[]): void {
         const categoryNames = webPartStrings.TypeFilter as { [key: string]: string };
+        const { buildTypeFilterResult } = this._typeRefinementMapping;
 
         configurations.filter(configuration => configuration.selectedTemplate === BuiltinFilterTemplates.Type).forEach(configuration => {
             const selected = this._selectedFilters.find(filter => filter.filterName === configuration.filterName);
@@ -2635,11 +2679,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
         });
 
         // 4. Replace the managed properties behind a 'Type' filter by the categories they describe
-        const typeRefinements = sources
-            .filter(source => source.dataSourceKey === BuiltinDataSourceProviderKeys.SharePointSearch)
-            .reduce((all, source) => all.concat(source.availablefilters as IFilterResultWithLimitInfo[]), [] as IFilterResultWithLimitInfo[]);
-        const filtersWithTypes = this.appendTypeFilterValues(allMergedFilters, filtersConfiguration, typeRefinements);
-        this.correctSelectedTypeCounts(filtersWithTypes, filtersConfiguration, sources);
+        const filtersWithTypes = this.appendTypeFilterValues(allMergedFilters, filtersConfiguration, sources);
 
         // 5. Sort all values according to filter configuration
         const sortedFilters = filtersWithTypes.map(filter => {
@@ -2653,7 +2693,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                 const filterConfiguration = filtersConfiguration[filterConfigurationIdx];
                 if (filterConfiguration.selectedTemplate === BuiltinFilterTemplates.Type) {
                     filter.values = filter.values.slice().sort((left, right) =>
-                        compareTypeFilterValues(left, right, filterConfiguration.sortBy, filterConfiguration.sortDirection));
+                        this._typeRefinementMapping.compareTypeFilterValues(left, right, filterConfiguration.sortBy, filterConfiguration.sortDirection));
                     return filter;
                 }
                 if (filterConfiguration.sortBy === FilterSortType.ByCount) {

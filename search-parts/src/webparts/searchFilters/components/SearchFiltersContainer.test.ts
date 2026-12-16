@@ -1,12 +1,16 @@
-jest.mock('../../../controls/TemplateRenderer/TemplateRenderer', () => ({}));
-jest.mock('../../../components/StyledWebPartTitle', () => ({}));
+jest.mock('../../../controls/TemplateRenderer/TemplateRenderer', () => ({ TemplateRenderer: () => null }));
+jest.mock('../../../components/StyledWebPartTitle', () => ({ StyledWebPartTitle: () => null }));
 jest.mock('SearchFiltersWebPartStrings', () => ({
     PropertyPane: { LayoutPage: { ClearAllActionText: 'Clear all' } }
 }), { virtual: true });
-jest.mock('CommonStrings', () => ({}), { virtual: true });
+jest.mock('CommonStrings', () => ({
+    DataSources: { SharePointSearch: { MixedKqlRefinementsError: 'Cannot combine filters with OR.' } }
+}), { virtual: true });
 jest.mock('@pnp/modern-search-extensibility', () => ({
     FilterComparisonOperator: { Eq: 'eq' },
-    FilterConditionOperator: { OR: 'or' },
+    FilterConditionOperator: { OR: 'or', AND: 'and' },
+    ExtensibilityConstants: { EVENT_FILTER_APPLY_ALL: 'apply-all', EVENT_FILTER_VALUE_OPERATOR_UPDATED: 'operator-updated' },
+    LayoutRenderType: { Handlebars: 'Handlebars' },
     FilterSortType: { ByName: 'ByName', ByCount: 'ByCount' },
     FilterSortDirection: { Ascending: 'Ascending', Descending: 'Descending' }
 }));
@@ -29,7 +33,7 @@ jest.mock('../../../layouts/AvailableTemplates', () => ({
         Type: 'TypeFilterTemplate'
     }
 }));
-jest.mock('@fluentui/react/lib/MessageBar', () => ({}));
+jest.mock('@fluentui/react/lib/MessageBar', () => ({ MessageBar: () => null, MessageBarType: { error: 'error', info: 'info' } }));
 jest.mock('../../../styles/Common.module.scss', () => ({ linkButton: 'linkButton' }));
 jest.mock('@microsoft/sp-lodash-subset', () => ({
     cloneDeep: require('lodash/cloneDeep'),
@@ -43,6 +47,7 @@ import { DataFilterHelper } from '../../../helpers/DataFilterHelper';
 import { UrlHelper } from '../../../helpers/UrlHelper';
 import type { IStaticPeopleFilterConfiguration, IStaticPeopleFilterEventInfo } from '../IStaticPeopleFilterConfiguration';
 import SearchFiltersContainer from './SearchFiltersContainer';
+import * as typeRefinementMapping from '../../../helpers/TypeRefinementMapping';
 
 describe('SearchFiltersContainer deep-link compatibility', () => {
     const instanceId = 'filter-instance-1';
@@ -143,7 +148,7 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
         const container = createDeepLinkContainer() as any;
         const configuration = { filterName: 'Type', selectedTemplate: 'TypeFilterTemplate', operator: 'or' };
         const ordinary = { filterName: 'Author', selectedTemplate: 'Checkbox', operator: 'or' };
-        container.props = { filtersConfiguration: [configuration, ordinary], availableFilters: [], onUpdateFilters: jest.fn() };
+        container.props = { typeRefinementMapping, properties: { filterOperator: 'and' }, filtersConfiguration: [configuration, ordinary], availableFilters: [], onUpdateFilters: jest.fn() };
         container.state = { submittedFilters: [], currentUiFilters: [] };
         container.setState = (next: any, callback: () => void) => { Object.assign(container.state, next); callback(); };
         container.getFiltersToDisplay = jest.fn();
@@ -189,6 +194,221 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
     });
 });
 
+describe('SearchFiltersContainer unsupported OR combinations', () => {
+    const message = 'Cannot combine filters with OR.';
+    const typeConfig = { filterName: 'Type', selectedTemplate: 'TypeFilterTemplate', isMulti: true, operator: 'or', sortIdx: 0 };
+    const authorConfig = { filterName: 'Author', selectedTemplate: 'Checkbox', isMulti: false, operator: 'or', sortIdx: 1 };
+    const typeFilter = () => ({
+        filterName: 'Type', selectedTemplate: 'TypeFilterTemplate', isMulti: true, operator: 'or', sortIdx: 0,
+        values: [{ name: 'Word', value: 'word', kql: 'filetype:docx', selected: true }]
+    } as IDataFilterInternal);
+    const authorFilter = (selected: boolean) => ({
+        filterName: 'Author', selectedTemplate: 'Checkbox', isMulti: false, operator: 'or', sortIdx: 1,
+        values: [{ name: 'A', value: 'token', selected }]
+    } as IDataFilterInternal);
+
+    function createContainer(operator: string, currentUiFilters: IDataFilterInternal[], submittedFilters: IDataFilter[]): any {
+        const container: any = Object.create(SearchFiltersContainer.prototype);
+        container.props = {
+            instanceId: 'test', properties: { filterOperator: operator, showClearAllFilters: false },
+            typeRefinementMapping,
+            hasSharePointSearchSource: true,
+            filtersConfiguration: [typeConfig, authorConfig], availableFilters: [], onUpdateFilters: jest.fn(),
+            webPartTitleProps: { displayMode: 1 },
+            templateService: { getTemplateMarkup: jest.fn().mockReturnValue('') }
+        };
+        container.state = { currentUiFilters, submittedFilters };
+        container._resolvedDisplayNameCache = new Map<string, string>();
+        container._peopleDisplayNameByValue = new Map<string, string>();
+        container._peopleDisplayNameByName = new Map<string, string>();
+        container.componentRef = { current: document.createElement('div') };
+        container.deeplinkQueryStringParam = 'f_test';
+        container.setState = (next: any, callback?: () => void) => {
+            Object.assign(container.state, typeof next === 'function' ? next(container.state, container.props) : next);
+            callback?.();
+        };
+        container.beginResultsUpdate = (_filterName: string, callback: () => void) => callback?.();
+        container.endResultsUpdate = jest.fn();
+        container.forceUpdate = jest.fn();
+        container.queueDeferredSubmittedFiltersUpdate = jest.fn();
+        container.setFiltersDeepLink = jest.fn();
+        container.resetFiltersDeepLink = jest.fn();
+        container.getFiltersToDisplay = jest.fn().mockResolvedValue(undefined);
+        return container;
+    }
+
+    beforeEach(() => {
+        globalThis.history.replaceState({}, '', '/?existing=unchanged');
+        jest.clearAllMocks();
+    });
+
+    it('rejects an immediate OR selection before changing submitted filters, URL or results', () => {
+        const submitted = [{ filterName: 'Type', values: [{ name: 'Word', value: 'word', kql: 'filetype:docx' }] }];
+        const ui = [typeFilter(), authorFilter(false)];
+        const container = createContainer('or', ui, submitted);
+        container.state.isUpdatingResults = true;
+        const url = globalThis.location.href;
+
+        container.onFilterValuesUpdated({
+            filterName: 'Author', instanceId: 'test',
+            filterValues: [{ name: 'A', value: 'token', selected: true }]
+        });
+
+        expect(container.state.submittedFilters).toBe(submitted);
+        expect(container.state.currentUiFilters).toBe(ui);
+        expect(container.state.filterCombinationError).toBe(message);
+        expect(container.queueDeferredSubmittedFiltersUpdate).not.toHaveBeenCalled();
+        expect(container.endResultsUpdate).toHaveBeenCalledTimes(1);
+        expect(container.props.onUpdateFilters).not.toHaveBeenCalled();
+        expect(globalThis.location.href).toBe(url);
+        expect(container.render().props.children[1].props.children).toBe(message);
+    });
+
+    it('accepts the same immediate selection with global AND', () => {
+        const container = createContainer('and', [typeFilter(), authorFilter(false)], []);
+        container.state.filterCombinationError = message;
+        container.onFilterValuesUpdated({
+            filterName: 'Author', instanceId: 'test',
+            filterValues: [{ name: 'A', value: 'token', selected: true }]
+        });
+        expect(container.state.submittedFilters.map((filter: IDataFilter) => filter.filterName)).toEqual(['Type', 'Author']);
+        expect(container.queueDeferredSubmittedFiltersUpdate).toHaveBeenCalledTimes(1);
+        expect(container.state.filterCombinationError).toBeUndefined();
+    });
+
+    it('does not block an OR combination when no SharePoint Search source is connected', () => {
+        const container = createContainer('or', [typeFilter(), authorFilter(false)], []);
+        container.props.hasSharePointSearchSource = false;
+        container.onFilterValuesUpdated({
+            filterName: 'Author', instanceId: 'test',
+            filterValues: [{ name: 'A', value: 'token', selected: true }]
+        });
+        expect(container.state.submittedFilters.map((filter: IDataFilter) => filter.filterName)).toEqual(['Type', 'Author']);
+        expect(container.queueDeferredSubmittedFiltersUpdate).toHaveBeenCalledTimes(1);
+        expect(container.state.filterCombinationError).toBeUndefined();
+    });
+
+    it.each(['or', 'and'])('checks an immediate mixed KQL and ordinary row with row operator %s', operator => {
+        const mixed = { ...typeFilter(), operator, values: [
+            { name: 'Word', value: 'word', kql: 'filetype:docx', selected: true },
+            { name: 'Other', value: 'token', selected: true }
+        ] } as IDataFilterInternal;
+        const submitted = [{ filterName: 'Type', values: [{ name: 'Word', value: 'word', kql: 'filetype:docx' }] }];
+        const container = createContainer('and', [mixed], submitted);
+        container.commitSubmittedFilterUpdate([mixed], { filterName: 'Type' }, typeConfig);
+        if (operator === 'or') {
+            expect(container.state.submittedFilters).toBe(submitted);
+            expect(container.state.filterCombinationError).toBe(message);
+            expect(container.queueDeferredSubmittedFiltersUpdate).not.toHaveBeenCalled();
+        } else {
+            expect(container.state.submittedFilters[0].values).toHaveLength(2);
+            expect(container.queueDeferredSubmittedFiltersUpdate).toHaveBeenCalledTimes(1);
+        }
+    });
+
+    it.each(['or', 'and'])('checks pending selections before Apply with global %s', operator => {
+        const submitted = [{ filterName: 'Type', values: [{ name: 'Word', value: 'word', kql: 'filetype:docx' }] }];
+        const ui = [typeFilter(), authorFilter(true)];
+        const container = createContainer(operator, ui, submitted);
+        const url = globalThis.location.href;
+        container.bindApplyFiltersEvents();
+        container.componentRef.current.dispatchEvent(new CustomEvent('apply-all', { detail: { instanceId: 'test' } }));
+        if (operator === 'or') {
+            expect(container.state.submittedFilters).toBe(submitted);
+            expect(container.state.currentUiFilters).toBe(ui);
+            expect(container.state.filterCombinationError).toBe(message);
+            expect(container.setFiltersDeepLink).not.toHaveBeenCalled();
+            expect(container.props.onUpdateFilters).not.toHaveBeenCalled();
+        } else {
+            expect(container.state.submittedFilters).toHaveLength(2);
+            expect(container.setFiltersDeepLink).toHaveBeenCalledTimes(1);
+            expect(container.props.onUpdateFilters).toHaveBeenCalledTimes(1);
+        }
+        expect(globalThis.location.href).toBe(url);
+    });
+
+    it('rejects changing a mixed row from AND to OR', () => {
+        const mixed = { ...typeFilter(), operator: 'and', values: [
+            { name: 'Word', value: 'word', kql: 'filetype:docx', selected: true },
+            { name: 'Other', value: 'token', selected: true }
+        ] } as IDataFilterInternal;
+        const submitted = [{ filterName: 'Type', operator: 'and' as IDataFilter['operator'], values: [
+            { name: 'Word', value: 'word', kql: 'filetype:docx' }, { name: 'Other', value: 'token' }
+        ] }];
+        const container = createContainer('and', [mixed], submitted);
+        container.bindFilterValueOperatorUpdated();
+        container.componentRef.current.dispatchEvent(new CustomEvent('operator-updated', {
+            detail: { instanceId: 'test', filterName: 'Type', operator: 'or' }
+        }));
+        expect(container.state.submittedFilters).toBe(submitted);
+        expect(container.state.currentUiFilters[0].operator).toBe('and');
+        expect(container.state.filterCombinationError).toBe(message);
+        expect(container.props.onUpdateFilters).not.toHaveBeenCalled();
+        expect(container.setFiltersDeepLink).not.toHaveBeenCalled();
+    });
+
+    it.each(['or', 'and'])('checks restored deep links before publication with global %s', operator => {
+        const submitted = [{ filterName: 'Author', values: [{ name: 'Previous', value: 'old' }] }];
+        const ui = [authorFilter(false)];
+        const container = createContainer(operator, ui, submitted);
+        const filters = [
+            { filterName: 'Type', values: [{ name: 'Word', value: 'word', kql: 'untrusted:clause' }] },
+            { filterName: 'Author', values: [{ name: 'A', value: 'token' }] }
+        ];
+        const url = `/?f_test=${encodeURIComponent(JSON.stringify(filters))}`;
+        globalThis.history.replaceState({}, '', url);
+        const originalUrl = globalThis.location.href;
+        (DataFilterHelper.getConfigurationForFilter as jest.Mock).mockImplementation((filter: IDataFilter) =>
+            filter.filterName === 'Type' ? typeConfig : authorConfig);
+        (UrlHelper.getQueryStringParam as jest.Mock).mockImplementation(jest.requireActual('../../../helpers/UrlHelper').UrlHelper.getQueryStringParam);
+        container.getFiltersDeepLink();
+        if (operator === 'or') {
+            expect(container.state.submittedFilters).toBe(submitted);
+            expect(container.state.currentUiFilters).toBe(ui);
+            expect(container.state.filterCombinationError).toBe(message);
+            expect(container.props.onUpdateFilters).not.toHaveBeenCalled();
+        } else {
+            expect(container.state.submittedFilters).toHaveLength(2);
+            expect(container.props.onUpdateFilters).toHaveBeenCalledTimes(1);
+            expect(container.state.submittedFilters[0].values[0].kql).toContain('filetype:docx');
+            expect(container.state.submittedFilters[0].values[0].kql).not.toContain('untrusted');
+        }
+        expect(globalThis.location.href).toBe(originalUrl);
+    });
+
+    it('shows unselected available filters when an invalid deep link is present at mount', async () => {
+        const container = createContainer('or', [], []);
+        container.props.availableFilters = [
+            { filterName: 'Type', values: [{ name: 'Word', value: 'word', kql: 'filetype:docx' }] },
+            { filterName: 'Author', values: [{ name: 'A', value: 'token' }] }
+        ];
+        container.getFiltersToDisplay = SearchFiltersContainer.prototype['getFiltersToDisplay'].bind(container);
+        container.ensurePeopleDisplayNameCacheLoaded = jest.fn().mockResolvedValue(undefined);
+        container._handleQueryStringChange = jest.fn();
+        (DataFilterHelper.getConfigurationForFilter as jest.Mock).mockImplementation((filter: IDataFilter) =>
+            filter.filterName === 'Type' ? typeConfig : authorConfig);
+        (UrlHelper.getQueryStringParam as jest.Mock).mockImplementation(jest.requireActual('../../../helpers/UrlHelper').UrlHelper.getQueryStringParam);
+        const filters = [
+            { filterName: 'Type', values: [{ name: 'Word', value: 'word' }] },
+            { filterName: 'Author', values: [{ name: 'A', value: 'token' }] }
+        ];
+        globalThis.history.replaceState({}, '', `/?f_test=${encodeURIComponent(JSON.stringify(filters))}`);
+        const originalUrl = globalThis.location.href;
+
+        container.componentDidMount();
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(container.state.currentUiFilters.map((filter: IDataFilterInternal) => filter.filterName)).toEqual(['Type', 'Author']);
+        expect(container.state.currentUiFilters.every((filter: IDataFilterInternal) => filter.values.every(value => !value.selected))).toBe(true);
+        expect(container.state.submittedFilters).toEqual([]);
+        expect(container.state.filterCombinationError).toBe(message);
+        expect(container.props.onUpdateFilters).not.toHaveBeenCalled();
+        expect(globalThis.location.href).toBe(originalUrl);
+    });
+});
+
 describe('SearchFiltersContainer.getFiltersToDisplay', () => {
     const configuration: IDataFilterConfiguration = {
         filterName: 'Category',
@@ -222,6 +442,7 @@ describe('SearchFiltersContainer.getFiltersToDisplay', () => {
 
     function createContainer(uiFilter: IDataFilterInternal, submittedFilters: IDataFilter[]): SearchFiltersContainer {
         const container: SearchFiltersContainer = Object.create(SearchFiltersContainer.prototype);
+        (container as any).props = { typeRefinementMapping };
         Object.assign(container, {
             _resolvedDisplayNameCache: new Map<string, string>(),
             _peopleDisplayNameByValue: new Map<string, string>(),

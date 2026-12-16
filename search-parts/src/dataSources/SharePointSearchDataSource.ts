@@ -43,7 +43,6 @@ import { StringHelper } from '../helpers/StringHelper';
 import { AutoCalculatedDataSourceFields, SortableFields } from '../common/Constants';
 import { ObjectHelper } from '../helpers/ObjectHelper';
 import { BuiltinFilterTemplates } from '../layouts/AvailableTemplates';
-import { buildTypeRefiners } from '../helpers/TypeRefinementMapping';
 import commonStyles from '../styles/Common.module.scss';
 import { PnPClientStorage } from "@pnp/common/storage";
 
@@ -160,6 +159,7 @@ export interface ISharePointSearchDataSourceProperties {
 
 export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearchDataSourceProperties> {
 
+    private _typeRefinementMapping: typeof import('../helpers/TypeRefinementMapping');
     private _availableLanguages: IPropertyPaneDropdownOption[] = [];
     private _availableManagedProperties: IComboBoxOption[] = [];
     private _sortableFields: IComboBoxOption[] = SortableFields.map(field => {
@@ -360,7 +360,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
             const selectedKeys = (dataContext.filters?.selectedFilters || [])
                 .filter(selected => selected.filterName === config.filterName)
                 .flatMap(selected => (selected.values || []).map(value => value.value));
-            buildTypeRefiners(1, TYPE_REFINER_DEEP_HITS, selectedKeys).split(/,(?![^()]*\))/)
+            this._typeRefinementMapping.buildTypeRefiners(1, TYPE_REFINER_DEEP_HITS, selectedKeys).split(/,(?![^()]*\))/)
                 .forEach(spec => {
                     const field = spec.split('(')[0].toLowerCase();
                     typeFields.add(field);
@@ -455,7 +455,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
             if (existing) {
                 return entry.ordinary.replace(existing[0], `filter=${Math.max(limit, Number(existing[1]))}/0/*`);
             }
-            return entry.ordinary.replace('(', `(filter=${limit}/0/*,`);
+            return entry.ordinary.replace('(', `(filter=${Math.max(limit, this.getEffectiveRefinerLimit(DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS))}/0/*,`);
         }).join(',');
     }
 
@@ -1136,6 +1136,11 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
 
     private async buildSharePointSearchQuery(dataContext: IDataContext): Promise<ISharePointSearchQuery> {
 
+        if (!this._typeRefinementMapping
+            && dataContext.filters?.filtersConfiguration?.some(configuration => configuration.selectedTemplate === BuiltinFilterTemplates.Type)) {
+            this._typeRefinementMapping = await import(/* webpackChunkName: 'pnp-modern-search-type-refinement' */ '../helpers/TypeRefinementMapping');
+        }
+
         // Build the search query according to options
         let searchQuery: ISharePointSearchQuery = {};
 
@@ -1255,7 +1260,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                     const selectedTypeValues = (dataContext.filters.selectedFilters || [])
                         .filter(selected => selected.filterName === filterConfig.filterName)
                         .reduce((values: string[], selected) => values.concat((selected.values || []).map(value => value.value)), []);
-                    return buildTypeRefiners(typeLimit, TYPE_REFINER_DEEP_HITS, selectedTypeValues);
+                    return this._typeRefinementMapping.buildTypeRefiners(typeLimit, TYPE_REFINER_DEEP_HITS, selectedTypeValues);
                 }
 
                 // Special case with Date managed properties

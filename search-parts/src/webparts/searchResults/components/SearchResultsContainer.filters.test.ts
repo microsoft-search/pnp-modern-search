@@ -47,6 +47,7 @@ describe('Results refiner metadata after empty responses (#5064)', () => {
             onDataLoadingChanged: jest.fn()
         };
         Object.defineProperty(container, 'props', { value: props });
+        container['_exportContextVersion'] = 0;
         container['_exportController'] = new CsvExportController(async () => []);
         container['_selection'] = new Selection();
         container['_lastAvailableSearchFilters'] = [];
@@ -103,6 +104,7 @@ describe('Results count on short SharePoint pages', () => {
             onDataLoadingChanged: jest.fn()
         };
         Object.defineProperty(container, 'props', { value: props });
+        container['_exportContextVersion'] = 0;
         container['_exportController'] = new CsvExportController(async () => []);
         container['_selection'] = new Selection();
         container['_lastAvailableSearchFilters'] = [];
@@ -144,6 +146,27 @@ describe('Results count on short SharePoint pages', () => {
         expect(props.onDataRetrieved).toHaveBeenCalledTimes(1);
         expect(props.onDataRetrieved.mock.calls[0][2]).toBe(3);
         expect(container['_totalItemsCount']).toBe(10);
+    });
+
+    it('reloads when the source instance changes while an earlier request is in flight', async () => {
+        const { container, props } = setup(1, 10, 9, 10);
+        let finish: (data: IDataSourceData) => void;
+        props.dataSource.getData.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        const oldSource = props.dataSource;
+        const oldRequest = container['getDataFromDataSource'](1);
+        const previousProps = { ...props, dataSource: oldSource };
+        props.dataSource = {
+            getData: jest.fn(async (): Promise<IDataSourceData> => ({ items: [{}], filters: [] })),
+            getItemsPreview: jest.fn(async value => value),
+            getItemCount: jest.fn(() => 1)
+        };
+        Object.assign(props.properties, { dataSourceProperties: {}, itemSelectionProps: { allowItemSelection: true } });
+        await container.componentDidUpdate(previousProps as unknown as ISearchResultsContainerProps, container.state);
+        finish({ items: [{}], filters: [] });
+        await oldRequest;
+        expect(props.dataSource.getData).toHaveBeenCalledTimes(1);
+        expect(props.onDataRetrieved).toHaveBeenCalledTimes(1);
+        expect(props.onDataLoadingChanged).toHaveBeenLastCalledWith(false);
     });
 
     it('uses the response-specific total rather than the shared provider count', async () => {

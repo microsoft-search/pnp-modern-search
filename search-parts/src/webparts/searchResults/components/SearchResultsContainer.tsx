@@ -144,7 +144,7 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
         if (this.state.data && this.state.data.items.length === 0) {
 
             if (this.props.properties.showBlankIfNoResult && !(this.props.properties.paging.showPaging
-                && this.props.properties.paging.hidePageNumbers !== false && this.props.dataContext.pageNumber > 1)) {
+                && this.props.dataContext.pageNumber > 1)) {
 
                 // Edit mode
                 if (this.props.webPartTitleProps.displayMode === DisplayMode.Edit) {
@@ -275,7 +275,8 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
 
     public async componentDidUpdate(prevProps: ISearchResultsContainerProps, prevState: ISearchResultsContainerState) {
 
-        if (!isEqual(prevProps.dataSourceKey, this.props.dataSourceKey)
+        if (prevProps.dataSource !== this.props.dataSource
+            || !isEqual(prevProps.dataSourceKey, this.props.dataSourceKey)
             || !isEqual(prevProps.dataContext, this.props.dataContext)
             || prevProps.lastSubmittedQueryId !== this.props.lastSubmittedQueryId
             || !isEqual(prevProps.properties.dataSourceProperties, this.props.properties.dataSourceProperties)

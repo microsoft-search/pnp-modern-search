@@ -28,6 +28,7 @@ jest.mock('@microsoft/sp-lodash-subset', () => ({
 
 import SearchFiltersContainer from './SearchFiltersContainer';
 import { DataFilterHelper } from '../../../helpers/DataFilterHelper';
+import * as typeRefinementMapping from '../../../helpers/TypeRefinementMapping';
 
 describe('SearchFiltersContainer.resolveFilterDisplayName', () => {
     function createContainer(): SearchFiltersContainer {
@@ -56,7 +57,7 @@ describe('SearchFiltersContainer.resolveFilterDisplayName', () => {
     it('displays the fallback label when building the Type filter', async () => {
         const container = createContainer();
         const configuration = { filterName: 'type', selectedTemplate: 'Type', isMulti: true };
-        (container as any).props = { filtersConfiguration: [configuration] };
+        (container as any).props = { filtersConfiguration: [configuration], typeRefinementMapping };
         container.state = { submittedFilters: [], currentUiFilters: [] };
         jest.mocked(DataFilterHelper.getConfigurationForFilter).mockReturnValue(configuration as never);
         const available = { filterName: 'type', values: [
@@ -107,7 +108,7 @@ describe('SearchFiltersContainer.resolveFilterDisplayName', () => {
         ['ByCount', 'Descending', ['word', 'pdf', 'documentset']]
     ])('keeps Type values sorted by %s %s while a multi-selection is pending', (sortBy, sortDirection, expected) => {
         const container = createContainer();
-        (container as any).props = { filtersConfiguration: [{ filterName: 'type', sortBy, sortDirection }] };
+        (container as any).props = { filtersConfiguration: [{ filterName: 'type', sortBy, sortDirection }], typeRefinementMapping };
         const filters = [{ filterName: 'type', selectedTemplate: 'Type', values: [
             { name: 'PDF', value: 'pdf', count: 2, selected: true },
             { name: 'Word', value: 'word', count: 20, selected: false },
@@ -127,7 +128,7 @@ describe('SearchFiltersContainer.resolveFilterDisplayName', () => {
     ])('sorts the merged Type list by %s %s before display', async (sortBy, sortDirection, expected) => {
         const container = createContainer();
         const configuration = { filterName: 'type', selectedTemplate: 'Type', isMulti: true, sortBy, sortDirection };
-        (container as any).props = { filtersConfiguration: [configuration] };
+        (container as any).props = { filtersConfiguration: [configuration], typeRefinementMapping };
         container.state = { submittedFilters: [], currentUiFilters: [] };
         jest.mocked(DataFilterHelper.getConfigurationForFilter).mockReturnValue(configuration as never);
         const available = { filterName: 'type', values: [
@@ -144,7 +145,7 @@ describe('SearchFiltersContainer.resolveFilterDisplayName', () => {
     it('uses the configured name order after restoring a selected value with no count', async () => {
         const container = createContainer();
         const configuration = { filterName: 'type', selectedTemplate: 'Type', isMulti: true, sortBy: 'ByName', sortDirection: 'Ascending' };
-        (container as any).props = { filtersConfiguration: [configuration] };
+        (container as any).props = { filtersConfiguration: [configuration], typeRefinementMapping };
         container.state = { submittedFilters: [], currentUiFilters: [] };
         jest.mocked(DataFilterHelper.getConfigurationForFilter).mockReturnValue(configuration as never);
         const available = { filterName: 'type', values: [

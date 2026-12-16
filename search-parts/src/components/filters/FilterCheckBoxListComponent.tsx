@@ -278,15 +278,8 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                                         flex: '1 1 auto',
                                         minWidth: 0
                                     },
-                                    '@media (forced-colors: none)': {
-                                        '.ms-ChoiceField-field::before, .ms-ChoiceField-field::after': {
-                                            display: 'none'
-                                        }
-                                    },
-                                    '@media (forced-colors: active)': {
-                                        '.ms-ChoiceField-field': {
-                                            paddingLeft: 26
-                                        }
+                                    '.ms-ChoiceField-field': {
+                                        paddingLeft: 26
                                     },
                                     '.ms-ChoiceField-input:focus-visible + .filter--value .ms-ChoiceField-field': {
                                         outline: '2px solid currentColor',

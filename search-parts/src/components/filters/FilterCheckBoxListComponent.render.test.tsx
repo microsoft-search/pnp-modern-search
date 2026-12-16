@@ -318,7 +318,7 @@ describe('Type filter values in the check box list', () => {
         ]);
     });
 
-    it('hides Type radio decoration only outside forced colors and highlights the selected value', () => {
+    it('keeps the Type radio indicator visible and highlights the selected value', () => {
         const word = { ...categoryOf('word'), selected: true };
         const create = (isTypeFilter: boolean): any => {
             const component = new FilterCheckBoxList({
@@ -334,8 +334,8 @@ describe('Type filter values in the check box list', () => {
 
         expect(typeGroup.props.options[0].styles.field.backgroundColor).toBe('#edebe9');
         const selector = '.ms-ChoiceField-field::before, .ms-ChoiceField-field::after';
-        expect(typeGroup.props.styles.root.selectors['@media (forced-colors: none)'][selector].display).toBe('none');
-        expect(typeGroup.props.styles.root.selectors['@media (forced-colors: active)']['.ms-ChoiceField-field'].paddingLeft).toBe(26);
+        expect(typeGroup.props.styles.root.selectors['@media (forced-colors: none)']).toBeUndefined();
+        expect(typeGroup.props.styles.root.selectors['.ms-ChoiceField-field'].paddingLeft).toBe(26);
         expect(typeGroup.props.styles.root.selectors[selector]).toBeUndefined();
         expect(regularGroup.props.styles.root.selectors['@media (forced-colors: none)']).toBeUndefined();
     });

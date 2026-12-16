@@ -47,6 +47,29 @@ function findIconText(value: unknown): string | undefined {
 }
 
 describe('Type result icon templates', () => {
+    it.each([
+        'detailsList/details-list.html',
+        'cards/cards.html',
+        'simpleList/simple-list.html',
+        'people/people.html',
+        'debug/results-debug.html'
+    ])('keeps the pager visible on an empty later page in %s', file => {
+        const source = readFileSync(resolve(currentDirectory(), 'src/layouts/results', file), 'utf8');
+        const condition = source.match(/\{\{#if \(or \(gt @root\.paging\.currentPageNumber 1\).*?\}\}/)?.[0];
+        expect(condition).toBeDefined();
+        const handlebars = Handlebars.create();
+        handlebars.registerHelper('or', (left, right) => left || right);
+        handlebars.registerHelper('gt', (left, right) => left > right);
+        const render = handlebars.compile(`${condition}visible{{/if}}`);
+        const context = (page: number, total: number) => ({
+            paging: { currentPageNumber: page },
+            data: { totalItemsCount: total },
+            properties: { paging: { hidePageNumbers: false, itemsCountPerPage: 10 } }
+        });
+        expect(render(context(2, 10))).toBe('visible');
+        expect(render(context(1, 10))).toBe('');
+    });
+
     it('passes the configured content-class field to the details list', () => {
         const source = readFileSync(resolve(currentDirectory(), 'src/layouts/results/detailsList/details-list.html'), 'utf8');
         const detailsList = source.match(/<pnp-detailslist\s[\s\S]*?>/)?.[0];

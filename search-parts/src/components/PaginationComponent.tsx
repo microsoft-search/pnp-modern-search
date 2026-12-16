@@ -157,7 +157,7 @@ export class PaginationComponent extends React.Component<IPaginationComponentPro
         // + 1 ==> if we have a last page, at least 1 item is present to generate a new page
         const totalCount = pageLinks.length > 0
             ? ((pageLinks.length - 1) * itemsCountPerPage) + 1
-            : Number.parseInt(this.props.totalItems);
+            : Math.max(Number.parseInt(this.props.totalItems), (currentPage - 1) * itemsCountPerPage + 1);
 
         const icon = (iconName: string, link: string): JSX.Element =>
             <Icon className={styles.pagerIcon} theme={theme} iconName={iconName} onClick={() => { this._pagelink = link; }} />;

@@ -46,6 +46,7 @@ jest.mock('@microsoft/sp-lodash-subset', () => ({
 }));
 
 import { SharePointSearchDataSource } from './SharePointSearchDataSource';
+import * as typeRefinementMapping from '../helpers/TypeRefinementMapping';
 
 describe('SharePointSearchDataSource query refinements', () => {
     const source: any = Object.create(SharePointSearchDataSource.prototype);
@@ -108,6 +109,14 @@ describe('SharePointSearchDataSource query refinements', () => {
             .toBe('FileType(filter=30/0/*,sort=name/ascending,deephits=1000000)');
     });
 
+    it('retains the ordinary default when Type requests fewer buckets', () => {
+        expect(source.mergeTypeRefiners([
+            'filetype(filter=30/0/*,deephits=500)',
+            'FileType(deephits=1000000)'
+        ], [{ selectedTemplate: 'Type' }, { selectedTemplate: 'Checkbox' }]))
+            .toBe('FileType(filter=100/0/*,deephits=1000000)');
+    });
+
     it.each(['contentclass', 'contenttypeid'])('preserves ordinary sorting and Type buckets for %s', field => {
         expect(source.mergeTypeRefiners([
             `${field}(filter=200/0/*,deephits=500)`,
@@ -126,6 +135,7 @@ describe('SharePointSearchDataSource query refinements', () => {
 
     it('reports the actual Type backing limit without replacing ordinary FileType warning metadata', () => {
         const instance: any = Object.create(SharePointSearchDataSource.prototype);
+        instance._typeRefinementMapping = typeRefinementMapping;
         const filters = [{ filterName: 'FileType', values: Array.from({ length: 10 }, (_, i) => ({ name: `${i}`, value: `${i}` })) }];
         const context = { filters: { filtersConfiguration: [
             { filterName: 'Type', selectedTemplate: 'Type', maxBuckets: 4000 },
@@ -142,6 +152,7 @@ describe('SharePointSearchDataSource query refinements', () => {
 
     it('reports the effective edit-mode limit for Type-only backing refiners', () => {
         const instance: any = Object.create(SharePointSearchDataSource.prototype);
+        instance._typeRefinementMapping = typeRefinementMapping;
         instance.editMode = true;
         const filters = [{ filterName: 'filetype', values: Array.from({ length: 100 }, (_, i) => ({ name: `${i}`, value: `${i}` })) }];
         const context = { filters: { filtersConfiguration: [
@@ -153,6 +164,7 @@ describe('SharePointSearchDataSource query refinements', () => {
 
     it('does not report an edit cap when Type explicitly requests exactly 100', () => {
         const instance: any = Object.create(SharePointSearchDataSource.prototype);
+        instance._typeRefinementMapping = typeRefinementMapping;
         instance.editMode = true;
         const filters = [{ filterName: 'filetype', values: Array.from({ length: 100 }, (_, i) => ({ name: `${i}`, value: `${i}` })) }];
         const context = { filters: { filtersConfiguration: [

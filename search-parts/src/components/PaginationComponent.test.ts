@@ -135,6 +135,14 @@ describe('PaginationComponent', () => {
         expect(props.onPageUpdate).toHaveBeenCalledWith(2, undefined, []);
     });
 
+    it('keeps numbered navigation to the previous page after an empty later page', () => {
+        render({ totalItems: '10', itemsCountPerPage: '10', currentItemsCount: '0', currentPageNumber: '2', hidePageNumbers: false });
+        const firstPage = container.querySelector('a[aria-label="Go to page number 1"]') as HTMLAnchorElement;
+        expect(firstPage).not.toBeNull();
+        act(() => { firstPage.click(); });
+        expect(props.onPageUpdate).toHaveBeenCalledWith(1, undefined, []);
+    });
+
     it.each([true, false])('maps the section theme to CSS variables (hidePageNumbers=%s)', hidePageNumbers => {
         render({
             hidePageNumbers,

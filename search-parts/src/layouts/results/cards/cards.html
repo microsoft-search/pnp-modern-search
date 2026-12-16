@@ -108,7 +108,7 @@
 
         {{#if @root.properties.paging.showPaging}}
 
-            {{#if (or @root.properties.paging.hidePageNumbers (gt @root.data.totalItemsCount @root.properties.paging.itemsCountPerPage))}}
+            {{#if (or (gt @root.paging.currentPageNumber 1) (or @root.properties.paging.hidePageNumbers (gt @root.data.totalItemsCount @root.properties.paging.itemsCountPerPage)))}}
                 <pnp-pagination 
                     data-hide-page-numbers="{{@root.properties.paging.hidePageNumbers}}"
                     data-current-items-count="{{@root.data.items.length}}"

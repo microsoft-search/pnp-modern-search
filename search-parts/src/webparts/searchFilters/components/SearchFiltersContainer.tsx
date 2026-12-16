@@ -25,7 +25,6 @@ import { ISearchFiltersTemplateContext } from '../../../models/common/ITemplateC
 import type { IFilterValueWithDisplayLabel } from '../../../models/dynamicData/IDataFilterSourceData';
 import { DisplayMode, Log } from '@microsoft/sp-core-library';
 import { DataFilterHelper } from '../../../helpers/DataFilterHelper';
-import { compareTypeFilterValues, getTypeCategory } from '../../../helpers/TypeRefinementMapping';
 import { StringHelper } from '../../../helpers/StringHelper';
 import { TaxonomyHelper } from '../../../helpers/TaxonomyHelper';
 import { UrlHelper } from '../../../helpers/UrlHelper';
@@ -1630,7 +1629,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         let values = this.buildDisplayValues(availableFilter, currentUiFilters, selectedFilterIdx, selectedFilterValues, selectedValueIndexByRaw, filterConfiguration);
         values = this.appendAdditionalSelectedValues(values, currentUiFilters, selectedFilterIdx, filterConfiguration.selectedTemplate);
         if (filterConfiguration.selectedTemplate === BuiltinFilterTemplates.Type) {
-            values.sort((left, right) => compareTypeFilterValues(left, right, filterConfiguration.sortBy, filterConfiguration.sortDirection));
+            values.sort((left, right) => this.props.typeRefinementMapping.compareTypeFilterValues(left, right, filterConfiguration.sortBy, filterConfiguration.sortDirection));
         }
 
         const selectionState = this.getFilterSelectionState(availableFilter, values, currentUiFilters, selectedFilterIdx);
@@ -1758,7 +1757,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         const updatedFilter = currentUiFilters[updatedFilterIdx];
         const filterConfiguration = this.props?.filtersConfiguration?.find(configuration => configuration.filterName === filterName);
         updatedFilter.values = updatedFilter.selectedTemplate === BuiltinFilterTemplates.Type
-            ? updatedFilter.values.slice().sort((left, right) => compareTypeFilterValues(left, right, filterConfiguration?.sortBy, filterConfiguration?.sortDirection))
+            ? updatedFilter.values.slice().sort((left, right) => this.props.typeRefinementMapping.compareTypeFilterValues(left, right, filterConfiguration?.sortBy, filterConfiguration?.sortDirection))
             : updatedFilter.values.slice().sort((left, right) => {
                 if (left.selected !== right.selected) {
                     return left.selected ? -1 : 1;
@@ -1789,6 +1788,22 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
     private hasAppliedFilters(filters: IDataFilter[]): boolean {
         return filters.some(filter => filter.values.length > 0);
+    }
+
+    private rejectUnsupportedFilterCombination(filters: IDataFilter[]): boolean {
+        if (!this.props.hasSharePointSearchSource) return false;
+        const activeFilters = filters.filter(filter => (filter.values || []).length > 0);
+        const kqlFilters = activeFilters.filter(filter => filter.values.some(value => !!value.kql));
+        const mixedOrRow = kqlFilters.some(filter => filter.operator === FilterConditionOperator.OR
+            && filter.values.some(value => !value.kql));
+        const globalOrMix = (this.props.properties?.filterOperator ?? FilterConditionOperator.OR) === FilterConditionOperator.OR
+            && activeFilters.length > 1 && kqlFilters.length > 0
+            && activeFilters.some(filter => filter.values.some(value => !value.kql));
+        if (!mixedOrRow && !globalOrMix) return false;
+
+        this.setState({ filterCombinationError: commonStrings.DataSources.SharePointSearch.MixedKqlRefinementsError });
+        if (this.state.isUpdatingResults && !this.props.isResultsLoading) this.endResultsUpdate();
+        return true;
     }
 
     private getFiltersAfterClear(currentUiFilters: IDataFilterInternal[], filterName: string): IDataFilterInternal[] {
@@ -1840,12 +1855,14 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
     private commitSubmittedFilterUpdate(currentUiFilters: IDataFilterInternal[], filterInfo: IDataFilterInfo, filterConfiguration: IDataFilterConfiguration, debugContext?: IUpdateDebugContext): void {
         const submittedFilters = this.getSelectedFiltersFromUIFilters(currentUiFilters);
+        if (this.rejectUnsupportedFilterCombination(submittedFilters)) return;
         const sortedCurrentUiFilters = sortBy(currentUiFilters, 'sortIdx');
         this._skipNextUiRefreshFromLocalSelection = true;
 
         this.setState({
             currentUiFilters: sortedCurrentUiFilters,
-            submittedFilters
+            submittedFilters,
+            filterCombinationError: undefined
         }, () => {
             if (debugContext) {
                 this.logUpdateStep(debugContext, 'onFilterValuesUpdated:submittedStateCommitted', {
@@ -1894,7 +1911,8 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         this.beginResultsUpdate(undefined, () => {
             this.setState(prevState => ({
                 currentUiFilters: this.resetSelectedFilterValues(prevState.currentUiFilters),
-                submittedFilters: []
+                submittedFilters: [],
+                filterCombinationError: undefined
             }), () => {
                 this.getFiltersToDisplay(this.props.availableFilters, this.state.currentUiFilters, this.props.filtersConfiguration).catch(() => {
                     // Ignore UI refresh errors during clear-all
@@ -1951,6 +1969,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
         return <div ref={this.componentRef} data-instance-id={this.props.instanceId} style={containerStyles} onPointerDownCapture={this.primeBusyCursorFromInteraction}>
             {renderTitle}
+            {this.state.filterCombinationError && <MessageBar messageBarType={MessageBarType.error}>{this.state.filterCombinationError}</MessageBar>}
             {renderWpContent}
         </div>;
     }
@@ -2520,6 +2539,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
                 this.beginResultsUpdate(currentUiFilters.find(filter => filter.values.some(value => value.selected))?.filterName, () => {
                     const submittedFilters = this.getSelectedFiltersFromUIFilters(currentUiFilters);
+                    if (this.rejectUnsupportedFilterCombination(submittedFilters)) return;
 
                     // Set the filter links in URL
                     this.setFiltersDeepLink(submittedFilters);
@@ -2528,7 +2548,8 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     this.getFiltersToDisplay(this.props.availableFilters, currentUiFilters, this.props.filtersConfiguration);
 
                     this.setState({
-                        submittedFilters: submittedFilters
+                        submittedFilters: submittedFilters,
+                        filterCombinationError: undefined
                     }, () => {
                         console.info('[PnP Modern Search][Search Filters] applyAll:submittedStateCommitted', {
                             submittedFilterCount: submittedFilters.length,
@@ -2577,7 +2598,8 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                 const updateSubmittedFilters = this.getSubmittedFiltersAfterClear(this.state.submittedFilters, eventDetail.filterName);
 
                 this.setState(() => ({
-                    submittedFilters: updateSubmittedFilters
+                    submittedFilters: updateSubmittedFilters,
+                    filterCombinationError: undefined
                 }));
 
                 // Refresh the UI
@@ -2643,10 +2665,12 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
                 const sortedFilters = sortBy(filters, 'sortIdx');
                 const submittedFilters = this.getSelectedFiltersFromUIFilters(sortedFilters);
+                if (this.rejectUnsupportedFilterCombination(submittedFilters)) return;
 
                 this.setState({
                     currentUiFilters: sortedFilters,
-                    submittedFilters
+                    submittedFilters,
+                    filterCombinationError: undefined
                 }, () => {
 
                     if (this.hasAppliedFilters(submittedFilters)) {
@@ -2715,7 +2739,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                         const safeValue = { ...value };
                         delete safeValue.kql;
                         if (filterConfiguration?.selectedTemplate === BuiltinFilterTemplates.Type) {
-                            const category = getTypeCategory(normalizedValue);
+                            const category = this.props.typeRefinementMapping.getTypeCategory(normalizedValue);
                             const extension = /^filetype:([\s\S]+)$/i.exec(normalizedValue);
                             const kql = category?.kql || (extension && `filetype:${StringHelper.quoteStringRefinementValue(extension[1])}`);
                             return kql ? { ...safeValue, value: normalizedValue, kql } : null;
@@ -2733,6 +2757,14 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                         values: sanitizedValues
                     };
                 }).filter(filter => filter.values && filter.values.length > 0);
+
+                if (this.rejectUnsupportedFilterCombination(dataFilters)) {
+                    this._lastProcessedDeepLink = queryString;
+                    if (this.state.currentUiFilters.length === 0 && !this.hasAppliedFilters(this.state.submittedFilters)) {
+                        this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration);
+                    }
+                    return;
+                }
 
                 const currentUiFilters = dataFilters.map(filter => {
 
@@ -2782,7 +2814,8 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                 // Update selected filters in the UI
                 this.setState({
                     currentUiFilters: currentUiFilters,
-                    submittedFilters: dataFilters
+                    submittedFilters: dataFilters,
+                    filterCombinationError: undefined
                 }, () => {
                     // Rebuild available values using restored deep-link selection state.
                     // This ensures static people selection remains marked after reload.
