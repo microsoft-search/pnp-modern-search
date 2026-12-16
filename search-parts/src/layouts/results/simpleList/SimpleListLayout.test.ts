@@ -12,6 +12,7 @@ jest.mock('CommonStrings', () => ({
     Layouts: {
         SimpleList: {},
         DetailsList: {
+            ExportColumnsJsonSyntaxError: 'Invalid JSON syntax',
             ExportColumnsJsonValidationError: 'Invalid mapping',
             ExportColumnsMissingPropertiesError: 'Missing selected properties: {0}',
             ValidateJsonButtonLabel: 'Validate JSON',
@@ -102,8 +103,9 @@ describe('Simple List export settings', () => {
     });
 
     it.each([
-        ['{', 'Invalid mapping'],
-        ['', 'Invalid mapping'],
+        ['{"Title":"Title","Path":"Path",}', 'Invalid JSON syntax'],
+        ['', 'Invalid JSON syntax'],
+        ['{"Title":""}', 'Invalid mapping'],
         ['{"Title":"Title","Author":"Author"}', 'Missing selected properties: Author']
     ])('validates the rejected draft after a property-pane refresh: %s', async (draft, expectedError) => {
         const layout = new SimpleListLayout({});

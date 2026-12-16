@@ -20,6 +20,8 @@ import * as webPartStrings from 'SearchFiltersWebPartStrings';
 import * as commonStrings from 'CommonStrings';
 const SearchFilters = React.lazy(() => import(/* webpackChunkName: 'pnp-modern-search-filters-container' */ './components/SearchFiltersContainer'));
 const AllowedEmailDomainsEditor = React.lazy(() => import(/* webpackChunkName: 'pnp-modern-search-allowed-domains-editor' */ './components/AllowedEmailDomainsEditor'));
+const FilterFieldTextInput = React.lazy(() => import(/* webpackChunkName: 'pnp-modern-search-property-pane' */ '@fluentui/react/lib/TextField')
+    .then(({ TextField }) => ({ default: TextField })));
 import { ISearchFiltersContainerProps } from './components/ISearchFiltersContainerProps';
 import ISearchFiltersWebPartProps from './ISearchFiltersWebPartProps';
 import IDynamicDataService from '../../services/dynamicDataService/IDynamicDataService';
@@ -64,7 +66,6 @@ import { PeoplePickerDomainHelper } from '../../helpers/PeoplePickerDomainHelper
 import { IStaticPeopleFilterConfiguration } from './IStaticPeopleFilterConfiguration';
 import { BuiltinDataSourceProviderKeys, getCommonDefaultMaxBuckets } from '../../dataSources/AvailableDataSources';
 import MaxBucketsEditor from './components/MaxBucketsEditor';
-import { renderRefinerCheckOption } from './components/RefinerCheckOption';
 import { TypeFilterFieldCell } from './components/TypeFilterFieldCell';
 
 const LogSource = "SearchFiltersWebPart";
@@ -1096,20 +1097,20 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
             .map(property => DynamicPropertyHelper.tryGetValueSafe(property));
         const canCheckSharePointRefiners = connectedResults.length > 0
             && connectedResults.every(data => data?.dataSourceKey === BuiltinDataSourceProviderKeys.SharePointSearch);
-        let refinerCheck: Promise<IComboBoxOption[]> | undefined;
-        const loadCheckedOptions = (): Promise<IComboBoxOption[]> => {
-            if (!refinerCheck) {
-                refinerCheck = import(
+        let refinerSchemaOptions: Promise<IComboBoxOption[]> | undefined;
+        const loadRefinerSchemaOptions = (): Promise<IComboBoxOption[]> => {
+            if (!refinerSchemaOptions) {
+                refinerSchemaOptions = import(
                     /* webpackChunkName: 'pnp-modern-search-managed-property-schema' */
                     '../../helpers/ManagedPropertySchema'
                 )
-                    .then(({ checkRefinerSchemaOptions }) => checkRefinerSchemaOptions(availableFieldOptionsFromResults))
+                    .then(({ getRefinableSchemaOptions }) => getRefinableSchemaOptions())
                     .catch(error => {
                         Log.error(LogSource, error instanceof Error ? error : new Error(String(error)), this.context.serviceScope);
                         return [];
                     });
             }
-            return refinerCheck;
+            return refinerSchemaOptions;
         };
         const defaultMaxBuckets = getCommonDefaultMaxBuckets(this._dataSourceDynamicProperties.map(property => {
             const data: IDataResultSourceData | undefined = DynamicPropertyHelper.tryGetValueSafe(property);
@@ -1148,7 +1149,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
             });
         }
 
-        if (availableFieldOptionsFromResults.length > 0) {
+        if (availableFieldOptionsFromResults.length > 0 || canCheckSharePointRefiners) {
             filterNameCollectionField = [{
                 id: 'filterName',
                 title: webPartStrings.PropertyPane.DataFilterCollection.FilterNameLabel,
@@ -1169,6 +1170,17 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                     const checkRefiners = canCheckSharePointRefiners
                         && item.selectedTemplate !== BuiltinFilterTemplates.StaticPeople
                         && !this.availableFilterControlDefinitions.some(control => control.key === item.selectedTemplate);
+                    if (!checkRefiners && availableFieldOptionsFromResults.length === 0) {
+                        return React.createElement(React.Suspense, { fallback: null },
+                            React.createElement(FilterFieldTextInput, {
+                                placeholder: field.title,
+                                value: item[field.id] || '',
+                                required: field.required,
+                                inputClassName: 'PropertyFieldCollectionData__panel__string-field',
+                                onChange: (_event, newValue) => onUpdate(field.id, newValue)
+                            })
+                        );
+                    }
                     return (
                         React.createElement("div", { title: item[field.id] ? item[field.id] : '' },
                             React.createElement(AsyncCombo, {
@@ -1176,14 +1188,13 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                                 availableOptions: checkRefiners ? [] : availableFieldOptionsFromResults,
                                 loadOptionsOnFirstOpen: checkRefiners,
                                 addUnlistedSingleValueToOptions: !checkRefiners,
-                                stateKey: checkRefiners ? JSON.stringify(availableFieldOptionsFromResults) : undefined,
+                                stateKey: checkRefiners ? 'sharepoint-refiner-schema' : undefined,
                                 placeholder: webPartStrings.PropertyPane.DataFilterCollection.SelectFilterComboBoxLabel,
                                 textDisplayValue: item[field.id] ? item[field.id] : '',
                                 defaultSelectedKey: item[field.id] ? item[field.id] : '',
                                 onLoadOptions: () => {
-                                    return checkRefiners ? loadCheckedOptions() : Promise.resolve(availableFieldOptionsFromResults);
+                                    return checkRefiners ? loadRefinerSchemaOptions() : Promise.resolve(availableFieldOptionsFromResults);
                                 },
-                                onRenderOption: checkRefiners ? renderRefinerCheckOption : undefined,
                                 onUpdateOptions: () => { },
                                 onUpdate: (filterValue: IComboBoxOption) => {
                                     onUpdate(field.id, filterValue.key);

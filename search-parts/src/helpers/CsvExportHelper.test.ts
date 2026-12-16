@@ -5,6 +5,7 @@ jest.mock('CommonStrings', () => ({
     },
     Layouts: {
         DetailsList: {
+            ExportColumnsJsonSyntaxError: 'Invalid JSON syntax',
             ExportColumnsJsonValidationError: 'Invalid mapping',
             ExportColumnsMissingPropertiesError: 'Missing selected properties: {0}'
         }
@@ -436,8 +437,14 @@ describe('validateExportColumnsJson', () => {
             .toBe('Missing selected properties: title');
     });
 
-    it.each(['{', '[]', '{}', 'null', '{"Title":1}', '{"Title":""}'])(
-        'validates JSON syntax and shape before selected properties: %s', value => {
+    it.each(['', '{', '{"Title":"Title","Path":"Path",}', "{'Title':'Title'}"])(
+        'reports malformed JSON before checking selected properties: %s', value => {
+            expect(validateExportColumnsJson(value, [])).toBe('Invalid JSON syntax');
+        }
+    );
+
+    it.each(['[]', '{}', 'null', '"Title"', '{"Title":1}', '{"Title":""}', '{" ":"Title"}'])(
+        'reports invalid mapping shape before checking selected properties: %s', value => {
             expect(validateExportColumnsJson(value, [])).toBe('Invalid mapping');
         }
     );

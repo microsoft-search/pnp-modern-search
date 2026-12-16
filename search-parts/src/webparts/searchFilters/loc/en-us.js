@@ -33,10 +33,6 @@ define([], function () {
             },
             DataFilterCollection: {
                 SelectFilterComboBoxLabel: "Select field",
-                RefinerCheckVerified: "Refinable in schema snapshot",
-                RefinerCheckUnknown: "Not verified in schema snapshot",
-                RefinerCheckFailed: "Schema snapshot check failed",
-                RefinerCheckNotRefinable: "Not refinable in schema snapshot",
                 FilterNameLabel: "Filter field",
                 FilterMaxBuckets: "# of values",
                 FilterMaxBucketsWarning: "The maximum number of values is 1000",

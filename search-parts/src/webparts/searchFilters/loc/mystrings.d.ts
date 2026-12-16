@@ -32,10 +32,6 @@ declare interface ISearchFiltersWebPartStrings {
         },
         DataFilterCollection: {
             SelectFilterComboBoxLabel: string;
-            RefinerCheckVerified: string;
-            RefinerCheckUnknown: string;
-            RefinerCheckFailed: string;
-            RefinerCheckNotRefinable: string;
             FilterNameLabel: string;
             FilterMaxBuckets: string;
             FilterMaxBucketsWarning: string;
