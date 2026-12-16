@@ -33,7 +33,7 @@ jest.mock('../helpers/DateHelper', () => ({}));
 jest.mock('../controls/PropertyPaneNonReactiveTextField/PropertyPaneNonReactiveTextField', () => ({}));
 jest.mock('../helpers/DataFilterHelper', () => ({}));
 jest.mock('../helpers/EnumHelper', () => ({}));
-jest.mock('./AvailableDataSources', () => ({ BuiltinDataSourceProviderKeys: {}, DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS: 100 }));
+jest.mock('./AvailableDataSources', () => ({ BuiltinDataSourceProviderKeys: {}, DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS: 100, DEFAULT_TYPE_REFINER_MAX_BUCKETS: 2000 }));
 jest.mock('../common/Constants', () => ({ AutoCalculatedDataSourceFields: {}, SortableFields: ['Author', 'Created', 'FileType'] }));
 jest.mock('../helpers/ObjectHelper', () => ({}));
 jest.mock('../layouts/AvailableTemplates', () => ({ BuiltinFilterTemplates: { Type: 'Type' } }));
@@ -68,6 +68,18 @@ describe('SharePointSearchDataSource query refinements', () => {
             .toEqual([{ ...type, operator: 'and' }]);
         expect(source.getKqlFilters({ filterOperator: 'or', selectedFilters: [type] })).toEqual([type]);
         expect(source.getKqlFilters({ filterOperator: 'or', selectedFilters: [ordinary] })).toEqual([]);
+    });
+
+    it('combines a connected item restriction separately when Type is selected under OR', () => {
+        const item = { ...ordinary, isConnectedItemSelection: true };
+        const original = { filterOperator: 'or', selectedFilters: [item, type] };
+        const result = source.separateConnectedItemFilters(original);
+        expect(result.filters.selectedFilters).toEqual([type]);
+        expect(result.itemFilters).toEqual([item]);
+        expect(source.getKqlFilters(result.filters)).toEqual([type]);
+        expect(original.selectedFilters).toEqual([item, type]);
+        expect(source.separateConnectedItemFilters({ ...original, filterOperator: 'and' }).itemFilters).toEqual([]);
+        expect(source.separateConnectedItemFilters({ ...original, selectedFilters: [item] }).itemFilters).toEqual([]);
     });
 
     it('deduplicates Type and FileType refiners while retaining the ordinary sort and sufficient buckets', () => {

@@ -60,6 +60,8 @@ export interface IFilterCheckBoxListValue {
      */
     count?: number;
 
+    hideCount?: boolean;
+
     /**
      * The KQL clause describing the value, sent back with the selection so the data source can apply
      * the value to the query instead of to the refinement filters
@@ -117,7 +119,7 @@ export interface IFilterCheckBoxListProps {
     /**
      * Handler when a filter value is selected
      */
-    onChecked: (filterName: string, filterValue: IDataFilterValueInfo) => void;
+    onChecked: (filterName: string, filterValue: IDataFilterValueInfo, onRejected?: (selectedValues: string[]) => void) => void;
 }
 
 export interface IFilterCheckBoxListState {
@@ -355,7 +357,7 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
             selected: selected,
             kql: value?.kql,
             icon: value?.icon
-        });
+        }, selectedValues => this.setState({ selectedValues }));
     }
 
     /**
@@ -367,7 +369,7 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 {this._renderIcon(value)}
                 <Text block nowrap styles={{ root: { color: this._getTextColor() } }} title={text}>{text}</Text>
-                {this.props.isTypeFilter && this.props.showCount && value.count !== undefined &&
+                {this.props.isTypeFilter && this.props.showCount && value.count !== undefined && !value.hideCount &&
                     <span className={styles.srOnly}>{` (${value.count.toLocaleString()})`}</span>}
             </span>
         );
@@ -410,7 +412,7 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
     }
 
     private _renderCount(value: IFilterCheckBoxListValue): JSX.Element {
-        if (!this.props.showCount || (this.props.isTypeFilter && value.count === undefined)) {
+        if (!this.props.showCount || (this.props.isTypeFilter && (value.count === undefined || value.hideCount))) {
             return null;
         }
 
@@ -480,7 +482,7 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
     }
 
     private _getValueTitle(value: IFilterCheckBoxListValue, label: string): string {
-        return this.props.showCount && !(this.props.isTypeFilter && value.count === undefined)
+        return this.props.showCount && !(this.props.isTypeFilter && (value.count === undefined || value.hideCount))
             ? `${label} (${this.props.isTypeFilter ? value.count.toLocaleString() : this._getCountText(value)})`
             : label;
     }
@@ -527,6 +529,7 @@ export class FilterCheckBoxListWebComponent extends BaseWebComponent {
                 selected: this.toBoolean(htmlOption.getAttribute('data-selected')),
                 disabled: this.toBoolean(htmlOption.getAttribute('data-disabled')),
                 count: this.toCount(htmlOption.getAttribute('data-count')),
+                hideCount: this.toBoolean(htmlOption.getAttribute('data-hide-count')),
                 kql: htmlOption.dataset.kql,
                 icon: htmlOption.dataset.icon
             });
@@ -536,12 +539,13 @@ export class FilterCheckBoxListWebComponent extends BaseWebComponent {
             {...props}
             isTypeFilter={this.toBoolean(this.getAttribute('data-is-type-filter'))}
             values={values}
-            onChecked={(filterName: string, filterValue: IDataFilterValueInfo) => {
+            onChecked={(filterName: string, filterValue: IDataFilterValueInfo, onRejected: (selectedValues: string[]) => void) => {
                 // Bubble event through the DOM
-                const detail: IDataFilterInfo = {
+                const detail: IDataFilterInfo & { onRejected: (selectedValues: string[]) => void } = {
                     filterName: filterName,
                     filterValues: [filterValue],
-                    instanceId: props.instanceId
+                    instanceId: props.instanceId,
+                    onRejected
                 };
                 this.dispatchEvent(new CustomEvent(ExtensibilityConstants.EVENT_FILTER_UPDATED, {
                     detail,

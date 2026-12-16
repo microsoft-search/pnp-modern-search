@@ -43,6 +43,11 @@ export interface IDataFilterResultValue extends IDataFilterValue {
      * The number of results with this value
      */
     count: number;
+
+    /**
+     * The count is unavailable and must not be displayed; `count` is a numeric placeholder.
+     */
+    hideCount?: boolean;
 }
 
 /**

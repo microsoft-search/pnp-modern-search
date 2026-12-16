@@ -123,7 +123,9 @@ describe('TypeRefinementMapping', () => {
 
         expect(result.values.filter(value => value.value === 'folder')[0].count).toBe(4);
         const documentSet = result.values.filter(value => value.value === 'documentset')[0];
-        expect(documentSet.count).toBeUndefined();
+        expect(documentSet.count).toBe(0);
+        expect(() => documentSet.count.toLocaleString()).not.toThrow();
+        expect(documentSet).toHaveProperty('hideCount', true);
         expect(documentSet.kql).toBe('contenttypeid:0x0120D520* AND IsDocument:0');
     });
 

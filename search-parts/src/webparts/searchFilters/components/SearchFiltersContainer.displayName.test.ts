@@ -159,6 +159,6 @@ describe('SearchFiltersContainer.resolveFilterDisplayName', () => {
         const result = await container['buildFilterToDisplay'](available as never, selected as never, [configuration] as never);
 
         expect(result.values.map(value => value.value)).toEqual(['documentset', 'pdf', 'word']);
-        expect(result.values[0].count).toBeUndefined();
+        expect(result.values[0]).toMatchObject({ count: 0, hideCount: true });
     });
 });

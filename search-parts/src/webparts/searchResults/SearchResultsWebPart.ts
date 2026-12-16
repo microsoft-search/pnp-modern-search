@@ -2528,11 +2528,13 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
                         };
                     });
                 if (filterValues.length > 0) {
-                    dataContext.filters.selectedFilters.push({
+                    const itemSelectionFilter: IDataFilter & { isConnectedItemSelection: boolean } = {
                         filterName: this.properties.itemSelectionProps.destinationFieldName,
                         values: filterValues,
-                        operator: this.properties.itemSelectionProps.valuesOperator
-                    });
+                        operator: this.properties.itemSelectionProps.valuesOperator,
+                        isConnectedItemSelection: true
+                    };
+                    dataContext.filters.selectedFilters.push(itemSelectionFilter);
                 }
             }
         }
@@ -2548,7 +2550,12 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
                     this._filtersToIgnoreAfterVerticalChange = undefined;
                 }
 
-                const selectedFilters = dataContext.filters.selectedFilters.concat(filtersWereClearedForVerticalChange ? [] : filtersSourceData.selectedFilters);
+                const connectedFilters = (filtersWereClearedForVerticalChange ? [] : (filtersSourceData.selectedFilters || [])).map(filter => {
+                    const safeFilter = { ...filter } as IDataFilter & { isConnectedItemSelection?: boolean };
+                    delete safeFilter.isConnectedItemSelection;
+                    return safeFilter;
+                });
+                const selectedFilters = dataContext.filters.selectedFilters.concat(connectedFilters);
 
                 // Reset the page number if filters have been updated by the user
                 if (!isEqual(selectedFilters, this._lastSelectedFilters)) {

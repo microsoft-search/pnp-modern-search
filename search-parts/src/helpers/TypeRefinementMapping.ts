@@ -325,8 +325,8 @@ export function getTypeCategory(key: string): ITypeCategoryDefinition | undefine
 }
 
 export function compareTypeFilterValues(
-    left: { name: string; count?: number },
-    right: { name: string; count?: number },
+    left: { name: string; count?: number; hideCount?: boolean },
+    right: { name: string; count?: number; hideCount?: boolean },
     sortBy: FilterSortType = FilterSortType.ByCount,
     sortDirection: FilterSortDirection = sortBy === FilterSortType.ByName ? FilterSortDirection.Ascending : FilterSortDirection.Descending
 ): number {
@@ -335,10 +335,10 @@ export function compareTypeFilterValues(
         return sortDirection === FilterSortDirection.Descending ? -byName : byName;
     }
 
-    if (left.count === undefined && right.count !== undefined) {
+    if ((left.hideCount || left.count === undefined) && !right.hideCount && right.count !== undefined) {
         return 1;
     }
-    if (right.count === undefined && left.count !== undefined) {
+    if ((right.hideCount || right.count === undefined) && !left.hideCount && left.count !== undefined) {
         return -1;
     }
     const byCount = (left.count ?? 0) - (right.count ?? 0);
@@ -403,7 +403,7 @@ function isBucketInCategory(bucketName: string, bucket: IDataFilterResultValue, 
  */
 export function buildTypeFilterResult(refinementResults: IDataFilterResult[], categoryNames: { [key: string]: string }, filterName: string): IDataFilterResult | undefined {
     const results = refinementResults || [];
-    const values: IDataFilterResultValue[] = [];
+    const values: (IDataFilterResultValue & { hideCount?: boolean })[] = [];
     const promotedPageCount = results
         .filter(result => (result.filterName || '').toLowerCase() === 'promotedstate')
         .reduce((total, result) => total + (result.values || []).reduce((sum, value) => {
@@ -434,7 +434,8 @@ export function buildTypeFilterResult(refinementResults: IDataFilterResult[], ca
                 name: categoryNames[category.locKey] || category.locKey,
                 value: category.key,
                 // This refiner also contains documents, so it cannot count only document sets.
-                count: category.key === 'documentset' ? undefined : count,
+                count: category.key === 'documentset' ? 0 : count,
+                ...(category.key === 'documentset' ? { hideCount: true } : {}),
                 kql: category.kql,
                 icon: category.icon
             });

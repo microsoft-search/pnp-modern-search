@@ -38,7 +38,7 @@ import { ITerm } from '../services/taxonomyService/ITaxonomyItems';
 import { DataFilterHelper } from '../helpers/DataFilterHelper';
 import { ISortFieldConfiguration, } from '../models/search/ISortFieldConfiguration';
 import { EnumHelper } from '../helpers/EnumHelper';
-import { BuiltinDataSourceProviderKeys, DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS } from './AvailableDataSources';
+import { BuiltinDataSourceProviderKeys, DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS, DEFAULT_TYPE_REFINER_MAX_BUCKETS } from './AvailableDataSources';
 import { StringHelper } from '../helpers/StringHelper';
 import { AutoCalculatedDataSourceFields, SortableFields } from '../common/Constants';
 import { ObjectHelper } from '../helpers/ObjectHelper';
@@ -50,13 +50,6 @@ const TAXONOMY_REFINER_REGEX = /((L0|GP0)\|#.?([0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[
 const HIDDEN_TAXONOMY_REFINER_VALUE_REGEX = /^(GT0|GP0|GTSet|GPP)\|#/i;
 const HIDDEN_TERM_SET_REFINER_VALUE_REGEX = /^(GTSet|GPP)\|#/i;
 const EDIT_MODE_REFINER_LIMIT = 100;
-
-/**
- * Number of buckets requested for the managed properties behind the 'Type' filter. Their values are
- * merged into a handful of categories, so the categories stay correct even when a tenant holds many
- * distinct file types or content type ids.
- */
-const TYPE_REFINER_BUCKET_LIMIT = 2000;
 
 /**
  * Number of hits per index partition used to compute Type refiners. Lower than the 1 000 000 used by
@@ -364,7 +357,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                 .forEach(spec => {
                     const field = spec.split('(')[0].toLowerCase();
                     typeFields.add(field);
-                    typeRequestedLimits.set(field, Math.max(typeRequestedLimits.get(field) || 0, config.maxBuckets || TYPE_REFINER_BUCKET_LIMIT));
+                    typeRequestedLimits.set(field, Math.max(typeRequestedLimits.get(field) || 0, config.maxBuckets || DEFAULT_TYPE_REFINER_MAX_BUCKETS));
                 });
         });
         const requestLimits = new Map<string, number>();
@@ -469,6 +462,22 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
             throw new Error(commonStrings.DataSources.SharePointSearch.MixedKqlRefinementsError);
         }
         return kqlFilters.map(filter => ({ ...filter, values: filter.values.filter(value => Boolean(value.kql)) }));
+    }
+
+    private separateConnectedItemFilters(filters: IDataContext['filters']): {
+        filters: IDataContext['filters'];
+        itemFilters: IDataContext['filters']['selectedFilters'];
+    } {
+        const selected = filters.selectedFilters || [];
+        const separate = (filters.filterOperator ?? 'or') === 'or'
+            && selected.some(filter => (filter.values || []).some(value => Boolean(value.kql)));
+        const itemFilters = separate
+            ? selected.filter(filter => (filter as typeof filter & { isConnectedItemSelection?: boolean }).isConnectedItemSelection)
+            : [];
+        return {
+            filters: { ...filters, selectedFilters: selected.filter(filter => !itemFilters.includes(filter)) },
+            itemFilters
+        };
     }
 
     public getPropertyPaneGroupsConfiguration(): IPropertyPaneGroup[] {
@@ -1256,7 +1265,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                 // The 'Type' filter shows categories built from several managed properties, so those
                 // properties are requested instead of the name given to the filter.
                 if (filterConfig.selectedTemplate === BuiltinFilterTemplates.Type) {
-                    const typeLimit = this.getEffectiveRefinerLimit(filterConfig.maxBuckets || TYPE_REFINER_BUCKET_LIMIT);
+                    const typeLimit = this.getEffectiveRefinerLimit(filterConfig.maxBuckets || DEFAULT_TYPE_REFINER_MAX_BUCKETS);
                     const selectedTypeValues = (dataContext.filters.selectedFilters || [])
                         .filter(selected => selected.filterName === filterConfig.filterName)
                         .reduce((values: string[], selected) => values.concat((selected.values || []).map(value => value.value)), []);
@@ -1328,7 +1337,8 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
             // Values carrying their own KQL clause (ex: the 'Type' filter) restrict the query itself
             // instead of the refinement filters. The categories can therefore use queryable
             // properties that are not refinable, and counts follow the query being executed.
-            const kqlFilters = this.getKqlFilters(dataContext.filters);
+            const { filters: queryFilters, itemFilters } = this.separateConnectedItemFilters(dataContext.filters);
+            const kqlFilters = this.getKqlFilters(queryFilters);
 
             if (kqlFilters.length > 0) {
                 const kqlConditions = DataFilterHelper.buildKqlRefinementString(kqlFilters, this.dayjs, dataContext.filters.filterOperator);
@@ -1340,13 +1350,16 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
             }
 
             // Get refinement filters
-            if (dataContext.filters.selectedFilters.length > 0) {
-                const refinementConditions = DataFilterHelper.buildFqlRefinementString(dataContext.filters.selectedFilters, this.dayjs);
+            if (queryFilters.selectedFilters.length > 0) {
+                const refinementConditions = DataFilterHelper.buildFqlRefinementString(queryFilters.selectedFilters, this.dayjs);
                 if (refinementConditions.length > 1) {
                     refinementFilters = refinementFilters.concat([`${dataContext.filters.filterOperator}(${refinementConditions.join(',')})`]);
                 } else {
                     refinementFilters = refinementFilters.concat(refinementConditions);
                 }
+            }
+            if (itemFilters.length > 0) {
+                refinementFilters = refinementFilters.concat(DataFilterHelper.buildFqlRefinementString(itemFilters, this.dayjs));
             }
 
         }

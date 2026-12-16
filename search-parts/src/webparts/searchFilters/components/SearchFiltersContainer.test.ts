@@ -192,6 +192,46 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
         expect(JSON.parse(serialized)[0].values[0].kql).toBeUndefined();
         expect(filters[0].values[0].kql).toBe('filetype:docx');
     });
+
+    it('waits for a trusted custom clause and ignores the URL clause', () => {
+        const container = createDeepLinkContainer() as any;
+        const configuration = { filterName: 'Custom', selectedTemplate: 'Checkbox', operator: 'or' };
+        container.props = {
+            properties: { filterOperator: 'and' }, filtersConfiguration: [configuration], availableFilters: [], onUpdateFilters: jest.fn()
+        };
+        container.state = { submittedFilters: [], currentUiFilters: [] };
+        container.setState = (next: any, callback: () => void) => { Object.assign(container.state, next); callback?.(); };
+        container.getFiltersToDisplay = jest.fn();
+        const realUrlHelper = jest.requireActual('../../../helpers/UrlHelper').UrlHelper;
+        (UrlHelper.getQueryStringParam as jest.Mock).mockImplementation(realUrlHelper.getQueryStringParam);
+        (DataFilterHelper.getConfigurationForFilter as jest.Mock).mockReturnValue(configuration);
+        const values = [{ name: 'Custom value', value: 'key', kql: 'untrusted:1', requiresKql: true }];
+        globalThis.history.replaceState({}, '', `/?f_${instanceId}=${encodeURIComponent(JSON.stringify([{ filterName: 'Custom', values }]))}`);
+        const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+        container.getFiltersDeepLink();
+        expect(container.props.onUpdateFilters).not.toHaveBeenCalled();
+        expect(container._pendingDeepLink).toBe(true);
+
+        container.props.availableFilters = [{ filterName: 'Custom', values: [{ name: 'Custom value', value: 'key', count: 1, kql: 'trusted:1' }] }];
+        container.getFiltersDeepLink();
+        expect(container.state.submittedFilters[0].values[0]).toMatchObject({ value: 'key', kql: 'trusted:1' });
+        expect(container.state.submittedFilters[0].values[0]).not.toHaveProperty('requiresKql');
+        expect(container.props.onUpdateFilters).toHaveBeenCalledTimes(1);
+        warning.mockRestore();
+    });
+
+    it('marks custom KQL selections without serializing their clauses', () => {
+        const container = createDeepLinkContainer() as any;
+        container.props.filtersConfiguration = [{ filterName: 'Custom', selectedTemplate: 'Checkbox' }];
+        const realUrlHelper = jest.requireActual('../../../helpers/UrlHelper').UrlHelper;
+        (UrlHelper.addOrReplaceQueryStringParam as jest.Mock).mockImplementation(realUrlHelper.addOrReplaceQueryStringParam);
+        (UrlHelper.getQueryStringParam as jest.Mock).mockImplementation(realUrlHelper.getQueryStringParam);
+        container.setFiltersDeepLink([{ filterName: 'Custom', values: [{ name: 'Value', value: 'key', kql: 'trusted:1' }] }]);
+        const serialized = new URLSearchParams(globalThis.location.search).get(`f_${instanceId}`);
+        const value = JSON.parse(serialized)[0].values[0];
+        expect(value).toMatchObject({ value: 'key', requiresKql: true });
+        expect(value.kql).toBeUndefined();
+    });
 });
 
 describe('SearchFiltersContainer unsupported OR combinations', () => {
@@ -248,14 +288,17 @@ describe('SearchFiltersContainer unsupported OR combinations', () => {
         const container = createContainer('or', ui, submitted);
         container.state.isUpdatingResults = true;
         const url = globalThis.location.href;
+        const onRejected = jest.fn();
 
         container.onFilterValuesUpdated({
             filterName: 'Author', instanceId: 'test',
-            filterValues: [{ name: 'A', value: 'token', selected: true }]
+            filterValues: [{ name: 'A', value: 'token', selected: true }],
+            onRejected
         });
 
         expect(container.state.submittedFilters).toBe(submitted);
         expect(container.state.currentUiFilters).toBe(ui);
+        expect(onRejected).toHaveBeenCalledWith([]);
         expect(container.state.filterCombinationError).toBe(message);
         expect(container.queueDeferredSubmittedFiltersUpdate).not.toHaveBeenCalled();
         expect(container.endResultsUpdate).toHaveBeenCalledTimes(1);

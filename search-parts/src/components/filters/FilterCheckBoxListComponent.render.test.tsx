@@ -36,7 +36,11 @@ jest.mock('@fluentui/react', () => {
     const react = jest.requireActual<typeof import('react')>('react');
     return {
         Checkbox: () => null,
-        ChoiceGroup: () => null,
+        ChoiceGroup: (props: { selectedKey?: string; options: { key: string; text: string }[]; onChange: (event: unknown, option: unknown) => void }) =>
+            react.createElement('div', null, props.options.map(option => react.createElement('input', {
+                key: option.key, type: 'radio', 'aria-label': option.text,
+                checked: props.selectedKey === option.key, onChange: (event: unknown) => props.onChange(event, option)
+            }))),
         List: () => null,
         Icon: () => null,
         Text: (props: { children?: React.ReactNode }) => react.createElement('span', null, props.children),
@@ -45,6 +49,8 @@ jest.mock('@fluentui/react', () => {
 });
 
 import * as React from 'react';
+import * as ReactDOM from 'react-dom';
+import { act } from 'react-dom/test-utils';
 import type { IDataFilterResult, IDataFilterResultValue } from '@pnp/modern-search-extensibility';
 import { FilterCheckBoxList, IFilterCheckBoxListValue } from './FilterCheckBoxListComponent';
 import { buildTypeFilterResult, TypeCategories } from '../../helpers/TypeRefinementMapping';
@@ -109,6 +115,7 @@ const categoryOf = (key: string): IFilterCheckBoxListValue => {
             selected: false,
             disabled: false,
             count: value.count,
+            hideCount: (value as IDataFilterResultValue & { hideCount?: boolean }).hideCount,
             kql: value.kql,
             icon: value.icon
         }));
@@ -165,6 +172,26 @@ function countOf(rendered: any): string {
 
 describe('Type filter values in the check box list', () => {
 
+    it('restores the rendered radio selection when an immediate update is rejected', () => {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const onChecked = jest.fn();
+        const word = { ...categoryOf('word'), selected: true };
+        const pdf = categoryOf('pdf');
+        act(() => {
+            ReactDOM.render(<FilterCheckBoxList filterName='type' values={[word, pdf]} onChecked={onChecked} />, host);
+        });
+        const radios = host.querySelectorAll('input');
+        expect(radios[0].checked).toBe(true);
+        act(() => { radios[1].click(); });
+        expect(radios[1].checked).toBe(true);
+        act(() => { onChecked.mock.calls[0][2](['word']); });
+        expect(radios[0].checked).toBe(true);
+        expect(radios[1].checked).toBe(false);
+        act(() => { ReactDOM.unmountComponentAtNode(host); });
+        host.remove();
+    });
+
     it('builds one value per category from the refinement buckets', () => {
         const typeFilter = buildTypeFilterResult(refinementResults, categoryNames, 'type');
 
@@ -210,7 +237,7 @@ describe('Type filter values in the check box list', () => {
         expect(onChecked).toHaveBeenCalledWith('type', expect.objectContaining({
             value: 'folder',
             kql: expect.stringContaining('NOT htmlfiletype:"OneNote.Notebook"')
-        }));
+        }), expect.any(Function));
     });
 
     it.each([
@@ -284,7 +311,7 @@ describe('Type filter values in the check box list', () => {
         expect(onChecked).toHaveBeenCalledWith('type', expect.objectContaining({
             value: 'word',
             kql: 'filetype:doc OR filetype:docb OR filetype:docm OR filetype:docx OR filetype:dot OR filetype:dotm OR filetype:dotx'
-        }));
+        }), expect.any(Function));
     });
 
     it('renders and selects an unmatched file extension', () => {
@@ -300,7 +327,7 @@ describe('Type filter values in the check box list', () => {
         checkBoxOf(rendered).props.onChange({}, true);
         expect(onChecked).toHaveBeenCalledWith('type', expect.objectContaining({
             value: 'filetype:xyz', kql: 'filetype:"xyz"'
-        }));
+        }), expect.any(Function));
     });
 
     it.each([

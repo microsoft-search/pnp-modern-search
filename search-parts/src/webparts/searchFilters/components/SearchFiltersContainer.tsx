@@ -102,6 +102,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
     private readonly deeplinkQueryStringParam: string;
     private _isUpdatingDeepLink: boolean = false;
     private _lastProcessedDeepLink: string = '';
+    private _pendingDeepLink: boolean = false;
     private _lastWarnedAmbiguousLegacyDeepLink: string | null = null;
     private _nextUpdateDebugEventId: number = 0;
     private _skipNextUiRefreshFromLocalSelection: boolean = false;
@@ -1333,13 +1334,14 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
     }
 
     private mergeAvailableValueWithSelection(availableValue: IDataFilterResultValue, selectedFilterValues: IDataFilterValueInternal[], selectedValueIndexByRaw: Map<string, number>, selectedTemplate?: string): IDataFilterValueInternal {
-        const filterValueInternal: IDataFilterValueInternal = {
+        const filterValueInternal: IDataFilterValueInternal & { hideCount?: boolean } = {
             name: this.resolveFilterDisplayName(availableValue.name, `${availableValue.value}`, selectedTemplate),
             selected: false,
             selectedOnce: false,
             disabled: false,
             value: availableValue.value,
             count: availableValue.count,
+            hideCount: (availableValue as IDataFilterResultValue & { hideCount?: boolean }).hideCount,
             kql: availableValue.kql,
             icon: availableValue.icon
         };
@@ -1355,6 +1357,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
         const updatedValue = selectedFilterValues[valueIdx];
         updatedValue.count = availableValue.count;
+        (updatedValue as IDataFilterValueInternal & { hideCount?: boolean }).hideCount = (availableValue as IDataFilterResultValue & { hideCount?: boolean }).hideCount;
         updatedValue.kql = availableValue.kql ?? updatedValue.kql;
         updatedValue.icon = availableValue.icon ?? updatedValue.icon;
 
@@ -1392,6 +1395,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     disabled: false,
                     value: availableValue.value,
                     count: availableValue.count,
+                    hideCount: (availableValue as IDataFilterResultValue & { hideCount?: boolean }).hideCount,
                     kql: availableValue.kql,
                     icon: availableValue.icon
                 };
@@ -1416,7 +1420,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                 : false;
 
             if (!hasRawMatch && !hasTaxonomyMatch && value.selected) {
-                return selectedTemplate === BuiltinFilterTemplates.Type ? { ...value, count: undefined } : value;
+                return selectedTemplate === BuiltinFilterTemplates.Type ? { ...value, count: 0, hideCount: true } : value;
             }
 
             return null;
@@ -1855,7 +1859,12 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
     private commitSubmittedFilterUpdate(currentUiFilters: IDataFilterInternal[], filterInfo: IDataFilterInfo, filterConfiguration: IDataFilterConfiguration, debugContext?: IUpdateDebugContext): void {
         const submittedFilters = this.getSelectedFiltersFromUIFilters(currentUiFilters);
-        if (this.rejectUnsupportedFilterCombination(submittedFilters)) return;
+        if (this.rejectUnsupportedFilterCombination(submittedFilters)) {
+            const onRejected = (filterInfo as IDataFilterInfo & { onRejected?: (selectedValues: string[]) => void }).onRejected;
+            const accepted = this.state.currentUiFilters.find(filter => filter.filterName === filterInfo.filterName);
+            onRejected?.((accepted?.values || []).filter(value => value.selected).map(value => value.value));
+            return;
+        }
         const sortedCurrentUiFilters = sortBy(currentUiFilters, 'sortIdx');
         this._skipNextUiRefreshFromLocalSelection = true;
 
@@ -2047,6 +2056,9 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         const resultsLoadingCompleted = !this.props.isResultsLoading
             && (prevProps.isResultsLoading
                 || prevProps.resultsLoadingCompletionVersion !== this.props.resultsLoadingCompletionVersion);
+        if (this._pendingDeepLink && (availableFiltersChanged || resultsLoadingCompleted)) {
+            this.getFiltersDeepLink();
+        }
         if (this.state.isUpdatingResults && (resultsLoadingCompleted
             || (availableFiltersChanged && !this.props.isResultsLoading))) {
             this.endResultsUpdate();
@@ -2379,6 +2391,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     delete newValue.selected;
                     delete newValue.selectedOnce;
                     delete newValue.count;
+                    delete (newValue as IDataFilterValueInternal & { hideCount?: boolean }).hideCount;
 
                     // 'Equals' by default
                     if (!newValue.operator) newValue.operator = FilterComparisonOperator.Eq;
@@ -2718,10 +2731,16 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
         if (!queryString) {
             this._lastProcessedDeepLink = '';
+            this._pendingDeepLink = false;
             return;
         }
 
         if (this._lastProcessedDeepLink === queryString) {
+            return;
+        }
+
+        if (this.props.isResultsLoading && !(this.props.availableFilters || []).length) {
+            this._pendingDeepLink = true;
             return;
         }
 
@@ -2730,6 +2749,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             try {
 
                 const parsedFilters: IDataFilter[] = JSON.parse(decodeURIComponent(queryString));
+                let unresolvedKql = false;
                 const dataFilters: IDataFilter[] = parsedFilters.map(filter => {
                     const filterConfiguration = DataFilterHelper.getConfigurationForFilter(filter, this.props.filtersConfiguration);
                     const sanitizedValues = (filter.values || []).filter((value: any) => {
@@ -2738,14 +2758,23 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                         const normalizedValue = this.sanitizeTaxonomyRefinementValue(`${value.value ?? ''}`);
                         const safeValue = { ...value };
                         delete safeValue.kql;
+                        delete safeValue.requiresKql;
                         if (filterConfiguration?.selectedTemplate === BuiltinFilterTemplates.Type) {
                             const category = this.props.typeRefinementMapping.getTypeCategory(normalizedValue);
                             const extension = /^filetype:([\s\S]+)$/i.exec(normalizedValue);
                             const kql = category?.kql || (extension && `filetype:${StringHelper.quoteStringRefinementValue(extension[1])}`);
                             return kql ? { ...safeValue, value: normalizedValue, kql } : null;
                         }
+                        const providerFilter = (this.props.availableFilters || [])
+                            .find(available => available.filterName === filter.filterName);
+                        const trustedValue = (providerFilter?.values || [])
+                            .find(available => `${available.value}` === normalizedValue);
+                        if (value.requiresKql && !trustedValue?.kql) {
+                            unresolvedKql = true;
+                        }
                         return {
                             ...safeValue,
+                            ...(trustedValue?.kql ? { kql: trustedValue.kql } : {}),
                             value: filterConfiguration?.selectedTemplate === BuiltinFilterTemplates.Hierarchical
                                 ? this.normalizeHierarchicalLeafRefinementValue(normalizedValue)
                                 : normalizedValue
@@ -2758,6 +2787,17 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     };
                 }).filter(filter => filter.values && filter.values.length > 0);
 
+                if (unresolvedKql) {
+                    if (!this._pendingDeepLink) {
+                        console.warn('[PnP Modern Search][Search Filters] A deep-link selection requires a query clause from the current provider; waiting for its matching filter value.');
+                        if (this.state.currentUiFilters.length === 0) {
+                            this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration);
+                        }
+                    }
+                    this._pendingDeepLink = true;
+                    return;
+                }
+                this._pendingDeepLink = false;
                 if (this.rejectUnsupportedFilterCombination(dataFilters)) {
                     this._lastProcessedDeepLink = queryString;
                     if (this.state.currentUiFilters.length === 0 && !this.hasAppliedFilters(this.state.submittedFilters)) {
@@ -2887,6 +2927,11 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     const safeValue = { ...value };
                     delete safeValue.displayLabel;
                     delete safeValue.kql;
+                    delete (safeValue as typeof safeValue & { requiresKql?: boolean }).requiresKql;
+                    const configuration = (this.props.filtersConfiguration || []).find(item => item.filterName === filter.filterName);
+                    if (value.kql && configuration?.selectedTemplate !== BuiltinFilterTemplates.Type) {
+                        (safeValue as typeof safeValue & { requiresKql?: boolean }).requiresKql = true;
+                    }
                     return {
                         ...safeValue,
                         value: this.sanitizeTaxonomyRefinementValue(`${value.value ?? ''}`)

@@ -20,6 +20,7 @@ jest.mock('../../helpers/ExtensibilityConfigurationHelper', () => ({}));
 jest.mock('../../helpers/HandlebarsCustomizationTracker', () => ({ HandlebarsCustomizationTracker: class {} }));
 jest.mock('../../dataSources/AvailableDataSources', () => ({
     BuiltinDataSourceProviderKeys: { SharePointSearch: 'SharePointSearch', MicrosoftSearch: 'MicrosoftSearch' },
+    DEFAULT_TYPE_REFINER_MAX_BUCKETS: 2000,
     getCommonDefaultMaxBuckets: () => undefined
 }));
 jest.mock('./components/MaxBucketsEditor', () => ({}));
@@ -82,6 +83,7 @@ class TestSearchFiltersWebPart extends SearchFiltersWebPart {
     public constructor() {
         super();
         this['_typeRefinementMapping'] = typeRefinementMapping;
+        this['_typeFilterFieldCell'] = TypeFilterFieldCell;
     }
 
     public renderCompleted(): void {
@@ -370,9 +372,67 @@ describe('SearchFiltersWebPart loading notifications', () => {
         jest.mocked(DynamicPropertyHelper.tryGetValueSafe).mockReturnValue(source);
         const type = part['mergeFiltersDataFromSources']([{}] as never, configuration).availablefilters.find(filter => filter.filterName === 'type');
         expect(type).not.toHaveProperty('isMaxBucketsExceeded', true);
-        refiner.typeRefinerLimitInfo.isMaxBucketsExceeded = true;
+        refiner.typeRefinerLimitInfo.returnedValueCount = 2000;
         expect(part['mergeFiltersDataFromSources']([{}] as never, configuration).availablefilters.find(filter => filter.filterName === 'type'))
             .toMatchObject({ isMaxBucketsExceeded: true, configuredMaxBuckets: 2000 });
+    });
+
+    it('applies each Type row limit independently to shared backing refiners', () => {
+        const part = new TestSearchFiltersWebPart();
+        const configuration = [
+            { filterName: 'small', selectedTemplate: 'TypeFilterTemplate', maxBuckets: 1 },
+            { filterName: 'large', selectedTemplate: 'TypeFilterTemplate', maxBuckets: 3 },
+            { filterName: 'filetype', selectedTemplate: 'CheckboxFilterTemplate', maxBuckets: 3 }
+        ] as never;
+        const source = {
+            dataSourceKey: 'SharePointSearch', availableFieldsFromResults: [],
+            availablefilters: [{
+                filterName: 'filetype',
+                typeRefinerLimitInfo: { configuredMaxBuckets: 3, returnedValueCount: 2, isMaxBucketsExceeded: false, isEditModeCapApplied: false },
+                values: [{ name: 'docx', value: 'docx', count: 2 }, { name: 'pdf', value: 'pdf', count: 1 }]
+            }]
+        };
+        jest.mocked(DynamicPropertyHelper.tryGetValueSafe).mockReturnValue(source);
+        const filters = part['mergeFiltersDataFromSources']([{}] as never, configuration).availablefilters;
+        expect(filters.find(filter => filter.filterName === 'small')).toMatchObject({
+            values: [expect.objectContaining({ value: 'word' })],
+            isMaxBucketsExceeded: true, configuredMaxBuckets: 1
+        });
+        expect(filters.find(filter => filter.filterName === 'large').values.map(value => value.value)).toEqual(['word', 'pdf']);
+        expect(filters.find(filter => filter.filterName === 'filetype').values).toHaveLength(2);
+        expect(source.availablefilters[0].values).toHaveLength(2);
+    });
+
+    it('omits Type-only SharePoint refiners from the ordinary filter results', () => {
+        const part = new TestSearchFiltersWebPart();
+        const configuration = [{ filterName: 'type', selectedTemplate: 'TypeFilterTemplate' }] as never;
+        jest.mocked(DynamicPropertyHelper.tryGetValueSafe).mockReturnValue({
+            dataSourceKey: 'SharePointSearch', availableFieldsFromResults: [],
+            availablefilters: [{ filterName: 'filetype', values: [{ name: 'docx', value: 'docx', count: 1 }] }]
+        });
+        const filters = part['mergeFiltersDataFromSources']([{}] as never, configuration).availablefilters;
+        expect(filters.map(filter => filter.filterName)).toEqual(['type']);
+        expect(filters[0].values).toContainEqual(expect.objectContaining({ value: 'word' }));
+    });
+
+    it('uses the edit-mode cap for a Type row without limiting fixed numeric buckets', () => {
+        const part = new TestSearchFiltersWebPart();
+        const configuration = [{ filterName: 'type', selectedTemplate: 'TypeFilterTemplate', maxBuckets: 200 }] as never;
+        const source = {
+            dataSourceKey: 'SharePointSearch', availableFieldsFromResults: [],
+            availablefilters: [
+                { filterName: 'filetype', typeRefinerLimitInfo: { configuredMaxBuckets: 100, returnedValueCount: 100, isMaxBucketsExceeded: true, isEditModeCapApplied: true },
+                    values: [{ name: 'docx', value: 'docx', count: 1 }] },
+                { filterName: 'promotedstate', values: [
+                    { name: 'Less than 1', value: 'range(min, 1)', count: 1 },
+                    { name: 'News', value: 'range(2, 3)', count: 2 }
+                ] }
+            ]
+        };
+        jest.mocked(DynamicPropertyHelper.tryGetValueSafe).mockReturnValue(source);
+        const type = part['mergeFiltersDataFromSources']([{}] as never, configuration).availablefilters.find(filter => filter.filterName === 'type');
+        expect(type.values).toContainEqual(expect.objectContaining({ value: 'news', count: 2 }));
+        expect(type).toMatchObject({ isMaxBucketsExceeded: true, configuredMaxBuckets: 100, isEditModeCapApplied: true });
     });
 
     it.each(['FileType', 'contentclass', 'contenttypeid'])('keeps each source ordinary %s limit without truncating Type buckets', field => {
@@ -446,7 +506,7 @@ describe('SearchFiltersWebPart loading notifications', () => {
         it('does not invent a count for document sets', () => {
             const source = createSource(50, 3, 5);
             source.availablefilters[0].values.push({ name: '0x0120D520', value: 'documentset-token', count: 40 });
-            expect(merge([source]).find(value => value.value === 'documentset').count).toBeUndefined();
+            expect(merge([source]).find(value => value.value === 'documentset')).toMatchObject({ count: 0, hideCount: true });
         });
 
         it('caps each source before adding counts from connected results web parts', () => {
