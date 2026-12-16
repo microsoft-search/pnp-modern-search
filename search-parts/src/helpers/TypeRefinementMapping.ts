@@ -1,4 +1,5 @@
 import { FilterSortDirection, FilterSortType, IDataFilterResult, IDataFilterResultValue } from '@pnp/modern-search-extensibility';
+import { StringHelper } from './StringHelper';
 
 /**
  * Where the result count of a 'Type' category comes from, and how its buckets are recognized
@@ -78,22 +79,22 @@ export const TypeCategories: ITypeCategoryDefinition[] = [
         key: 'word',
         locKey: 'Word',
         icon: 'docx',
-        kql: 'filetype:doc OR filetype:docm OR filetype:docx OR filetype:dot OR filetype:dotm OR filetype:dotx',
-        buckets: [{ field: 'filetype', values: ['doc', 'docm', 'docx', 'dot', 'dotm', 'dotx'] }]
+        kql: 'filetype:doc OR filetype:docb OR filetype:docm OR filetype:docx OR filetype:dot OR filetype:dotm OR filetype:dotx',
+        buckets: [{ field: 'filetype', values: ['doc', 'docb', 'docm', 'docx', 'dot', 'dotm', 'dotx'] }]
     },
     {
         key: 'excel',
         locKey: 'Excel',
         icon: 'xlsx',
-        kql: 'filetype:xls OR filetype:xlsb OR filetype:xlsm OR filetype:xlsx OR filetype:xltm OR filetype:xlam',
-        buckets: [{ field: 'filetype', values: ['xls', 'xlsb', 'xlsm', 'xlsx', 'xltm', 'xlam'] }]
+        kql: 'filetype:xlam OR filetype:xlc OR filetype:xls OR filetype:xlsb OR filetype:xlsm OR filetype:xlsx OR filetype:xlt OR filetype:xltm OR filetype:xltx OR filetype:xlw',
+        buckets: [{ field: 'filetype', values: ['xlam', 'xlc', 'xls', 'xlsb', 'xlsm', 'xlsx', 'xlt', 'xltm', 'xltx', 'xlw'] }]
     },
     {
         key: 'powerpoint',
         locKey: 'PowerPoint',
         icon: 'pptx',
-        kql: 'filetype:potx OR filetype:ppsx OR filetype:ppt OR filetype:pptm OR filetype:pptx',
-        buckets: [{ field: 'filetype', values: ['potx', 'ppsx', 'ppt', 'pptm', 'pptx'] }]
+        kql: 'filetype:pot OR filetype:potm OR filetype:potx OR filetype:pps OR filetype:ppsm OR filetype:ppsx OR filetype:ppt OR filetype:pptm OR filetype:pptx OR filetype:sldm OR filetype:sldx',
+        buckets: [{ field: 'filetype', values: ['pot', 'potm', 'potx', 'pps', 'ppsm', 'ppsx', 'ppt', 'pptm', 'pptx', 'sldm', 'sldx'] }]
     },
     {
         key: 'visio',
@@ -106,8 +107,8 @@ export const TypeCategories: ITypeCategoryDefinition[] = [
         key: 'onenote',
         locKey: 'OneNote',
         icon: 'one',
-        kql: 'filetype:one OR filetype:onepkg OR filetype:onetoc OR filetype:onetoc2',
-        buckets: [{ field: 'filetype', values: ['one', 'onepkg', 'onetoc', 'onetoc2'] }]
+        kql: 'filetype:"ms-one-stub" OR filetype:one OR filetype:onepart OR filetype:onepkg OR filetype:onetoc OR filetype:onetoc2',
+        buckets: [{ field: 'filetype', values: ['ms-one-stub', 'one', 'onepart', 'onepkg', 'onetoc', 'onetoc2'] }]
     },
     {
         key: 'pdf',
@@ -120,29 +121,29 @@ export const TypeCategories: ITypeCategoryDefinition[] = [
         key: 'image',
         locKey: 'Image',
         icon: 'jpg',
-        kql: 'filetype:bmp OR filetype:gif OR filetype:heic OR filetype:heif OR filetype:ico OR filetype:jpeg OR filetype:jpe OR filetype:jpg OR filetype:png OR filetype:svg OR filetype:tif OR filetype:tiff OR filetype:webp',
-        buckets: [{ field: 'filetype', values: ['bmp', 'gif', 'heic', 'heif', 'ico', 'jpeg', 'jpe', 'jpg', 'png', 'svg', 'tif', 'tiff', 'webp'] }]
+        kql: 'filetype:arw OR filetype:avif OR filetype:bmp OR filetype:cr2 OR filetype:cr3 OR filetype:dng OR filetype:gif OR filetype:heic OR filetype:heif OR filetype:ico OR filetype:jpeg OR filetype:jfif OR filetype:jpe OR filetype:jpg OR filetype:jxr OR filetype:nef OR filetype:orf OR filetype:png OR filetype:raw OR filetype:svg OR filetype:tga OR filetype:tif OR filetype:tiff OR filetype:webp',
+        buckets: [{ field: 'filetype', values: ['arw', 'avif', 'bmp', 'cr2', 'cr3', 'dng', 'gif', 'heic', 'heif', 'ico', 'jpeg', 'jfif', 'jpe', 'jpg', 'jxr', 'nef', 'orf', 'png', 'raw', 'svg', 'tga', 'tif', 'tiff', 'webp'] }]
     },
     {
         key: 'video',
         locKey: 'Video',
         icon: 'Video',
-        kql: 'filetype:3gp OR filetype:asf OR filetype:avi OR filetype:m2ts OR filetype:m4v OR filetype:mkv OR filetype:mov OR filetype:mp4 OR filetype:mts OR filetype:ts OR filetype:webm OR filetype:wmv',
-        buckets: [{ field: 'filetype', values: ['3gp', 'asf', 'avi', 'm2ts', 'm4v', 'mkv', 'mov', 'mp4', 'mts', 'ts', 'webm', 'wmv'] }]
+        kql: 'filetype:3g2 OR filetype:3gp OR filetype:asf OR filetype:avi OR filetype:flv OR filetype:m2ts OR filetype:m4v OR filetype:mkv OR filetype:mov OR filetype:mp4 OR filetype:mpeg OR filetype:mpg OR filetype:mts OR filetype:ts OR filetype:webm OR filetype:wmv',
+        buckets: [{ field: 'filetype', values: ['3g2', '3gp', 'asf', 'avi', 'flv', 'm2ts', 'm4v', 'mkv', 'mov', 'mp4', 'mpeg', 'mpg', 'mts', 'ts', 'webm', 'wmv'] }]
     },
     {
         key: 'audio',
         locKey: 'Audio',
         icon: 'MusicInCollection',
-        kql: 'filetype:m4a OR filetype:mp3 OR filetype:wav OR filetype:wma',
-        buckets: [{ field: 'filetype', values: ['m4a', 'mp3', 'wav', 'wma'] }]
+        kql: 'filetype:aac OR filetype:aif OR filetype:aiff OR filetype:au OR filetype:flac OR filetype:m4a OR filetype:mp3 OR filetype:wav OR filetype:wma',
+        buckets: [{ field: 'filetype', values: ['aac', 'aif', 'aiff', 'au', 'flac', 'm4a', 'mp3', 'wav', 'wma'] }]
     },
     {
         key: 'archive',
         locKey: 'Archive',
         icon: 'zip',
-        kql: 'filetype:7z OR filetype:gz OR filetype:rar OR filetype:tar OR filetype:zip',
-        buckets: [{ field: 'filetype', values: ['7z', 'gz', 'rar', 'tar', 'zip'] }]
+        kql: 'filetype:7z OR filetype:bz2 OR filetype:cab OR filetype:dmg OR filetype:gz OR filetype:iso OR filetype:rar OR filetype:tar OR filetype:tgz OR filetype:xz OR filetype:zip',
+        buckets: [{ field: 'filetype', values: ['7z', 'bz2', 'cab', 'dmg', 'gz', 'iso', 'rar', 'tar', 'tgz', 'xz', 'zip'] }]
     },
     {
         key: 'email',
@@ -169,8 +170,8 @@ export const TypeCategories: ITypeCategoryDefinition[] = [
         key: 'text',
         locKey: 'Text',
         icon: 'Document',
-        kql: 'filetype:log OR filetype:rtf OR filetype:txt',
-        buckets: [{ field: 'filetype', values: ['log', 'rtf', 'txt'] }]
+        kql: 'filetype:csv OR filetype:log OR filetype:rtf OR filetype:txt OR filetype:vtt',
+        buckets: [{ field: 'filetype', values: ['csv', 'log', 'rtf', 'txt', 'vtt'] }]
     },
     {
         key: 'markdown',
@@ -183,15 +184,29 @@ export const TypeCategories: ITypeCategoryDefinition[] = [
         key: 'code',
         locKey: 'Code',
         icon: 'Code',
-        kql: 'filetype:cs OR filetype:css OR filetype:java OR filetype:js OR filetype:json OR filetype:jsx OR filetype:ps1 OR filetype:py OR filetype:sh OR filetype:sql OR filetype:ts OR filetype:tsx OR filetype:vb OR filetype:xml OR filetype:yaml OR filetype:yml',
-        buckets: [{ field: 'filetype', values: ['cs', 'css', 'java', 'js', 'json', 'jsx', 'ps1', 'py', 'sh', 'sql', 'ts', 'tsx', 'vb', 'xml', 'yaml', 'yml'] }]
+        kql: 'filetype:bat OR filetype:c OR filetype:cmd OR filetype:cpp OR filetype:cs OR filetype:cshtml OR filetype:csproj OR filetype:css OR filetype:graphql OR filetype:h OR filetype:hpp OR filetype:hxx OR filetype:java OR filetype:js OR filetype:json OR filetype:jsonc OR filetype:jsx OR filetype:kql OR filetype:ps1 OR filetype:py OR filetype:sh OR filetype:sql OR filetype:ts OR filetype:tsx OR filetype:vb OR filetype:xaml OR filetype:xml OR filetype:xsd OR filetype:xsl OR filetype:xslt OR filetype:yaml OR filetype:yml',
+        buckets: [{ field: 'filetype', values: ['bat', 'c', 'cmd', 'cpp', 'cs', 'cshtml', 'csproj', 'css', 'graphql', 'h', 'hpp', 'hxx', 'java', 'js', 'json', 'jsonc', 'jsx', 'kql', 'ps1', 'py', 'sh', 'sql', 'ts', 'tsx', 'vb', 'xaml', 'xml', 'xsd', 'xsl', 'xslt', 'yaml', 'yml'] }]
     },
     {
         key: 'webpage',
         locKey: 'WebPage',
         icon: 'Globe',
-        kql: 'filetype:htm OR filetype:html OR filetype:xhtml',
-        buckets: [{ field: 'filetype', values: ['htm', 'html', 'xhtml'] }]
+        kql: 'filetype:htm OR filetype:html OR filetype:mht OR filetype:mhtml OR filetype:xhtml',
+        buckets: [{ field: 'filetype', values: ['htm', 'html', 'mht', 'mhtml', 'xhtml'] }]
+    },
+    {
+        key: 'loop',
+        locKey: 'Loop',
+        icon: 'loop',
+        kql: 'filetype:fluid OR filetype:loop OR filetype:note',
+        buckets: [{ field: 'filetype', values: ['fluid', 'loop', 'note'] }]
+    },
+    {
+        key: 'sharepointlink',
+        locKey: 'SharePointLink',
+        icon: 'url',
+        kql: 'filetype:url',
+        buckets: [{ field: 'filetype', values: ['url'] }]
     },
     {
         key: 'site',
@@ -283,8 +298,13 @@ const NUMERIC_TYPE_BUCKETS: { [field: string]: string } = {
  */
 export function buildTypeRefiners(bucketLimit: number, deepHits: number, selectedKeys: string[] = []): string {
     const categories = selectedKeys.map(key => getTypeCategory(key));
-    const fields = categories.length > 0 && categories.every(Boolean)
-        ? Array.from(new Set(categories.reduce((all: string[], category) => all.concat(category.buckets.map(bucket => bucket.field)), [])))
+    const selectedFields = selectedKeys.map((key, index) => {
+        const category = categories[index];
+        return category ? category.buckets.map(bucket => bucket.field)
+            : key.startsWith('filetype:') && key.length > 'filetype:'.length ? ['filetype'] : undefined;
+    });
+    const fields = selectedFields.length > 0 && selectedFields.every(Boolean)
+        ? Array.from(new Set(selectedFields.reduce((all: string[], categoryFields) => all.concat(categoryFields), [])))
         : TypeRefinementFields;
 
     if (categories.some(category => category?.key === 'page') && !fields.includes('promotedstate')) {
@@ -420,6 +440,34 @@ export function buildTypeFilterResult(refinementResults: IDataFilterResult[], ca
             });
         }
     });
+
+    const unmatchedFileTypes = new Map<string, IDataFilterResultValue>();
+    results.filter(result => (result.filterName || '').toLowerCase() === 'filetype').forEach(result => {
+        (result.values || []).forEach(bucket => {
+            const extension = `${bucket.name ?? ''}`.trim().toLowerCase();
+            if (!extension) {
+                console.warn('[PnP Modern Search][Type filter] A FileType refinement value has no name.');
+                return;
+            }
+            if (bucket.count === 0 || TypeCategories.some(category => isBucketInCategory('filetype', { ...bucket, name: extension }, category))) {
+                return;
+            }
+
+            const existing = unmatchedFileTypes.get(extension);
+            if (existing) {
+                existing.count += bucket.count || 0;
+            } else {
+                unmatchedFileTypes.set(extension, {
+                    name: extension.toUpperCase(),
+                    value: `filetype:${extension}`,
+                    count: bucket.count || 0,
+                    kql: `filetype:${StringHelper.quoteStringRefinementValue(extension)}`,
+                    icon: 'Document'
+                });
+            }
+        });
+    });
+    values.push(...Array.from(unmatchedFileTypes.values()));
 
     if (values.length === 0) {
         return undefined;

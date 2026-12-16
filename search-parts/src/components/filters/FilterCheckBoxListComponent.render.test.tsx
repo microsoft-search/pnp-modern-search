@@ -26,7 +26,9 @@ jest.mock('@fluentui/react-file-type-icons', () => ({
     FileIconType: { docset: 1, folder: 2, listItem: 4, news: 8, list: 13 },
     FileTypeIconMap: {
         document: { extensions: ['docx', 'pdf', 'zip', 'eml', 'aspx', 'vsdx', 'md'] },
-        oneNote: { extensions: ['one'] }
+        oneNote: { extensions: ['one'] },
+        loop: { extensions: ['loop', 'fluid'] },
+        link: { extensions: ['url'] }
     },
     FileTypeIconSize: { small: 16 }
 }));
@@ -264,8 +266,39 @@ describe('Type filter values in the check box list', () => {
 
         expect(onChecked).toHaveBeenCalledWith('type', expect.objectContaining({
             value: 'word',
-            kql: 'filetype:doc OR filetype:docm OR filetype:docx OR filetype:dot OR filetype:dotm OR filetype:dotx'
+            kql: 'filetype:doc OR filetype:docb OR filetype:docm OR filetype:docx OR filetype:dot OR filetype:dotm OR filetype:dotx'
         }));
+    });
+
+    it('renders and selects an unmatched file extension', () => {
+        const result = buildTypeFilterResult([{
+            filterName: 'filetype',
+            values: [{ name: 'xyz', value: '"xyz"', count: 3 }]
+        }], categoryNames, 'type');
+        const onChecked = jest.fn();
+        const rendered = renderCell({ ...result.values[0], selected: false, disabled: false }, onChecked, true);
+
+        expect(checkBoxOf(rendered).props.label).toBe('XYZ');
+        expect(iconsOf(rendered)).toEqual([expect.objectContaining({ iconName: 'Document' })]);
+        checkBoxOf(rendered).props.onChange({}, true);
+        expect(onChecked).toHaveBeenCalledWith('type', expect.objectContaining({
+            value: 'filetype:xyz', kql: 'filetype:"xyz"'
+        }));
+    });
+
+    it.each([
+        ['loop', 'loop'],
+        ['url', 'url']
+    ])('renders the file icon for %s', (extension, icon) => {
+        const result = buildTypeFilterResult([{
+            filterName: 'filetype',
+            values: [{ name: extension, value: extension, count: 3 }]
+        }], categoryNames, 'type');
+        const rendered = renderCell({ ...result.values[0], selected: false, disabled: false }, jest.fn(), true);
+
+        expect(iconsOf(rendered)).toEqual([
+            expect.objectContaining({ imageProps: expect.objectContaining({ src: `https://icons/${icon}.svg` }) })
+        ]);
     });
 
     it('hides the radio decoration only for the Type filter and highlights the selected value', () => {

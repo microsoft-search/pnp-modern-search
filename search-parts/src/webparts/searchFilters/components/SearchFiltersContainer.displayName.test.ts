@@ -45,6 +45,31 @@ describe('SearchFiltersContainer.resolveFilterDisplayName', () => {
         expect(createContainer()['resolveFilterDisplayName'](label, value)).toBe(label);
     });
 
+    it('keeps the extension label instead of the Type fallback key, including restored selections', () => {
+        const container = createContainer();
+        expect(container['resolveFilterDisplayName']('XYZ', 'filetype:xyz')).toBe('filetype:xyz');
+        expect(container['resolveFilterDisplayName']('XYZ', 'filetype:xyz', 'Type')).toBe('XYZ');
+        expect(container['resolveFilterDisplayName']('filetype:xyz', 'filetype:xyz', 'Type')).toBe('XYZ');
+        expect(container['resolveFilterDisplayName']('', 'filetype:xyz', 'Type')).toBe('XYZ');
+    });
+
+    it('displays the fallback label when building the Type filter', async () => {
+        const container = createContainer();
+        const configuration = { filterName: 'type', selectedTemplate: 'Type', isMulti: true };
+        (container as any).props = { filtersConfiguration: [configuration] };
+        container.state = { submittedFilters: [], currentUiFilters: [] };
+        jest.mocked(DataFilterHelper.getConfigurationForFilter).mockReturnValue(configuration as never);
+        const available = { filterName: 'type', values: [
+            { name: 'XYZ', value: 'filetype:xyz', count: 3, kql: 'filetype:"xyz"', icon: 'Document' }
+        ] };
+
+        const result = await container['buildFilterToDisplay'](available as never, [] as never, [configuration] as never);
+
+        expect(result.values[0]).toEqual(expect.objectContaining({
+            name: 'XYZ', value: 'filetype:xyz', kql: 'filetype:"xyz"'
+        }));
+    });
+
     it('restores a selected type value’s query and icon from the current refiners', () => {
         const container = createContainer();
         const selected = { name: 'Archive', value: 'archive', selected: true, selectedOnce: true, kql: '', icon: '' };

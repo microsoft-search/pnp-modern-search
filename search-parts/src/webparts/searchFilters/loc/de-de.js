@@ -139,7 +139,9 @@ define([], function () {
             List: "Liste",
             ListItem: "Listenelement",
             Folder: "Ordner",
-            DocumentSet: "Dokumentensatz"
+            DocumentSet: "Dokumentensatz",
+            Loop: "Loop",
+            SharePointLink: "SharePoint-Link"
         }
     }
 });

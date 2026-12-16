@@ -139,7 +139,9 @@ define([], function () {
             List: "Luettelo",
             ListItem: "Luettelon kohde",
             Folder: "Kansio",
-            DocumentSet: "Dokumenttijoukko"
+            DocumentSet: "Dokumenttijoukko",
+            Loop: "Loop",
+            SharePointLink: "SharePoint-linkki"
         }
     }
 });

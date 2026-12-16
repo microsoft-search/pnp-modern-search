@@ -139,7 +139,9 @@ define([], function () {
             List: "Elenco",
             ListItem: "Elemento elenco",
             Folder: "Cartella",
-            DocumentSet: "Set di documenti"
+            DocumentSet: "Set di documenti",
+            Loop: "Loop",
+            SharePointLink: "Collegamento SharePoint"
         }
     }
 });

@@ -134,6 +134,8 @@ declare interface ISearchFiltersWebPartStrings {
         Markdown: string;
         Code: string;
         WebPage: string;
+        Loop: string;
+        SharePointLink: string;
         Site: string;
         Page: string;
         News: string;

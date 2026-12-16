@@ -139,7 +139,9 @@ define([], function () {
             List: "Lista",
             ListItem: "Elemento de lista",
             Folder: "Carpeta",
-            DocumentSet: "Conjunto de documentos"
+            DocumentSet: "Conjunto de documentos",
+            Loop: "Loop",
+            SharePointLink: "Vínculo de SharePoint"
         }
     }
 });

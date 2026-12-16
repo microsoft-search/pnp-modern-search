@@ -896,16 +896,19 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
     private resolveFilterDisplayName(name: string, value: string, selectedTemplate?: string): string {
         const rawName = `${name ?? ''}`;
         const rawValue = `${value ?? ''}`;
+        if (selectedTemplate === BuiltinFilterTemplates.Type && rawValue.startsWith('filetype:')) {
+            return !rawName || rawName.toLowerCase() === rawValue.toLowerCase()
+                ? rawValue.slice('filetype:'.length).toUpperCase()
+                : rawName;
+        }
         const normalizedRawNameKey = this.normalizeDisplayCacheKey(rawName);
         const normalizedRawValueKey = this.normalizeDisplayCacheKey(rawValue);
         const cacheKey = `${normalizedRawNameKey}::${normalizedRawValueKey}`;
         const readableRawName = this.extractReadableLabelFromString(rawName);
-
         const resolvedFromSharedCache = this._resolvedDisplayNameCache.get(cacheKey);
         if (resolvedFromSharedCache) {
             return resolvedFromSharedCache;
         }
-
         const resolvedFromPeopleValueCache = this._peopleDisplayNameByValue.get(normalizedRawValueKey);
         if (resolvedFromPeopleValueCache) {
             const preferredLabel = this.getPreferredDisplayLabel(resolvedFromPeopleValueCache, readableRawName);
@@ -917,7 +920,6 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             this.setDisplayNameCacheEntry(this._resolvedDisplayNameCache, cacheKey, preferredLabel);
             return preferredLabel;
         }
-
         const resolvedFromPeopleNameCache = this._peopleDisplayNameByName.get(normalizedRawNameKey);
         if (resolvedFromPeopleNameCache) {
             const preferredLabel = this.getPreferredDisplayLabel(resolvedFromPeopleNameCache, readableRawName);
@@ -928,7 +930,6 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             this.setDisplayNameCacheEntry(this._resolvedDisplayNameCache, cacheKey, preferredLabel);
             return preferredLabel;
         }
-
         if (this.shouldPreferPeopleValueDisplayName(rawName, rawValue, selectedTemplate)) {
             const readableRawValue = this.extractPreferredPeopleValueDisplayName(rawValue);
             if (readableRawValue) {
@@ -943,7 +944,6 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                 return readableDecodedValue;
             }
         }
-
         const decodedName = TaxonomyHelper.decodeHexString(rawName);
         const readableDecodedName = this.extractReadableLabelFromString(decodedName);
         const readableRawValue = this.extractReadableLabelFromString(rawValue);

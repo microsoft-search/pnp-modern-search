@@ -2,6 +2,7 @@ import { isEmpty } from "@microsoft/sp-lodash-subset";
 import { IDataFilter, IDataFilterConfiguration, FilterType, IDataFilterResult, FilterComparisonOperator, FilterConditionOperator } from "@pnp/modern-search-extensibility";
 import { BuiltinTokenNames } from "../services/tokenService/TokenService";
 import { BuiltinFilterTypes } from "../layouts/AvailableTemplates";
+import { StringHelper } from "./StringHelper";
 
 export class DataFilterHelper {
     /**
@@ -15,18 +16,6 @@ export class DataFilterHelper {
         const normalizedValue = value.trim().replace(/^"(.*)"$/, '$1');
         const isoDatePattern = /^\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,7})?)?(?:[Zz]|[+-]\d{2}:?\d{2})?)?$/;
         return isoDatePattern.test(normalizedValue) && dayjs(normalizedValue).isValid();
-    }
-
-    /**
-     * Escapes a string value so it can be safely wrapped in double quotes for KQL/FQL refinements.
-     */
-    private static quoteStringRefinementValue(value: string): string {
-        const normalizedValue = `${value ?? ''}`;
-        const escapedValue = normalizedValue
-            .replaceAll('\\', String.raw`\\`)
-            .replaceAll('"', String.raw`\"`);
-
-        return `"${escapedValue}"`;
     }
 
     /**
@@ -139,7 +128,7 @@ export class DataFilterHelper {
                             }
                         }
                         else {
-                            return `${filterName}:${DataFilterHelper.quoteStringRefinementValue(refinement.name)}`;
+                            return `${filterName}:${StringHelper.quoteStringRefinementValue(refinement.name)}`;
                         }
                     }).filter(c => c);
 
@@ -233,7 +222,7 @@ export class DataFilterHelper {
                     // Enclose bare string operands containing spaces or pipes, but leave FQL expressions executable.
                     const isFqlExpression = /^(?:or|and|range)\(/i.test(value);
                     if ((!isFqlExpression && (/\s/.test(value) || value.includes('|')) && !/^".*"$/.test(value)) || (filter.filterName.includes("RefinableString") && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value))) {
-                        value = DataFilterHelper.quoteStringRefinementValue(value);
+                        value = StringHelper.quoteStringRefinementValue(value);
                     }
 
                     return /ǂǂ/.test(value) && encodeTokens ? encodeURIComponent(value) : value;
@@ -293,7 +282,7 @@ export class DataFilterHelper {
                     // Enclose the expression with quotes if the value contains spaces
                     const isFqlExpression = /^(?:or|and|range)\(/i.test(refinementToken);
                     if (!isFqlExpression && (/\s/.test(refinementToken) || refinementToken.includes('|')) && !/^".*"$/.test(refinementToken)) {
-                        refinementToken = DataFilterHelper.quoteStringRefinementValue(refinementToken);
+                        refinementToken = StringHelper.quoteStringRefinementValue(refinementToken);
                     }
 
                     refinementQueryConditions.push(`${filter.filterName}:${refinementToken}`);

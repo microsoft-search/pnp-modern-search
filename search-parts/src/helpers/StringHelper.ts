@@ -1,5 +1,12 @@
 export class StringHelper {
 
+    public static quoteStringRefinementValue(value: string): string {
+        const escapedValue = `${value ?? ''}`
+            .replaceAll('\\', String.raw`\\`)
+            .replaceAll('"', String.raw`\"`);
+        return `"${escapedValue}"`;
+    }
+
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions#escaping
     public static escapeRegExp(string: string) {
         return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // $& means the whole matched string

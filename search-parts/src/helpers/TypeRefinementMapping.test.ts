@@ -64,8 +64,54 @@ describe('TypeRefinementMapping', () => {
             name: 'Markdown', count: 5, icon: 'MarkDownLanguage', kql: 'filetype:md OR filetype:markdown'
         });
         expect(result.values.find(value => value.value === 'text')).toMatchObject({
-            count: 4, kql: 'filetype:log OR filetype:rtf OR filetype:txt'
+            count: 4, kql: 'filetype:csv OR filetype:log OR filetype:rtf OR filetype:txt OR filetype:vtt'
         });
+    });
+
+    it('groups the requested file extensions and keeps other formats separate', () => {
+        const result = buildTypeFilterResult([refinement('filetype', [
+            ['csv', 2], ['vtt', 3], ['bat', 5], ['cpp', 7], ['cab', 11], ['mht', 13],
+            ['mhtml', 17], ['loop', 19], ['fluid', 23], ['note', 1], ['url', 29], ['dll', 31], ['pdb', 37], ['xps', 41]
+        ])], categoryNames, 'Type');
+
+        expect(result.values.find(value => value.value === 'text').count).toBe(5);
+        expect(result.values.find(value => value.value === 'code').count).toBe(12);
+        expect(result.values.find(value => value.value === 'archive').count).toBe(11);
+        expect(result.values.find(value => value.value === 'webpage').count).toBe(30);
+        expect(result.values.find(value => value.value === 'loop')).toMatchObject({
+            name: 'Loop', count: 43, icon: 'loop', kql: 'filetype:fluid OR filetype:loop OR filetype:note'
+        });
+        expect(result.values.find(value => value.value === 'sharepointlink')).toMatchObject({
+            name: 'SharePointLink', count: 29, icon: 'url', kql: 'filetype:url'
+        });
+        expect(result.values.filter(value => value.value.startsWith('filetype:')).map(value => value.name))
+            .toEqual(['DLL', 'PDB', 'XPS']);
+    });
+
+    it('groups OneNote parts with other OneNote files', () => {
+        const result = buildTypeFilterResult([refinement('filetype', [
+            ['one', 2], ['ONEPART', 3], ['onetoc2', 4], ['ms-one-stub', 1]
+        ])], categoryNames, 'Type');
+
+        expect(result.values).toEqual([expect.objectContaining({
+            name: 'OneNote', value: 'onenote', count: 10,
+            kql: expect.stringContaining('filetype:onepart')
+        })]);
+    });
+
+    it('groups common image, media, archive and Office formats from the long tail', () => {
+        const result = buildTypeFilterResult([refinement('filetype', [
+            ['avif', 2], ['cr2', 3], ['jfif', 5], ['aac', 7], ['flv', 11], ['bz2', 13],
+            ['xltx', 17], ['potm', 19], ['docb', 23]
+        ])], categoryNames, 'Type');
+
+        expect(result.values.find(value => value.value === 'image').count).toBe(10);
+        expect(result.values.find(value => value.value === 'audio').count).toBe(7);
+        expect(result.values.find(value => value.value === 'video').count).toBe(11);
+        expect(result.values.find(value => value.value === 'archive').count).toBe(13);
+        expect(result.values.find(value => value.value === 'excel').count).toBe(17);
+        expect(result.values.find(value => value.value === 'powerpoint').count).toBe(19);
+        expect(result.values.find(value => value.value === 'word').count).toBe(23);
     });
 
     it('excludes the content types listed as exceptions of a category', () => {
@@ -116,10 +162,24 @@ describe('TypeRefinementMapping', () => {
         expect(result.values[0].count).toBe(5);
     });
 
-    it('returns no filter when the response holds no value of any category', () => {
-        const result = buildTypeFilterResult([refinement('filetype', [['xyz', 3]])], categoryNames, 'Type');
+    it('offers unmatched file extensions individually and combines case variants', () => {
+        const result = buildTypeFilterResult([
+            refinement('filetype', [['xyz', 3], ['XYZ', 2], ['docx', 4], ['x-custom', 1], ['empty', 0]]),
+            refinement('contentclass', [['xyz', 7]])
+        ], categoryNames, 'Type');
 
-        expect(result).toBeUndefined();
+        expect(result.values.find(value => value.value === 'filetype:xyz')).toEqual({
+            name: 'XYZ', value: 'filetype:xyz', count: 5, icon: 'Document', kql: 'filetype:"xyz"'
+        });
+        expect(result.values.find(value => value.value === 'filetype:x-custom').kql).toBe('filetype:"x-custom"');
+        expect(result.values.find(value => value.value === 'word').count).toBe(4);
+        expect(result.values.find(value => value.value === 'filetype:docx')).toBeUndefined();
+        expect(result.values.find(value => value.value === 'filetype:empty')).toBeUndefined();
+    });
+
+    it('quotes unmatched file types when constructing KQL', () => {
+        const result = buildTypeFilterResult([refinement('filetype', [['a"b\\c', 3]])], categoryNames, 'Type');
+        expect(result.values[0].kql).toBe('filetype:"a\\"b\\\\c"');
     });
 
     it('falls back to the key when a category name is not localized', () => {
@@ -216,7 +276,11 @@ describe('TypeRefinementMapping', () => {
     it('sends a clause that covers every value the category is counted from', () => {
         TypeCategories.forEach(category => {
             category.buckets.forEach(bucket => {
-                (bucket.values || []).forEach(value => expect(category.kql).toContain(`${bucket.field}:${value}`));
+                (bucket.values || []).forEach(value => {
+                    expect(category.kql).toEqual(expect.stringContaining(
+                        value.includes('-') ? `${bucket.field}:"${value}"` : `${bucket.field}:${value}`
+                    ));
+                });
                 (bucket.prefix || []).forEach(prefix => expect(category.kql).toContain(`${bucket.field}:${prefix}*`));
                 (bucket.excludePrefix || []).forEach(prefix => expect(category.kql).toContain(`${bucket.field}:${prefix}*`));
             });
@@ -258,6 +322,11 @@ describe('Type refiner request', () => {
             'promotedstate(discretize=manual/1/2/3,deephits=20)'
         ]);
         expect(buildTypeRefiners(10, 20, ['documentset'])).toBe('contenttypeid(filter=10/0/*,deephits=20)');
+        expect(buildTypeRefiners(10, 20, ['filetype:xyz'])).toBe('filetype(filter=10/0/*,deephits=20)');
+        expect(refinerTokens(buildTypeRefiners(10, 20, ['filetype:xyz', 'list']))).toEqual([
+            'filetype(filter=10/0/*,deephits=20)',
+            'contentclass(filter=10/0/*,deephits=20)'
+        ]);
         expect(refinerTokens(buildTypeRefiners(10, 20, ['page']))).toEqual([
             'filetype(filter=10/0/*,deephits=20)',
             'promotedstate(discretize=manual/1/2/3,deephits=20)'

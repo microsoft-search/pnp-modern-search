@@ -139,7 +139,9 @@ define([], function () {
             List: "Lista",
             ListItem: "Listobjekt",
             Folder: "Mapp",
-            DocumentSet: "Dokumentuppsättning"
+            DocumentSet: "Dokumentuppsättning",
+            Loop: "Loop",
+            SharePointLink: "SharePoint-länk"
         }
     }
 });

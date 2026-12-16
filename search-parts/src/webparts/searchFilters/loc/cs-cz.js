@@ -139,7 +139,9 @@ define([], function () {
             List: "Seznam",
             ListItem: "Položka seznamu",
             Folder: "Složka",
-            DocumentSet: "Sada dokumentů"
+            DocumentSet: "Sada dokumentů",
+            Loop: "Loop",
+            SharePointLink: "Odkaz SharePointu"
         }
     }
 });
