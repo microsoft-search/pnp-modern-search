@@ -210,12 +210,10 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
         const values = [{ name: 'Custom value', value: 'key', kql: 'untrusted:1', requiresKql: true }];
         globalThis.history.replaceState({}, '', `/?f_${instanceId}=${encodeURIComponent(JSON.stringify([{ filterName: 'Custom', values }]))}`);
         const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-        container.props.isResultsLoading = true;
         container.getFiltersDeepLink();
         expect(container.props.onUpdateFilters).not.toHaveBeenCalled();
         expect(container._pendingDeepLink).toBe(true);
 
-        container.props.isResultsLoading = false;
         container.getFiltersDeepLink();
         container.getFiltersDeepLink();
         expect(warning).toHaveBeenCalledTimes(1);
@@ -231,6 +229,45 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
         expect(container.state.submittedFilters[0].values[0]).not.toHaveProperty('requiresKql');
         expect(container.props.onUpdateFilters).toHaveBeenCalledTimes(1);
         warning.mockRestore();
+    });
+
+    it('restores an ordinary selection while Results is loading with no refiners', () => {
+        const container = createDeepLinkContainer() as any;
+        const configuration = { filterName: 'Author', selectedTemplate: 'Checkbox', operator: 'or' };
+        container.props = {
+            instanceId, properties: { filterOperator: 'and' }, filtersConfiguration: [configuration],
+            availableFilters: [], isResultsLoading: true, onUpdateFilters: jest.fn()
+        };
+        container.state = { submittedFilters: [], currentUiFilters: [] };
+        container.setState = (next: any, callback: () => void) => { Object.assign(container.state, next); callback?.(); };
+        const realUrlHelper = jest.requireActual('../../../helpers/UrlHelper').UrlHelper;
+        (UrlHelper.getQueryStringParam as jest.Mock).mockImplementation(realUrlHelper.getQueryStringParam);
+        (DataFilterHelper.getConfigurationForFilter as jest.Mock).mockReturnValue(configuration);
+        globalThis.history.replaceState({}, '', `/?f_${instanceId}=${encodeURIComponent(JSON.stringify([{ filterName: 'Author', values: [{ name: 'A', value: 'token' }] }]))}`);
+
+        container.getFiltersDeepLink();
+
+        expect(container.state.submittedFilters[0].values[0].value).toBe('token');
+        expect(container.props.onUpdateFilters).toHaveBeenCalledTimes(1);
+        expect(container._pendingDeepLink).toBe(false);
+    });
+
+    it('keeps a hidden placeholder count when a selection is merged into the UI filter', () => {
+        const container = createDeepLinkContainer() as any;
+        const configuration = { filterName: 'Type', selectedTemplate: 'TypeFilterTemplate', operator: 'or' };
+        const existingValues = [{ name: 'Document set', value: 'documentset', selected: true, count: 0, hideCount: true }];
+        container._resolvedDisplayNameCache = new Map<string, string>();
+        container._peopleDisplayNameByValue = new Map<string, string>();
+        container._peopleDisplayNameByName = new Map<string, string>();
+
+        const updated = (container as any).mergeFilterValuesIntoUiFilters(
+            [{ filterName: 'Type', values: existingValues }],
+            0,
+            { filterName: 'Type', filterValues: [{ name: 'Document set', value: 'documentset', selected: true }], operator: 'or' },
+            configuration
+        );
+
+        expect(updated[0].values[0]).toMatchObject({ selected: true, count: 0, hideCount: true });
     });
 
     it('marks custom KQL selections without serializing their clauses', () => {

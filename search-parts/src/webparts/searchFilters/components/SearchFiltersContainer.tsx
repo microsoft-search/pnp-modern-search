@@ -1743,12 +1743,14 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             }
 
             const existingValue = updatedUiFilters[filterIdx].values[valueIdx];
-            updatedUiFilters = update(updatedUiFilters, { [filterIdx]: { values: { [valueIdx]: { $set: {
+            const mergedValue: IDataFilterValueInternal & { hideCount?: boolean } = {
                 ...filterValueInternal,
                 count: existingValue.count,
+                hideCount: (existingValue as IDataFilterValueInternal & { hideCount?: boolean }).hideCount,
                 kql: filterValueInternal.kql || existingValue.kql,
                 icon: filterValueInternal.icon || existingValue.icon
-            } } } } });
+            };
+            updatedUiFilters = update(updatedUiFilters, { [filterIdx]: { values: { [valueIdx]: { $set: mergedValue } } } });
         });
 
         return updatedUiFilters;
@@ -2740,11 +2742,6 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         }
 
         if (this._lastProcessedDeepLink === queryString) {
-            return;
-        }
-
-        if (this.props.isResultsLoading && !(this.props.availableFilters || []).length) {
-            this._pendingDeepLink = true;
             return;
         }
 
