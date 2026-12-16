@@ -23,6 +23,11 @@ jest.mock('CommonStrings', () => ({
 
 import { AdaptiveCardsSimpleListLayout, SimpleListLayout } from './SimpleListLayout';
 import { Template } from 'adaptivecards-templating';
+import * as Handlebars from 'handlebars';
+
+const readFileSync: (path: string, encoding: string) => string = require('fs').readFileSync;
+const resolve: (...paths: string[]) => string = require('path').resolve;
+const currentDirectory: () => string = require('process').cwd;
 
 function findIconText(value: unknown): string | undefined {
     if (!value || typeof value !== 'object') {
@@ -42,6 +47,35 @@ function findIconText(value: unknown): string | undefined {
 }
 
 describe('Type result icon templates', () => {
+    it('passes the configured content-class field to the details list', () => {
+        const source = readFileSync(resolve(currentDirectory(), 'src/layouts/results/detailsList/details-list.html'), 'utf8');
+        const detailsList = source.match(/<pnp-detailslist\s[\s\S]*?>/)?.[0];
+        const button = source.match(/<pnp-details-selected-item-button\s[\s\S]*?>/)?.[0];
+        expect(detailsList).toBeDefined();
+        expect(button).not.toContain('data-content-class-field');
+        const attribute = detailsList.match(/data-content-class-field="[^"]*"/)?.[0];
+        expect(attribute).toBeDefined();
+        expect(Handlebars.compile(attribute)({ slots: { contentclass: 'CustomClass' } }))
+            .toBe('data-content-class-field="CustomClass"');
+    });
+
+    it('passes each current slider item to its document card', () => {
+        const source = readFileSync(resolve(currentDirectory(), 'src/layouts/results/slider/slider.html'), 'utf8');
+        const card = source.match(/<pnp-documentcard\s[\s\S]*?>/)?.[0];
+        expect(card).toBeDefined();
+        const attribute = card.match(/data-item="[^"]*"/)?.[0];
+        expect(attribute).toBeDefined();
+        const handlebars = Handlebars.create();
+        handlebars.registerHelper('JSONstringify', value => JSON.stringify(value));
+        const outer = handlebars.compile(attribute)({});
+        const inner = handlebars.compile(`{{#with item as |item|}}<pnp-documentcard ${outer}></pnp-documentcard>{{/with}}`);
+        for (const item of [{ Title: 'News', PromotedState: 2 }, { Title: 'Page', PromotedState: 0 }]) {
+            const host = document.createElement('div');
+            host.innerHTML = inner({ item });
+            expect(JSON.parse(host.firstElementChild.getAttribute('data-item'))).toEqual(item);
+        }
+    });
+
     it.each([
         ['simple list', require('./simple-list.json')],
         ['custom', require('../custom/results-custom.json')]

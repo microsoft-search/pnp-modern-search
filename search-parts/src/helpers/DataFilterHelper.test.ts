@@ -218,6 +218,14 @@ describe('DataFilterHelper.buildFqlRefinementString', () => {
 });
 
 describe('DataFilterHelper.buildKqlRefinementString', () => {
+    it('groups an entire supplied clause even when its first and last terms are parenthesized', () => {
+        const selectedFilters: IDataFilter[] = [
+            { filterName: 'Type', operator: FilterConditionOperator.OR, values: [{ name: 'A', value: 'a', kql: '(a:1) OR (b:2)' }] },
+            { filterName: 'Other', operator: FilterConditionOperator.OR, values: [{ name: 'C', value: 'c', kql: 'c:3' }] }
+        ];
+        expect(DataFilterHelper.buildKqlRefinementString(selectedFilters, dayjs, FilterConditionOperator.AND))
+            .toBe('((a:1) OR (b:2)) AND (c:3)');
+    });
     it('uses the KQL clause of a value instead of the filter name and value', () => {
         const selectedFilters: IDataFilter[] = [
             {

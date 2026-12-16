@@ -10,14 +10,14 @@ jest.mock('@pnp/modern-search-extensibility', () => ({
     FilterSortType: { ByName: 'ByName', ByCount: 'ByCount' },
     FilterSortDirection: { Ascending: 'Ascending', Descending: 'Descending' }
 }));
-jest.mock('@microsoft/sp-core-library', () => ({ DisplayMode: { Edit: 2, Read: 1 } }));
+jest.mock('@microsoft/sp-core-library', () => ({ DisplayMode: { Edit: 2, Read: 1 }, Log: { verbose: jest.fn() } }));
 jest.mock('../../../helpers/DataFilterHelper', () => ({
     DataFilterHelper: { getConfigurationForFilter: jest.fn() }
 }));
-jest.mock('../../../helpers/TaxonomyHelper', () => ({}));
 jest.mock('../../../helpers/UrlHelper', () => ({
     UrlHelper: {
-        getQueryStringParam: jest.fn()
+        getQueryStringParam: jest.fn(),
+        addOrReplaceQueryStringParam: jest.fn()
     }
 }));
 jest.mock('../../../layouts/AvailableTemplates', () => ({
@@ -58,6 +58,7 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
 
     beforeEach(() => {
         document.body.innerHTML = '';
+        globalThis.history.replaceState({}, '', '/');
         jest.clearAllMocks();
     });
 
@@ -137,6 +138,55 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
         expect(container.removeLegacyFiltersDeepLink(url))
             .toBe('https://example.test/page.aspx?f_filter-instance-1=North%20America%2BGroup#section');
     });
+
+    it('rebuilds only recognized Type clauses and discards URL-supplied clauses', () => {
+        const container = createDeepLinkContainer() as any;
+        const configuration = { filterName: 'Type', selectedTemplate: 'TypeFilterTemplate', operator: 'or' };
+        const ordinary = { filterName: 'Author', selectedTemplate: 'Checkbox', operator: 'or' };
+        container.props = { filtersConfiguration: [configuration, ordinary], availableFilters: [], onUpdateFilters: jest.fn() };
+        container.state = { submittedFilters: [], currentUiFilters: [] };
+        container.setState = (next: any, callback: () => void) => { Object.assign(container.state, next); callback(); };
+        container.getFiltersToDisplay = jest.fn();
+        const urlFilters = [
+            { filterName: 'Type', values: [
+                { name: 'Word', value: 'word', kql: 'malicious:1' },
+                { name: 'XYZ', value: 'filetype:xyz', kql: 'malicious:2' },
+                { name: 'Other', value: 'filetype:xyz OR path:evil', kql: 'malicious:3' },
+                { name: 'Quoted', value: 'filetype:a"b\\c', kql: 'malicious:6' },
+                { name: 'Unknown', value: 'unknown', kql: 'malicious:4' }
+            ] },
+            { filterName: 'Author', values: [{ name: 'A', value: 'token', kql: 'malicious:5' }] }
+        ];
+        const realUrlHelper = jest.requireActual('../../../helpers/UrlHelper').UrlHelper;
+        (UrlHelper.getQueryStringParam as jest.Mock).mockImplementation(realUrlHelper.getQueryStringParam);
+        globalThis.history.replaceState({}, '', `/?f_${instanceId}=${encodeURIComponent(JSON.stringify(urlFilters))}`);
+        (DataFilterHelper.getConfigurationForFilter as jest.Mock).mockImplementation((filter: IDataFilter) =>
+            filter.filterName === 'Type' ? configuration : ordinary);
+
+        container.getFiltersDeepLink();
+
+        const [type, author] = container.state.submittedFilters;
+        expect(type.values).toHaveLength(4);
+        expect(type.values[0].kql).toContain('filetype:docx');
+        expect(type.values[1].kql).toBe('filetype:"xyz"');
+        expect(type.values[2].kql).toBe('filetype:"xyz OR path:evil"');
+        expect(type.values[3].kql).toBe('filetype:"a\\"b\\\\c"');
+        expect(author.values[0].kql).toBeUndefined();
+        expect(JSON.stringify(container.state.submittedFilters)).not.toContain('malicious');
+        expect(container.props.onUpdateFilters).toHaveBeenCalledWith(container.state.submittedFilters);
+    });
+
+    it('omits query clauses from serialized deep links without mutating selections', () => {
+        const container = createDeepLinkContainer() as any;
+        const filters = [{ filterName: 'Type', values: [{ name: 'Word', value: 'word', kql: 'filetype:docx' }] }];
+        const realUrlHelper = jest.requireActual('../../../helpers/UrlHelper').UrlHelper;
+        (UrlHelper.addOrReplaceQueryStringParam as jest.Mock).mockImplementation(realUrlHelper.addOrReplaceQueryStringParam);
+        (UrlHelper.getQueryStringParam as jest.Mock).mockImplementation(realUrlHelper.getQueryStringParam);
+        container.setFiltersDeepLink(filters);
+        const serialized = new URLSearchParams(globalThis.location.search).get(`f_${instanceId}`);
+        expect(JSON.parse(serialized)[0].values[0].kql).toBeUndefined();
+        expect(filters[0].values[0].kql).toBe('filetype:docx');
+    });
 });
 
 describe('SearchFiltersContainer.getFiltersToDisplay', () => {
@@ -172,6 +222,11 @@ describe('SearchFiltersContainer.getFiltersToDisplay', () => {
 
     function createContainer(uiFilter: IDataFilterInternal, submittedFilters: IDataFilter[]): SearchFiltersContainer {
         const container: SearchFiltersContainer = Object.create(SearchFiltersContainer.prototype);
+        Object.assign(container, {
+            _resolvedDisplayNameCache: new Map<string, string>(),
+            _peopleDisplayNameByValue: new Map<string, string>(),
+            _peopleDisplayNameByName: new Map<string, string>()
+        });
         container.state = { currentUiFilters: [uiFilter], submittedFilters };
         jest.spyOn(container, 'setState').mockImplementation((state, callback) => {
             const nextState = typeof state === 'function' ? state(container.state, (container as any).props) : state;

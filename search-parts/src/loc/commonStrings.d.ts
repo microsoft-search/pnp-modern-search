@@ -115,6 +115,8 @@ declare interface ICommonStrings {
     },
     DataSources: {
       SharePointSearch: {
+        ConflictingTypeRefinerError: string;
+        MixedKqlRefinementsError: string;
         SourceName: string;
         SourceConfigurationGroupName: string;
         QueryTextFieldLabel: string;

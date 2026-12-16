@@ -102,7 +102,7 @@ export class FileIcon extends React.Component<IFileIconProps, IFileIconState> {
                 iconProps = buildFileTypeIconProps({ type: FileIconType.news, size: size });
             }
 
-            if (!iconProps && this.props.contentClass) {
+            if (!iconProps && typeof this.props.contentClass === 'string') {
                 switch (this.props.contentClass.toLowerCase()) {
                     case 'sts_list_genericlist':
                         iconProps = buildFileTypeIconProps({ type: FileIconType.list, size: size });

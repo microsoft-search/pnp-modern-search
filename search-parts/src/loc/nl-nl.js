@@ -118,6 +118,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Type en een gewoon filter kunnen niet hetzelfde numerieke verfijningsfilter gebruiken. Verwijder een van deze filters.",
+                MixedKqlRefinementsError: "Queryfilters en gewone verfijningswaarden kunnen niet met OF worden gecombineerd. Gebruik EN of verwijder een selectie.",
                 SourceName: "SharePoint Zoeken",
                 SourceConfigurationGroupName: "Bron configuratie",
                 QueryTextFieldLabel: "Zoekopdracht",

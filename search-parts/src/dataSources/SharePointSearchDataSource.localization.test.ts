@@ -11,7 +11,7 @@ jest.mock('@pnp/modern-search-extensibility', () => ({
 jest.mock('@microsoft/sp-property-pane', () => ({}));
 jest.mock('CommonStrings', () => ({
     General: {},
-    DataSources: { SharePointSearch: { TermNotFound: 'Term not found {0}' } }
+    DataSources: { SharePointSearch: { TermNotFound: 'Term not found {0}', MixedKqlRefinementsError: 'Unsupported OR combination', ConflictingTypeRefinerError: 'Conflicting numeric refiner' } }
 }), { virtual: true });
 jest.mock('@microsoft/sp-core-library', () => ({
     Text: { format: (s: string, ...args: string[]) => args.reduce((acc, arg, i) => acc.replace(`{${i}}`, arg), s) },
@@ -36,7 +36,7 @@ jest.mock('../helpers/EnumHelper', () => ({}));
 jest.mock('./AvailableDataSources', () => ({ BuiltinDataSourceProviderKeys: {}, DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS: 100 }));
 jest.mock('../common/Constants', () => ({ AutoCalculatedDataSourceFields: {}, SortableFields: ['Author', 'Created', 'FileType'] }));
 jest.mock('../helpers/ObjectHelper', () => ({}));
-jest.mock('../layouts/AvailableTemplates', () => ({ BuiltinFilterTemplates: {} }));
+jest.mock('../layouts/AvailableTemplates', () => ({ BuiltinFilterTemplates: { Type: 'Type' } }));
 jest.mock('../styles/Common.module.scss', () => ({}));
 jest.mock('@microsoft/sp-lodash-subset', () => ({
     sortBy: require('lodash/sortBy'),
@@ -46,6 +46,133 @@ jest.mock('@microsoft/sp-lodash-subset', () => ({
 }));
 
 import { SharePointSearchDataSource } from './SharePointSearchDataSource';
+
+describe('SharePointSearchDataSource query refinements', () => {
+    const source: any = Object.create(SharePointSearchDataSource.prototype);
+    const type = { filterName: 'Type', operator: 'or', values: [{ name: 'Word', value: 'word', kql: 'filetype:docx' }] };
+    const ordinary = { filterName: 'Author', operator: 'or', values: [{ name: 'A', value: 'token' }] };
+
+    it('rejects OR across KQL and ordinary filters and within a mixed row', () => {
+        expect(() => source.getKqlFilters({ filterOperator: 'or', selectedFilters: [type, ordinary] }))
+            .toThrow('Unsupported OR combination');
+        expect(() => source.getKqlFilters({ selectedFilters: [type, ordinary] }))
+            .toThrow('Unsupported OR combination');
+        expect(() => source.getKqlFilters({ filterOperator: 'and', selectedFilters: [{ ...type, values: [...type.values, ...ordinary.values] }] }))
+            .toThrow('Unsupported OR combination');
+    });
+
+    it('preserves trusted KQL and leaves ordinary values for FQL with AND', () => {
+        const mixed = { ...type, operator: 'and', values: [...type.values, ...ordinary.values] };
+        expect(source.getKqlFilters({ filterOperator: 'and', selectedFilters: [mixed, ordinary] }))
+            .toEqual([{ ...type, operator: 'and' }]);
+        expect(source.getKqlFilters({ filterOperator: 'or', selectedFilters: [type] })).toEqual([type]);
+        expect(source.getKqlFilters({ filterOperator: 'or', selectedFilters: [ordinary] })).toEqual([]);
+    });
+
+    it('deduplicates Type and FileType refiners while retaining the ordinary sort and sufficient buckets', () => {
+        const configs = [{ selectedTemplate: 'Type' }, { selectedTemplate: 'Checkbox' }, { selectedTemplate: 'Type' }];
+        const specs = [
+            'filetype(filter=2000/0/*,deephits=500),contentclass(filter=2000/0/*,deephits=500)',
+            'FileType(filter=10/0/*,sort=name/ascending,deephits=1000000)',
+            'filetype(filter=2000/0/*,deephits=500),promotedstate(discretize=manual/1/2/3,deephits=500)'
+        ];
+        expect(source.mergeTypeRefiners(specs, configs)).toBe(
+            'FileType(filter=2000/0/*,sort=name/ascending,deephits=1000000),contentclass(filter=2000/0/*,deephits=500),promotedstate(discretize=manual/1/2/3,deephits=500)'
+        );
+    });
+
+    it('keeps a larger ordinary FileType limit and supports either refiner order', () => {
+        expect(source.mergeTypeRefiners([
+            'FileType(filter=3000/0/*,sort=frequency/descending,deephits=1000000)',
+            'filetype(filter=2000/0/*,deephits=500)'
+        ], [{ selectedTemplate: 'Checkbox' }, { selectedTemplate: 'Type' }]))
+            .toBe('FileType(filter=3000/0/*,sort=frequency/descending,deephits=1000000)');
+    });
+
+    it('uses the largest Type limit regardless of row order, including for an ordinary FileType refiner', () => {
+        const type2000 = 'filetype(filter=2000/0/*,deephits=500)';
+        const type4000 = 'filetype(filter=4000/0/*,deephits=500)';
+        const ordinarySpec = 'FileType(filter=10/0/*,sort=name/ascending,deephits=1000000)';
+        for (const specs of [[type2000, type4000, ordinarySpec], [type4000, type2000, ordinarySpec]]) {
+            expect(source.mergeTypeRefiners(specs, [
+                { selectedTemplate: 'Type' }, { selectedTemplate: 'Type' }, { selectedTemplate: 'Checkbox' }
+            ])).toBe('FileType(filter=4000/0/*,sort=name/ascending,deephits=1000000)');
+        }
+    });
+
+    it('preserves explicit Type limits below the default', () => {
+        expect(source.mergeTypeRefiners([
+            'filetype(filter=30/0/*,deephits=500)',
+            'FileType(filter=10/0/*,sort=name/ascending,deephits=1000000)'
+        ], [{ selectedTemplate: 'Type' }, { selectedTemplate: 'Checkbox' }]))
+            .toBe('FileType(filter=30/0/*,sort=name/ascending,deephits=1000000)');
+    });
+
+    it.each(['contentclass', 'contenttypeid'])('preserves ordinary sorting and Type buckets for %s', field => {
+        expect(source.mergeTypeRefiners([
+            `${field}(filter=200/0/*,deephits=500)`,
+            `${field}(filter=10/0/*,sort=name/ascending,deephits=1000000)`
+        ], [{ selectedTemplate: 'Type' }, { selectedTemplate: 'Checkbox' }]))
+            .toBe(`${field}(filter=200/0/*,sort=name/ascending,deephits=1000000)`);
+    });
+
+    it('rejects a numeric Type refiner that would change an ordinary refiner', () => {
+        expect(() => source.mergeTypeRefiners([
+            'promotedstate(discretize=manual/1/2/3,deephits=500)',
+            'PromotedState(filter=10/0/*,sort=name/ascending,deephits=1000000)'
+        ], [{ selectedTemplate: 'Type' }, { selectedTemplate: 'Checkbox' }]))
+            .toThrow('Conflicting numeric refiner');
+    });
+
+    it('reports the actual Type backing limit without replacing ordinary FileType warning metadata', () => {
+        const instance: any = Object.create(SharePointSearchDataSource.prototype);
+        const filters = [{ filterName: 'FileType', values: Array.from({ length: 10 }, (_, i) => ({ name: `${i}`, value: `${i}` })) }];
+        const context = { filters: { filtersConfiguration: [
+            { filterName: 'Type', selectedTemplate: 'Type', maxBuckets: 4000 },
+            { filterName: 'FileType', selectedTemplate: 'Checkbox', maxBuckets: 10 }
+        ], selectedFilters: [] } };
+        const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+        instance.logRefinerCounts(context, filters, 'FileType(filter=4000/0/*,deephits=1000000)');
+        expect(filters[0]).toMatchObject({
+            configuredMaxBuckets: 10, isMaxBucketsExceeded: true,
+            typeRefinerLimitInfo: { configuredMaxBuckets: 4000, isMaxBucketsExceeded: false, returnedValueCount: 10 }
+        });
+        warning.mockRestore();
+    });
+
+    it('reports the effective edit-mode limit for Type-only backing refiners', () => {
+        const instance: any = Object.create(SharePointSearchDataSource.prototype);
+        instance.editMode = true;
+        const filters = [{ filterName: 'filetype', values: Array.from({ length: 100 }, (_, i) => ({ name: `${i}`, value: `${i}` })) }];
+        const context = { filters: { filtersConfiguration: [
+            { filterName: 'Type', selectedTemplate: 'Type', maxBuckets: 4000 }
+        ], selectedFilters: [] } };
+        instance.logRefinerCounts(context, filters, 'filetype(filter=100/0/*,deephits=500)');
+        expect(filters[0]).toMatchObject({ configuredMaxBuckets: 100, isMaxBucketsExceeded: true, isEditModeCapApplied: true });
+    });
+
+    it('does not report an edit cap when Type explicitly requests exactly 100', () => {
+        const instance: any = Object.create(SharePointSearchDataSource.prototype);
+        instance.editMode = true;
+        const filters = [{ filterName: 'filetype', values: Array.from({ length: 100 }, (_, i) => ({ name: `${i}`, value: `${i}` })) }];
+        const context = { filters: { filtersConfiguration: [
+            { filterName: 'Type', selectedTemplate: 'Type', maxBuckets: 100 }
+        ], selectedFilters: [] } };
+        instance.logRefinerCounts(context, filters, 'filetype(filter=100/0/*,deephits=500)');
+        expect(filters[0]).toMatchObject({ configuredMaxBuckets: 100, isEditModeCapApplied: false });
+    });
+
+    it('returns the total count for each request', async () => {
+        const instance: any = Object.create(SharePointSearchDataSource.prototype);
+        instance.properties = { enableLocalization: false };
+        instance.buildSharePointSearchQuery = jest.fn().mockResolvedValue({});
+        instance._sharePointSearchService = { search: jest.fn().mockResolvedValue({ relevantResults: [], refinementResults: [], totalRows: 42 }) };
+        instance.logRefinerCounts = jest.fn();
+        instance._getMergedTaxonomyFilters = jest.fn().mockResolvedValue([]);
+        const result = await instance.getData({ pageNumber: 1 });
+        expect(result.totalItemCount).toBe(42);
+    });
+});
 
 describe('SharePointSearchDataSource sort suggestions', () => {
     function createDataSource(getAvailableManagedProperties: jest.Mock, cachedFields = [{ key: 'Created', text: 'Created' }]): SharePointSearchDataSource {

@@ -248,7 +248,9 @@ describe('Type filter values in the check box list', () => {
         const countElement = collect(rendered, element => element.props?.['data-ui-test-id'] === 'filterCount')[0];
 
         expect(countOf(rendered)).toBe(new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(count).replace(/[km]$/i, suffix => suffix.toUpperCase()));
-        expect(countElement.props['aria-label']).toBe(count.toLocaleString());
+        expect(countElement.props['aria-hidden']).toBe('true');
+        const label = checkBoxOf(rendered).props.onRenderLabel(checkBoxOf(rendered).props);
+        expect(collect(label, element => element.type === 'span' && element.props.children === ` (${count.toLocaleString()})`)).toHaveLength(1);
         expect(rendered.props.title).toContain(count.toLocaleString());
         expect(countOf(renderCell({ ...categoryOf('word'), count: 693400 }, jest.fn(), true)))
             .toBe(new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 0 }).format(693400).replace(/[km]$/i, suffix => suffix.toUpperCase()));
@@ -256,6 +258,21 @@ describe('Type filter values in the check box list', () => {
 
     it('does not render a missing Type count', () => {
         expect(countOf(renderCell(categoryOf('documentset'), jest.fn(), true))).toBeUndefined();
+    });
+
+    it('puts the full count in the radio label only when the count is shown', () => {
+        const value = { ...categoryOf('word'), count: 0 };
+        const renderOption = (showCount: boolean, item = value): any => {
+            const component = new FilterCheckBoxList({
+                filterName: 'type', isTypeFilter: true, showCount, values: [item], onChecked: jest.fn()
+            });
+            return component['_renderChoiceGroup']().props.children[1].props.options[0];
+        };
+        const fullCount = (option: any) => collect(option.onRenderLabel(), element => element.type === 'span' && element.props.children === ' (0)');
+
+        expect(fullCount(renderOption(true))).toHaveLength(1);
+        expect(fullCount(renderOption(false))).toHaveLength(0);
+        expect(fullCount(renderOption(true, { ...value, count: undefined }))).toHaveLength(0);
     });
 
     it('sends the clause of the category when it is selected', () => {
@@ -301,7 +318,7 @@ describe('Type filter values in the check box list', () => {
         ]);
     });
 
-    it('hides the radio decoration only for the Type filter and highlights the selected value', () => {
+    it('hides Type radio decoration only outside forced colors and highlights the selected value', () => {
         const word = { ...categoryOf('word'), selected: true };
         const create = (isTypeFilter: boolean): any => {
             const component = new FilterCheckBoxList({
@@ -316,7 +333,10 @@ describe('Type filter values in the check box list', () => {
         const regularGroup = create(false);
 
         expect(typeGroup.props.options[0].styles.field.backgroundColor).toBe('#edebe9');
-        expect(typeGroup.props.styles.root.selectors['.ms-ChoiceField-field::before, .ms-ChoiceField-field::after'].display).toBe('none');
-        expect(regularGroup.props.styles.root.selectors['.ms-ChoiceField-field::before, .ms-ChoiceField-field::after']).toBeUndefined();
+        const selector = '.ms-ChoiceField-field::before, .ms-ChoiceField-field::after';
+        expect(typeGroup.props.styles.root.selectors['@media (forced-colors: none)'][selector].display).toBe('none');
+        expect(typeGroup.props.styles.root.selectors['@media (forced-colors: active)']['.ms-ChoiceField-field'].paddingLeft).toBe(26);
+        expect(typeGroup.props.styles.root.selectors[selector]).toBeUndefined();
+        expect(regularGroup.props.styles.root.selectors['@media (forced-colors: none)']).toBeUndefined();
     });
 });

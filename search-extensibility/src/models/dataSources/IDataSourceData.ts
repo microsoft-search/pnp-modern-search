@@ -9,6 +9,11 @@ export interface IDataSourceData {
     items: any[];
 
     /**
+     * Total items for this response. When omitted, Results uses getItemCount() for compatibility.
+     */
+    totalItemCount?: number;
+
+    /**
      * Any other property returned by the data source to be used in the Handlebars template context.
      */
     [key: string]: any;

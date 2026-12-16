@@ -38,7 +38,6 @@
                                     data-theme-variant="{{JSONstringify @root.theme}}"
                                     data-file-extension-field="{{@root.slots.FileType}}"
                                     data-is-container-field="{{@root.slots.IsFolder}}"
-                                    data-content-class-field="{{@root.slots.contentclass}}"
                                     data-allow-multi="{{properties.itemSelectionProps.allowMulti}}"
                                 >
                                 </pnp-details-selected-item-button>
@@ -70,6 +69,7 @@
             data-show-file-icon="{{properties.layoutProperties.showFileIcon}}" 
             data-file-extension-field="{{@root.slots.FileType}}"  
             data-is-container-field="{{@root.slots.IsFolder}}"
+            data-content-class-field="{{@root.slots.contentclass}}"
             data-is-compact="{{properties.layoutProperties.isCompact}}"
             data-group-by="{{properties.layoutProperties.groupByField}}"
             data-group-by-others-group-title="{{properties.layoutProperties.groupByOthersGroupTitle}}"

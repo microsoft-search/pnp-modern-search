@@ -146,6 +146,15 @@ describe('Results count on short SharePoint pages', () => {
         expect(container['_totalItemsCount']).toBe(10);
     });
 
+    it('uses the response-specific total rather than the shared provider count', async () => {
+        const { container, props } = setup(1, 10, 10, 999, 'MicrosoftSearch');
+        props.dataSource.getData.mockResolvedValueOnce({ items: Array.from({ length: 10 }, () => ({})), totalItemCount: 20 });
+        await container['getDataFromDataSource'](1);
+        expect(container['_totalItemsCount']).toBe(20);
+        expect(container['_exportTotalItemsCount']).toBe(20);
+        expect(props.dataSource.getItemCount).not.toHaveBeenCalled();
+    });
+
     it('does not replace a newer result with an older request failure', async () => {
         const { container, props } = setup(1, 10, 9, 10);
         let fail: (error: Error) => void;

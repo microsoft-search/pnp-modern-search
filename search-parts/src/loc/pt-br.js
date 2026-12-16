@@ -118,6 +118,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Tipo e um filtro comum não podem usar o mesmo filtro numérico. Remova um desses filtros.",
+                MixedKqlRefinementsError: "Não é possível combinar filtros de consulta e valores de refinamento comuns com OU. Use E ou remova uma seleção.",
                 SourceName: "Busca do SharePoint",
                 SourceConfigurationGroupName: "Configuração da fonte",
                 QueryTextFieldLabel: "Texto da consulta",

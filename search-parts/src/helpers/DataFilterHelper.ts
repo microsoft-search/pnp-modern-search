@@ -141,9 +141,7 @@ export class DataFilterHelper {
                     refinementQueryConditions.push(`${filter.filterName}${dateOperator}${endDate}`);
                 }
                 else if (fieldValues.length === 1 && !!values[0].kql) {
-                    // One clause only: keep it readable instead of nesting another parenthesis around it.
-                    const clause = values[0].kql.trim();
-                    refinementQueryConditions.push(clause.startsWith('(') && clause.endsWith(')') ? clause : `(${clause})`);
+                    refinementQueryConditions.push(`(${values[0].kql.trim()})`);
                 }
                 else {
                     const joinedFieldValues = fieldValues.length > 1

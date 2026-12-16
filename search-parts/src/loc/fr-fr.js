@@ -118,6 +118,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Le type et un filtre ordinaire ne peuvent pas utiliser le même filtre numérique. Supprimez un de ces filtres.",
+                MixedKqlRefinementsError: "Les filtres de requête et les valeurs de refinage ordinaires ne peuvent pas être combinés avec OU. Utilisez ET ou supprimez une sélection.",
                 SourceName: "Recherche dans SharePoint",
                 SourceConfigurationGroupName: "Configuration de la source",
                 QueryTextFieldLabel: "Texte de la requête",

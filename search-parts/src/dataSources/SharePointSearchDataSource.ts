@@ -277,22 +277,23 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
             }, expiration);
         }
 
-        let data: IDataSourceData = {
+        let data: IDataSourceData & { totalItemCount: number } = {
             items: results.relevantResults,
             filters: results.refinementResults,
             queryModification: results.queryModification,
             secondaryResults: results.secondaryResults,
             spellingSuggestion: results.spellingSuggestion,
-            promotedResults: results.promotedResults
+            promotedResults: results.promotedResults,
+            totalItemCount: results.totalRows
         };
 
         if (!this.properties.enableLocalization) {
             const rawFilters = data.filters || [];
             data.filters = this.removeHiddenTaxonomyRefinerValues(rawFilters);
-            this.logRefinerCounts(dataContext, data.filters);
+            this.logRefinerCounts(dataContext, data.filters, searchQuery.Refiners);
             data.filters = await this._getMergedTaxonomyFilters(rawFilters, data.filters);
         } else {
-            this.logRefinerCounts(dataContext, data.filters || []);
+            this.logRefinerCounts(dataContext, data.filters || [], searchQuery.Refiners);
         }
 
         // Translates taxonomy refiners and result values by using terms ID if applicable
@@ -351,19 +352,59 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
         return HIDDEN_TAXONOMY_REFINER_VALUE_REGEX.test(candidate);
     }
 
-    private logRefinerCounts(dataContext: IDataContext, filters: IDataFilterResult[]): void {
+    private logRefinerCounts(dataContext: IDataContext, filters: IDataFilterResult[], refiners?: string): void {
         const configuredFilters = dataContext.filters?.filtersConfiguration || [];
+        const typeFields = new Set<string>();
+        const typeRequestedLimits = new Map<string, number>();
+        configuredFilters.filter(config => config.selectedTemplate === BuiltinFilterTemplates.Type).forEach(config => {
+            const selectedKeys = (dataContext.filters?.selectedFilters || [])
+                .filter(selected => selected.filterName === config.filterName)
+                .flatMap(selected => (selected.values || []).map(value => value.value));
+            buildTypeRefiners(1, TYPE_REFINER_DEEP_HITS, selectedKeys).split(/,(?![^()]*\))/)
+                .forEach(spec => {
+                    const field = spec.split('(')[0].toLowerCase();
+                    typeFields.add(field);
+                    typeRequestedLimits.set(field, Math.max(typeRequestedLimits.get(field) || 0, config.maxBuckets || TYPE_REFINER_BUCKET_LIMIT));
+                });
+        });
+        const requestLimits = new Map<string, number>();
+        (refiners || '').split(/,(?![^()]*\))/).forEach(spec => {
+            const limit = /filter=(\d+)\/0\/\*/i.exec(spec);
+            if (limit) requestLimits.set(spec.split('(')[0].toLowerCase(), Number(limit[1]));
+        });
 
         filters.forEach((filter) => {
-            const filterConfiguration = configuredFilters.find((config) => config.filterName === filter.filterName);
-            const configuredLimit = this.getEffectiveRefinerLimit(filterConfiguration?.maxBuckets ?? DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS);
+            const filterConfiguration = configuredFilters.find(config => config.selectedTemplate !== BuiltinFilterTemplates.Type
+                && config.filterName.toLowerCase() === filter.filterName.toLowerCase());
+            let configuredLimit = this.getEffectiveRefinerLimit(filterConfiguration?.maxBuckets ?? DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS);
             const returnedCount = filter.values?.length ?? 0;
-            const filterWithLimitInfo = filter as IDataFilterResult & { isMaxBucketsExceeded?: boolean; configuredMaxBuckets?: number; returnedValueCount?: number; isEditModeCapApplied?: boolean; };
+            const filterWithLimitInfo = filter as IDataFilterResult & { isMaxBucketsExceeded?: boolean; configuredMaxBuckets?: number; returnedValueCount?: number; isEditModeCapApplied?: boolean; typeRefinerLimitInfo?: { isMaxBucketsExceeded: boolean; configuredMaxBuckets: number; returnedValueCount: number; isEditModeCapApplied: boolean } };
+
+            const field = filter.filterName.toLowerCase();
+            const typeLimit = typeFields.has(field) ? requestLimits.get(field) : undefined;
+            if (typeLimit !== undefined) {
+                const typeInfo = {
+                    isMaxBucketsExceeded: returnedCount >= typeLimit,
+                    configuredMaxBuckets: typeLimit,
+                    returnedValueCount: returnedCount,
+                    isEditModeCapApplied: this.editMode && Math.max(typeRequestedLimits.get(field) || 0, filterConfiguration?.maxBuckets || 0) > typeLimit
+                };
+                filterWithLimitInfo.typeRefinerLimitInfo = typeInfo;
+                if (!filterConfiguration) {
+                    configuredLimit = typeLimit;
+                }
+            } else if (typeFields.has(field) && !filterConfiguration) {
+                // Fixed numeric intervals do not have a filter bucket limit.
+                console.info(`[PnP Modern Search][SharePoint Search] Refiner '${filter.filterName}' returned ${returnedCount} item(s) using fixed numeric intervals.`);
+                return;
+            }
 
             filterWithLimitInfo.isMaxBucketsExceeded = returnedCount >= configuredLimit;
             filterWithLimitInfo.configuredMaxBuckets = configuredLimit;
             filterWithLimitInfo.returnedValueCount = returnedCount;
-            filterWithLimitInfo.isEditModeCapApplied = this.editMode && (!filterConfiguration?.maxBuckets || filterConfiguration.maxBuckets > EDIT_MODE_REFINER_LIMIT);
+            filterWithLimitInfo.isEditModeCapApplied = !filterConfiguration && filterWithLimitInfo.typeRefinerLimitInfo
+                ? filterWithLimitInfo.typeRefinerLimitInfo.isEditModeCapApplied
+                : this.editMode && (!filterConfiguration?.maxBuckets || filterConfiguration.maxBuckets > EDIT_MODE_REFINER_LIMIT);
 
             if (returnedCount >= configuredLimit) {
                 console.warn(
@@ -379,6 +420,55 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
 
     private getEffectiveRefinerLimit(configuredLimit: number = EDIT_MODE_REFINER_LIMIT): number {
         return this.editMode ? Math.min(configuredLimit, EDIT_MODE_REFINER_LIMIT) : configuredLimit;
+    }
+
+    private mergeTypeRefiners(specs: string[], configurations: IDataContext['filters']['filtersConfiguration']): string {
+        if (!configurations.some(config => config.selectedTemplate === BuiltinFilterTemplates.Type)) {
+            return specs.join(',');
+        }
+
+        const merged = new Map<string, { type?: string; ordinary?: string }>();
+        specs.forEach((spec, index) => {
+            const isType = configurations[index].selectedTemplate === BuiltinFilterTemplates.Type;
+            spec.split(/,(?![^()]*\))/).forEach(part => {
+                const field = part.split('(')[0].toLowerCase();
+                const entry = merged.get(field) || {};
+                if (isType) {
+                    const previousLimit = Number(/filter=(\d+)\/0\/\*/i.exec(entry.type || '')?.[1] || 0);
+                    const nextLimit = Number(/filter=(\d+)\/0\/\*/i.exec(part)?.[1] || 0);
+                    if (!entry.type || nextLimit > previousLimit) entry.type = part;
+                } else {
+                    entry.ordinary = entry.ordinary || part;
+                }
+                merged.set(field, entry);
+            });
+        });
+
+        return Array.from(merged.entries()).map(([field, entry]) => {
+            if (!entry.type || !entry.ordinary) return entry.type || entry.ordinary;
+            if (/discretize=/i.test(entry.type)) {
+                throw new Error(commonStrings.DataSources.SharePointSearch.ConflictingTypeRefinerError);
+            }
+
+            const limit = Number(/filter=(\d+)\/0\/\*/i.exec(entry.type)?.[1] || 0);
+            const existing = /filter=(\d+)\/0\/\*/i.exec(entry.ordinary);
+            if (existing) {
+                return entry.ordinary.replace(existing[0], `filter=${Math.max(limit, Number(existing[1]))}/0/*`);
+            }
+            return entry.ordinary.replace('(', `(filter=${limit}/0/*,`);
+        }).join(',');
+    }
+
+    private getKqlFilters(filters: IDataContext['filters']): IDataContext['filters']['selectedFilters'] {
+        const selected = filters.selectedFilters || [];
+        const kqlFilters = selected.filter(filter => (filter.values || []).some(value => Boolean(value.kql)));
+        const activeFilters = selected.filter(filter => (filter.values || []).length > 0);
+        const hasMixedOrRow = kqlFilters.some(filter => filter.operator === 'or' && filter.values.some(value => !value.kql));
+        const hasOrdinaryValues = activeFilters.some(filter => filter.values.some(value => !value.kql));
+        if (hasMixedOrRow || (kqlFilters.length > 0 && (filters.filterOperator ?? 'or') === 'or' && activeFilters.length > 1 && hasOrdinaryValues)) {
+            throw new Error(commonStrings.DataSources.SharePointSearch.MixedKqlRefinementsError);
+        }
+        return kqlFilters.map(filter => ({ ...filter, values: filter.values.filter(value => Boolean(value.kql)) }));
     }
 
     public getPropertyPaneGroupsConfiguration(): IPropertyPaneGroup[] {
@@ -1152,10 +1242,11 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
         if (!isEmpty(dataContext.filters)) {
 
             // Set list of refiners to retrieve
-            searchQuery.Refiners = dataContext.filters.filtersConfiguration.filter(filterConfig => {
+            const refinerConfigurations = dataContext.filters.filtersConfiguration.filter(filterConfig => {
                 // 'filterType' is only set for filters using a custom filter control from an extensibility library
                 return filterConfig.selectedTemplate !== BuiltinFilterTemplates.StaticPeople && filterConfig.filterType !== FilterType.StaticFilter;
-            }).map(filterConfig => {
+            });
+            const refinerSpecs = refinerConfigurations.map(filterConfig => {
 
                 // The 'Type' filter shows categories built from several managed properties, so those
                 // properties are requested instead of the name given to the filter.
@@ -1226,14 +1317,13 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                     return filterConfig.filterName + "(deephits=1000000)";
                 }
 
-            }).join(',');
+            });
+            searchQuery.Refiners = this.mergeTypeRefiners(refinerSpecs, refinerConfigurations);
 
             // Values carrying their own KQL clause (ex: the 'Type' filter) restrict the query itself
             // instead of the refinement filters. The categories can therefore use queryable
             // properties that are not refinable, and counts follow the query being executed.
-            const kqlFilters = dataContext.filters.selectedFilters.filter(selectedFilter => {
-                return (selectedFilter.values || []).some(value => Boolean(value.kql));
-            });
+            const kqlFilters = this.getKqlFilters(dataContext.filters);
 
             if (kqlFilters.length > 0) {
                 const kqlConditions = DataFilterHelper.buildKqlRefinementString(kqlFilters, this.dayjs, dataContext.filters.filterOperator);

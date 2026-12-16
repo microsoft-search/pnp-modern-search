@@ -53,4 +53,12 @@ describe('FileIcon', () => {
         expect(new FileIcon({ contentClass: 'STS_ListItem_DocumentLibrary', extension: 'docx' }).render().props.imageProps.src)
             .toBe('https://icons/docx.svg');
     });
+
+    it.each([123, true, { value: 'STS_List_GenericList' }])('falls back for a non-string content class: %p', contentClass => {
+        const invalidContentClass = contentClass as unknown as string;
+        expect(new FileIcon({ contentClass: invalidContentClass, extension: 'docx' }).render().props.imageProps.src)
+            .toBe('https://icons/docx.svg');
+        expect(new FileIcon({ contentClass: invalidContentClass }).render().props.imageProps.src)
+            .toBe('https://icons/generic.svg');
+    });
 });

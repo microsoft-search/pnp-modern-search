@@ -118,6 +118,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Typ a běžný filtr nemohou používat stejný číselný filtr. Odeberte jeden z těchto filtrů.",
+                MixedKqlRefinementsError: "Filtry dotazu a běžné hodnoty upřesnění nelze spojit operátorem NEBO. Použijte operátor A nebo odeberte výběr.",
                 SourceName: "Vyhledávání v SharePointu",
                 SourceConfigurationGroupName: "Konfigurace zdroje",
                 QueryTextFieldLabel: "Text dotazu",

@@ -119,6 +119,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Typ i zwykły filtr nie mogą używać tego samego filtru liczbowego. Usuń jeden z tych filtrów.",
+                MixedKqlRefinementsError: "Nie można połączyć filtrów zapytania i zwykłych wartości zawężania operatorem LUB. Użyj operatora ORAZ lub usuń zaznaczenie.",
                 SourceName: "SharePoint Search",
                 SourceConfigurationGroupName: "Konfiguracja źródła",
                 QueryTextFieldLabel: "Tekst zapytania",

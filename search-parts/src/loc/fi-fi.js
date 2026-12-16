@@ -118,6 +118,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Tyyppi ja tavallinen suodatin eivät voi käyttää samaa numeerista tarkenninta. Poista toinen suodattimista.",
+                MixedKqlRefinementsError: "Kyselysuodattimia ja tavallisia tarkennusarvoja ei voi yhdistää TAI-operaattorilla. Käytä JA-operaattoria tai poista valinta.",
                 SourceName: "SharePoint haku",
                 SourceConfigurationGroupName: "Lähteen konfigurointi",
                 QueryTextFieldLabel: "Hakukysely",

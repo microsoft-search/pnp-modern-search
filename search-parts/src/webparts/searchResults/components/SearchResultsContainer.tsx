@@ -347,7 +347,9 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
             if (!isCurrentRequest()) {
                 return;
             }
-            const sourceTotalItemsCount = dataSource.getItemCount();
+            const sourceTotalItemsCount = typeof data.totalItemCount === 'number' && Number.isFinite(data.totalItemCount) && data.totalItemCount >= 0
+                ? data.totalItemCount
+                : dataSource.getItemCount();
             const resultPage = {
                 pageNumber: requestDataContext.pageNumber,
                 pageSize: requestDataContext.itemsCountPerPage,

@@ -25,7 +25,8 @@ import { ISearchFiltersTemplateContext } from '../../../models/common/ITemplateC
 import type { IFilterValueWithDisplayLabel } from '../../../models/dynamicData/IDataFilterSourceData';
 import { DisplayMode, Log } from '@microsoft/sp-core-library';
 import { DataFilterHelper } from '../../../helpers/DataFilterHelper';
-import { compareTypeFilterValues } from '../../../helpers/TypeRefinementMapping';
+import { compareTypeFilterValues, getTypeCategory } from '../../../helpers/TypeRefinementMapping';
+import { StringHelper } from '../../../helpers/StringHelper';
 import { TaxonomyHelper } from '../../../helpers/TaxonomyHelper';
 import { UrlHelper } from '../../../helpers/UrlHelper';
 import { BuiltinFilterTemplates } from '../../../layouts/AvailableTemplates';
@@ -2706,18 +2707,26 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
                 const parsedFilters: IDataFilter[] = JSON.parse(decodeURIComponent(queryString));
                 const dataFilters: IDataFilter[] = parsedFilters.map(filter => {
+                    const filterConfiguration = DataFilterHelper.getConfigurationForFilter(filter, this.props.filtersConfiguration);
                     const sanitizedValues = (filter.values || []).filter((value: any) => {
                         return !!value?.value && `${value.value}`.trim().length > 0;
                     }).map((value: any) => {
                         const normalizedValue = this.sanitizeTaxonomyRefinementValue(`${value.value ?? ''}`);
-                        const filterConfiguration = DataFilterHelper.getConfigurationForFilter(filter, this.props.filtersConfiguration);
+                        const safeValue = { ...value };
+                        delete safeValue.kql;
+                        if (filterConfiguration?.selectedTemplate === BuiltinFilterTemplates.Type) {
+                            const category = getTypeCategory(normalizedValue);
+                            const extension = /^filetype:([\s\S]+)$/i.exec(normalizedValue);
+                            const kql = category?.kql || (extension && `filetype:${StringHelper.quoteStringRefinementValue(extension[1])}`);
+                            return kql ? { ...safeValue, value: normalizedValue, kql } : null;
+                        }
                         return {
-                            ...value,
+                            ...safeValue,
                             value: filterConfiguration?.selectedTemplate === BuiltinFilterTemplates.Hierarchical
                                 ? this.normalizeHierarchicalLeafRefinementValue(normalizedValue)
                                 : normalizedValue
                         };
-                    });
+                    }).filter(Boolean);
 
                     return {
                         ...filter,
@@ -2841,10 +2850,13 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         const sanitizedSubmittedFilters: IDataFilter[] = (submittedFilters || []).map(filter => {
             return {
                 ...filter,
-                values: (filter.values || []).map(({ displayLabel: _displayLabel, ...value }: IFilterValueWithDisplayLabel) => {
+                values: (filter.values || []).map((value: IFilterValueWithDisplayLabel) => {
+                    const safeValue = { ...value };
+                    delete safeValue.displayLabel;
+                    delete safeValue.kql;
                     return {
-                        ...value,
-                            value: this.sanitizeTaxonomyRefinementValue(`${value.value ?? ''}`)
+                        ...safeValue,
+                        value: this.sanitizeTaxonomyRefinementValue(`${value.value ?? ''}`)
                     };
                 })
             };

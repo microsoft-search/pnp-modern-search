@@ -278,8 +278,15 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                                         flex: '1 1 auto',
                                         minWidth: 0
                                     },
-                                    '.ms-ChoiceField-field::before, .ms-ChoiceField-field::after': {
-                                        display: 'none'
+                                    '@media (forced-colors: none)': {
+                                        '.ms-ChoiceField-field::before, .ms-ChoiceField-field::after': {
+                                            display: 'none'
+                                        }
+                                    },
+                                    '@media (forced-colors: active)': {
+                                        '.ms-ChoiceField-field': {
+                                            paddingLeft: 26
+                                        }
                                     },
                                     '.ms-ChoiceField-input:focus-visible + .filter--value .ms-ChoiceField-field': {
                                         outline: '2px solid currentColor',
@@ -367,6 +374,8 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 {this._renderIcon(value)}
                 <Text block nowrap styles={{ root: { color: this._getTextColor() } }} title={text}>{text}</Text>
+                {this.props.isTypeFilter && this.props.showCount && value.count !== undefined &&
+                    <span className={styles.srOnly}>{` (${value.count.toLocaleString()})`}</span>}
             </span>
         );
     }
@@ -413,7 +422,7 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
         }
 
         if (this.props.isTypeFilter) {
-            return <span className={styles.count} data-ui-test-id='filterCount' aria-label={value.count.toLocaleString()}>{this._getCountText(value)}</span>;
+            return <span className={styles.count} data-ui-test-id='filterCount' aria-hidden='true'>{this._getCountText(value)}</span>;
         }
 
         return <span className={styles.count} data-ui-test-id='filterCount'>({this._getCountText(value)})</span>;

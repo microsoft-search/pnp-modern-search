@@ -274,7 +274,8 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
     public async getData(dataContext: IDataContext): Promise<IMicrosoftSearchDataSourceData> {
 
         let results: IMicrosoftSearchDataSourceData = {
-            items: []
+            items: [],
+            totalItemCount: 0
         };
 
         // Ensuring at least one entity type is selected before launching a search
@@ -292,7 +293,7 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
             pageNumber: dataContext.pageNumber,
             pageSize: dataContext.itemsCountPerPage,
             returnedItems: results.items?.length ?? 0,
-            totalResults: this._itemsCount
+            totalResults: results.totalItemCount
         });
 
         return results;
@@ -1566,7 +1567,9 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
 
         return dataContext.filters.filtersConfiguration.filter(filterConfig => {
             // 'filterType' is only set for filters using a custom filter control from an extensibility library
-            return filterConfig.selectedTemplate !== BuiltinFilterTemplates.StaticPeople && filterConfig.filterType !== FilterType.StaticFilter;
+            return filterConfig.selectedTemplate !== BuiltinFilterTemplates.StaticPeople
+                && filterConfig.selectedTemplate !== BuiltinFilterTemplates.Type
+                && filterConfig.filterType !== FilterType.StaticFilter;
         }).map(filterConfig => {
             const normalizedFieldName = this.normalizeAggregationFieldName(filterConfig.filterName);
             this._aggregationFieldAliases.set(normalizedFieldName.toLowerCase(), filterConfig.filterName);
@@ -1619,7 +1622,10 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
     }
 
     private buildFilters(dataContext: IDataContext): { queryTemplate: string; aggregationFilters: string[] } {
-        const selectedFilters = dataContext.filters.selectedFilters ?? [];
+        const selectedFilters = (dataContext.filters.selectedFilters ?? []).filter(filter => {
+            const configuration = DataFilterHelper.getConfigurationForFilter(filter, dataContext.filters.filtersConfiguration);
+            return configuration?.selectedTemplate !== BuiltinFilterTemplates.Type;
+        });
 
         if (selectedFilters.length === 0) {
             return {
@@ -1916,6 +1922,7 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
         }
 
         this._itemsCount = itemsCount;
+        response.totalItemCount = itemsCount;
 
         return response;
     }

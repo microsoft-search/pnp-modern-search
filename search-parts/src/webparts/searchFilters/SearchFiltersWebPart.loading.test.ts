@@ -55,7 +55,7 @@ interface FilterNameField {
     type: string;
     onCustomRender?: (
         field: FilterNameField, value: string, onUpdate: (fieldId: string, value: string) => void,
-        item: { filterName: string; selectedTemplate: string }
+        item: { filterName: string; selectedTemplate: string }, itemId?: string
     ) => React.ReactElement<{ children: React.ReactNode }>;
 }
 
@@ -112,12 +112,27 @@ describe('SearchFiltersWebPart filter field suggestions', () => {
     it('uses the Type field cell when SharePoint has no available result fields', () => {
         const field = getField([source('SharePointSearch')]);
         const onUpdate = jest.fn();
-        const element = field.onCustomRender(field, '', onUpdate, { filterName: '', selectedTemplate: 'TypeFilterTemplate' });
+        const element = field.onCustomRender(field, '', onUpdate, { filterName: '', selectedTemplate: 'TypeFilterTemplate' }, 'row-1');
         if (!React.isValidElement<ITypeFilterFieldCellProps>(element)) {
             throw new Error('Expected the Type field cell');
         }
         expect(element.type).toBe(TypeFilterFieldCell);
         expect(element.props).toMatchObject({ suggestedName: 'type', typeLabel: 'Type', onUpdate });
+    });
+
+    it('reserves different names for Type rows before the collection is applied', () => {
+        const field = getField([source('SharePointSearch')]);
+        const item = { filterName: '', selectedTemplate: 'TypeFilterTemplate' };
+        const render = (id: string): React.ReactElement<ITypeFilterFieldCellProps> => {
+            const element = field.onCustomRender(field, '', jest.fn(), item, id);
+            if (!React.isValidElement<ITypeFilterFieldCellProps>(element)) {
+                throw new Error('Expected the Type field cell');
+            }
+            return element;
+        };
+        expect(render('row-1').props.suggestedName).toBe('type');
+        expect(render('row-2').props.suggestedName).toBe('type2');
+        expect(render('row-1').props.suggestedName).toBe('type');
     });
 
     it.each(['StaticPeopleTemplate', 'custom-control'])('keeps a text input for %s when there are no result fields', template => {
@@ -134,11 +149,18 @@ describe('SearchFiltersWebPart filter field suggestions', () => {
 
     it.each([
         { sources: [] },
-        { sources: [source('MicrosoftSearch')] },
-        { sources: [source('SharePointSearch'), source('MicrosoftSearch')] },
-        { sources: [source('SharePointSearch'), undefined] }
+        { sources: [source('MicrosoftSearch')] }
     ])('keeps the plain field when sources are not exclusively known SharePoint results: $sources', ({ sources }) => {
         expect(getField(sources).type).toBe('string');
+    });
+
+    it.each([
+        [source('SharePointSearch'), source('MicrosoftSearch')],
+        [source('SharePointSearch'), undefined]
+    ])('supports Type field naming with mixed connected sources', (...sources) => {
+        const field = getField(sources);
+        const item = { filterName: '', selectedTemplate: 'TypeFilterTemplate' };
+        expect(field.onCustomRender(field, '', jest.fn(), item, 'row').type).toBe(TypeFilterFieldCell);
     });
 
     it('continues using result fields for non-SharePoint sources', async () => {
@@ -224,6 +246,7 @@ describe('SearchFiltersWebPart loading notifications', () => {
         const part = new TestSearchFiltersWebPart();
         const configuration = [{ filterName: 'type', selectedTemplate: 'TypeFilterTemplate', sortBy, sortDirection }] as never;
         const source = {
+            dataSourceKey: 'SharePointSearch',
             availableFieldsFromResults: [],
             availablefilters: [
                 { filterName: 'filetype', values: [{ name: 'pdf', value: 'pdf', count: 2 }, { name: 'docx', value: 'docx', count: 20 }] },
@@ -234,6 +257,76 @@ describe('SearchFiltersWebPart loading notifications', () => {
         const result = part['mergeFiltersDataFromSources']([{}] as never, configuration);
         const type = result.availablefilters.find(filter => filter.filterName === 'type');
         expect(type.values.map(value => value.value)).toEqual(expected);
+    });
+
+    it('uses only SharePoint refiners for Type values and propagates bucket-limit warnings', () => {
+        const part = new TestSearchFiltersWebPart();
+        const configuration = [{ filterName: 'type', selectedTemplate: 'TypeFilterTemplate' }] as never;
+        const sharePoint = {
+            dataSourceKey: 'SharePointSearch',
+            availableFieldsFromResults: [],
+            availablefilters: [{
+                filterName: 'filetype', values: [{ name: 'docx', value: 'docx', count: 2 }],
+                isMaxBucketsExceeded: true, isEditModeCapApplied: true,
+                returnedValueCount: 100, configuredMaxBuckets: 100
+            }]
+        };
+        const graph = {
+            dataSourceKey: 'MicrosoftSearch', availableFieldsFromResults: [],
+            availablefilters: [{ filterName: 'filetype', values: [{ name: 'docx', value: 'docx', count: 200 }] }]
+        };
+        const properties = [{} as never, {} as never];
+        jest.mocked(DynamicPropertyHelper.tryGetValueSafe).mockImplementation(property => property === properties[0] ? sharePoint : graph);
+        const result = part['mergeFiltersDataFromSources'](properties, configuration);
+        expect(result.availablefilters.find(filter => filter.filterName === 'type')).toMatchObject({
+            values: [expect.objectContaining({ value: 'word', count: 2 })],
+            isMaxBucketsExceeded: true, isEditModeCapApplied: true, returnedValueCount: 100, configuredMaxBuckets: 100
+        });
+    });
+
+    it('uses the Type bucket limit rather than an ordinary FileType limit for the Type warning', () => {
+        const part = new TestSearchFiltersWebPart();
+        const configuration = [{ filterName: 'type', selectedTemplate: 'TypeFilterTemplate' }] as never;
+        const refiner = {
+            filterName: 'filetype', values: [{ name: 'docx', value: 'docx', count: 2 }],
+            isMaxBucketsExceeded: true, returnedValueCount: 100, configuredMaxBuckets: 10,
+            typeRefinerLimitInfo: {
+                isMaxBucketsExceeded: false, returnedValueCount: 100, configuredMaxBuckets: 2000, isEditModeCapApplied: false
+            }
+        };
+        const source = { dataSourceKey: 'SharePointSearch', availableFieldsFromResults: [], availablefilters: [refiner] };
+        jest.mocked(DynamicPropertyHelper.tryGetValueSafe).mockReturnValue(source);
+        const type = part['mergeFiltersDataFromSources']([{}] as never, configuration).availablefilters.find(filter => filter.filterName === 'type');
+        expect(type).not.toHaveProperty('isMaxBucketsExceeded', true);
+        refiner.typeRefinerLimitInfo.isMaxBucketsExceeded = true;
+        expect(part['mergeFiltersDataFromSources']([{}] as never, configuration).availablefilters.find(filter => filter.filterName === 'type'))
+            .toMatchObject({ isMaxBucketsExceeded: true, configuredMaxBuckets: 2000 });
+    });
+
+    it.each(['FileType', 'contentclass', 'contenttypeid'])('keeps each source ordinary %s limit without truncating Type buckets', field => {
+        const part = new TestSearchFiltersWebPart();
+        const configuration = [
+            { filterName: 'type', selectedTemplate: 'TypeFilterTemplate' },
+            { filterName: field, selectedTemplate: 'CheckboxFilterTemplate' }
+        ] as never;
+        const source = (prefix: string) => ({
+            dataSourceKey: 'SharePointSearch', availableFieldsFromResults: [], defaultMaxBuckets: 2,
+            availablefilters: [{
+                filterName: field, configuredMaxBuckets: 2,
+                typeRefinerLimitInfo: { configuredMaxBuckets: 2000, returnedValueCount: 3, isMaxBucketsExceeded: false, isEditModeCapApplied: false },
+                values: ['a', 'b', 'c'].map(value => ({ name: `${prefix}${value}`, value: `${prefix}${value}`, count: 1 }))
+            }]
+        });
+        const sources = [source('one'), source('two')];
+        const properties = [{} as typeof part['_dataSourceDynamicProperties'][number],
+            {} as typeof part['_dataSourceDynamicProperties'][number]];
+        jest.mocked(DynamicPropertyHelper.tryGetValueSafe).mockImplementation(property => sources[properties.indexOf(property)]);
+        const result = part['mergeFiltersDataFromSources'](properties, configuration);
+        expect(result.availablefilters.find(filter => filter.filterName === field).values).toHaveLength(4);
+        expect(sources[0].availablefilters[0].values).toHaveLength(3);
+        if (field === 'FileType') {
+            expect(result.availablefilters.find(filter => filter.filterName === 'type').values).toHaveLength(6);
+        }
     });
 
     describe('selected Type counts on a short results page', () => {
@@ -294,8 +387,7 @@ describe('SearchFiltersWebPart loading notifications', () => {
             ['missing paging data', (source: IDataResultSourceData) => { source.resultPage = undefined; }],
             ['a different filter instance', (source: IDataResultSourceData) => { source.resultPage.filtersInstanceId = 'other'; }],
             ['different selected values', (source: IDataResultSourceData) => { source.resultPage.selectedFilters = []; }],
-            ['loading results', (source: IDataResultSourceData) => { source.isLoading = true; }],
-            ['another data source', (source: IDataResultSourceData) => { source.dataSourceKey = 'MicrosoftSearch'; }]
+            ['loading results', (source: IDataResultSourceData) => { source.isLoading = true; }]
         ])('does not cap on %s', (_description, change) => {
             const source = createSource(50, 3, 5);
             change(source);
