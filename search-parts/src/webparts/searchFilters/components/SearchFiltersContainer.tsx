@@ -103,6 +103,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
     private _isUpdatingDeepLink: boolean = false;
     private _lastProcessedDeepLink: string = '';
     private _pendingDeepLink: boolean = false;
+    private _lastWarnedMissingKqlDeepLink: string = '';
     private _lastWarnedAmbiguousLegacyDeepLink: string | null = null;
     private _nextUpdateDebugEventId: number = 0;
     private _skipNextUiRefreshFromLocalSelection: boolean = false;
@@ -2006,7 +2007,9 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             this.getFiltersDeepLink();
         } else {
             // Initial state
-            this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration);
+            this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration).catch(error =>
+                Log.error('SearchFiltersContainer', error)
+            );
         }
 
         this.ensurePeopleDisplayNameCacheLoaded().catch(() => {
@@ -2732,6 +2735,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         if (!queryString) {
             this._lastProcessedDeepLink = '';
             this._pendingDeepLink = false;
+            this._lastWarnedMissingKqlDeepLink = '';
             return;
         }
 
@@ -2788,20 +2792,26 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                 }).filter(filter => filter.values && filter.values.length > 0);
 
                 if (unresolvedKql) {
-                    if (!this._pendingDeepLink) {
+                    if (this._lastWarnedMissingKqlDeepLink !== queryString) {
                         console.warn('[PnP Modern Search][Search Filters] A deep-link selection requires a query clause from the current provider; waiting for its matching filter value.');
+                        this._lastWarnedMissingKqlDeepLink = queryString;
                         if (this.state.currentUiFilters.length === 0) {
-                            this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration);
+                            this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration).catch(error =>
+                                Log.error('SearchFiltersContainer', error)
+                            );
                         }
                     }
                     this._pendingDeepLink = true;
                     return;
                 }
                 this._pendingDeepLink = false;
+                this._lastWarnedMissingKqlDeepLink = '';
                 if (this.rejectUnsupportedFilterCombination(dataFilters)) {
                     this._lastProcessedDeepLink = queryString;
                     if (this.state.currentUiFilters.length === 0 && !this.hasAppliedFilters(this.state.submittedFilters)) {
-                        this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration);
+                        this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration).catch(error =>
+                            Log.error('SearchFiltersContainer', error)
+                        );
                     }
                     return;
                 }

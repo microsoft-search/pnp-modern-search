@@ -14,7 +14,7 @@ jest.mock('@pnp/modern-search-extensibility', () => ({
     FilterSortType: { ByName: 'ByName', ByCount: 'ByCount' },
     FilterSortDirection: { Ascending: 'Ascending', Descending: 'Descending' }
 }));
-jest.mock('@microsoft/sp-core-library', () => ({ DisplayMode: { Edit: 2, Read: 1 }, Log: { verbose: jest.fn() } }));
+jest.mock('@microsoft/sp-core-library', () => ({ DisplayMode: { Edit: 2, Read: 1 }, Log: { verbose: jest.fn(), error: jest.fn() } }));
 jest.mock('../../../helpers/DataFilterHelper', () => ({
     DataFilterHelper: { getConfigurationForFilter: jest.fn() }
 }));
@@ -43,6 +43,7 @@ jest.mock('@microsoft/sp-lodash-subset', () => ({
 }));
 
 import type { IDataFilter, IDataFilterConfiguration, IDataFilterInternal } from '@pnp/modern-search-extensibility';
+import { Log } from '@microsoft/sp-core-library';
 import { DataFilterHelper } from '../../../helpers/DataFilterHelper';
 import { UrlHelper } from '../../../helpers/UrlHelper';
 import type { IStaticPeopleFilterConfiguration, IStaticPeopleFilterEventInfo } from '../IStaticPeopleFilterConfiguration';
@@ -193,7 +194,7 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
         expect(filters[0].values[0].kql).toBe('filetype:docx');
     });
 
-    it('waits for a trusted custom clause and ignores the URL clause', () => {
+    it('waits for a trusted custom clause and ignores the URL clause', async () => {
         const container = createDeepLinkContainer() as any;
         const configuration = { filterName: 'Custom', selectedTemplate: 'Checkbox', operator: 'or' };
         container.props = {
@@ -201,18 +202,30 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
         };
         container.state = { submittedFilters: [], currentUiFilters: [] };
         container.setState = (next: any, callback: () => void) => { Object.assign(container.state, next); callback?.(); };
-        container.getFiltersToDisplay = jest.fn();
+        const displayError = new Error('Display failed');
+        container.getFiltersToDisplay = jest.fn().mockRejectedValueOnce(displayError).mockResolvedValue(undefined);
         const realUrlHelper = jest.requireActual('../../../helpers/UrlHelper').UrlHelper;
         (UrlHelper.getQueryStringParam as jest.Mock).mockImplementation(realUrlHelper.getQueryStringParam);
         (DataFilterHelper.getConfigurationForFilter as jest.Mock).mockReturnValue(configuration);
         const values = [{ name: 'Custom value', value: 'key', kql: 'untrusted:1', requiresKql: true }];
         globalThis.history.replaceState({}, '', `/?f_${instanceId}=${encodeURIComponent(JSON.stringify([{ filterName: 'Custom', values }]))}`);
         const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+        container.props.isResultsLoading = true;
         container.getFiltersDeepLink();
         expect(container.props.onUpdateFilters).not.toHaveBeenCalled();
         expect(container._pendingDeepLink).toBe(true);
 
+        container.props.isResultsLoading = false;
+        container.getFiltersDeepLink();
+        container.getFiltersDeepLink();
+        expect(warning).toHaveBeenCalledTimes(1);
+        expect(container.getFiltersToDisplay).toHaveBeenCalledTimes(1);
+        expect(container.props.onUpdateFilters).not.toHaveBeenCalled();
+
         container.props.availableFilters = [{ filterName: 'Custom', values: [{ name: 'Custom value', value: 'key', count: 1, kql: 'trusted:1' }] }];
+        await Promise.resolve();
+        expect(Log.error).toHaveBeenCalledWith('SearchFiltersContainer', displayError);
+
         container.getFiltersDeepLink();
         expect(container.state.submittedFilters[0].values[0]).toMatchObject({ value: 'key', kql: 'trusted:1' });
         expect(container.state.submittedFilters[0].values[0]).not.toHaveProperty('requiresKql');
