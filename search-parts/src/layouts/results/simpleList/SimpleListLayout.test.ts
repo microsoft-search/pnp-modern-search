@@ -21,6 +21,43 @@ jest.mock('CommonStrings', () => ({
 }), { virtual: true });
 
 import { AdaptiveCardsSimpleListLayout, SimpleListLayout } from './SimpleListLayout';
+import { Template } from 'adaptivecards-templating';
+
+function findIconText(value: unknown): string | undefined {
+    if (!value || typeof value !== 'object') {
+        return undefined;
+    }
+
+    for (const [key, nested] of Object.entries(value)) {
+        if (key === 'text' && typeof nested === 'string' && nested.includes('<pnp-iconfile')) {
+            return nested;
+        }
+        const found = findIconText(nested);
+        if (found) {
+            return found;
+        }
+    }
+    return undefined;
+}
+
+describe('Type result icon templates', () => {
+    it.each([
+        ['simple list', require('./simple-list.json')],
+        ['custom', require('../custom/results-custom.json')]
+    ])('passes the configured content class in %s', (_name, card) => {
+        const iconText = findIconText(card);
+        expect(iconText).toBeDefined();
+        const template = new Template({ rows: [{ $data: '${$root.data.items}', text: iconText }] });
+        const expand = (slots: Record<string, string>, item: Record<string, string>) =>
+            template.expand({ $root: { slots, data: { items: [item] } } }).rows[0].text;
+
+        expect(expand({ FileType: 'FileType', contentclass: 'ClassField' }, {
+            FileType: 'aspx', ClassField: 'STS_List_GenericList'
+        })).toContain("data-content-class='STS_List_GenericList'");
+        expect(expand({ FileType: 'FileType' }, { FileType: 'docx' }))
+            .toContain("data-content-class=''");
+    });
+});
 
 describe('Simple List export settings', () => {
     afterEach(() => {

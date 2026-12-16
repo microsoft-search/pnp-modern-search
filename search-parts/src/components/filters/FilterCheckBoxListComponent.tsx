@@ -2,7 +2,7 @@ import * as React from 'react';
 import { BaseWebComponent, IDataFilterInfo, IDataFilterValueInfo, ExtensibilityConstants } from '@pnp/modern-search-extensibility';
 import * as ReactDOM from 'react-dom';
 import { Checkbox, ChoiceGroup, ICheckboxProps, IChoiceGroupOption, IChoiceGroupOptionProps, ITheme, List, Text, getTheme, Icon } from '@fluentui/react';
-import { getFileTypeIconAsUrl, FileTypeIconSize, IFileTypeIconOptions, FileTypeIconMap } from '@fluentui/react-file-type-icons';
+import { getFileTypeIconAsUrl, FileIconType, FileTypeIconSize, IFileTypeIconOptions, FileTypeIconMap } from '@fluentui/react-file-type-icons';
 import { IReadonlyTheme } from '@microsoft/sp-component-base';
 import { TaxonomyHelper } from '../../helpers/TaxonomyHelper';
 import { ThemeVariantHelper } from '../../helpers/ThemeVariantHelper';
@@ -17,6 +17,13 @@ import styles from './FilterCheckBoxListComponent.module.scss';
 const fluentFileTypeExtensions: string[] = Object.keys(FileTypeIconMap).reduce((extensions: string[], iconName: string) => {
     return extensions.concat(FileTypeIconMap[iconName].extensions || []);
 }, []);
+
+const specialFileTypeIcons = new Map<string, FileIconType>([
+    ['docset', FileIconType.docset],
+    ['splist', FileIconType.list],
+    ['listitem', FileIconType.listItem],
+    ['sponews', FileIconType.news]
+]);
 
 /**
  * A single refiner value to render in the list
@@ -60,7 +67,7 @@ export interface IFilterCheckBoxListValue {
     kql?: string;
 
     /**
-     * A file extension (ex: 'docx') or a Fluent UI icon name (ex: 'Home') shown before the name
+     * A file extension, special file type, or Fluent UI icon name shown before the name.
      */
     icon?: string;
 }
@@ -86,6 +93,11 @@ export interface IFilterCheckBoxListProps {
      * Indicate if the filter is configured as multi values
      */
     isMulti?: boolean;
+
+    /**
+     * Use the icon and a selected-row highlight instead of a radio indicator for Type filters.
+     */
+    isTypeFilter?: boolean;
 
     /**
      * If the values should show the associated count
@@ -222,13 +234,20 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                 disabled: value.disabled,
                 styles: {
                     field: {
-                        color: this._getValueColor(value)
+                        color: this._getValueColor(value),
+                        ...(this.props.isTypeFilter ? {
+                            backgroundColor: this.state.selectedValues.indexOf(value.value) !== -1
+                                ? this.props.themeVariant?.semanticColors?.listItemBackgroundChecked ?? '#edebe9'
+                                : 'transparent',
+                            borderRadius: 2,
+                            padding: '4px 8px'
+                        } : {})
                     }
                 },
                 onRenderLabel: () => this._renderValueLabel(value, label),
                 onRenderField: (fieldProps?: IChoiceGroupOption & IChoiceGroupOptionProps, defaultRender?: (props?: IChoiceGroupOption & IChoiceGroupOptionProps) => JSX.Element | null) => {
                     return (
-                        <div className='filter--value' title={this._getValueTitle(value, label)}>
+                        <div className={`filter--value ${this.props.isTypeFilter ? styles.typeRow : ''}`} title={this._getValueTitle(value, label)}>
                             <span className={styles.choiceField}>{defaultRender(fieldProps)}</span>
                             {this._renderCount(value)}
                         </div>
@@ -253,7 +272,20 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                                 '.ms-ChoiceField': {
                                     marginTop: 0,
                                     padding: '7px 0 7px 10px'
-                                }
+                                },
+                                ...(this.props.isTypeFilter ? {
+                                    '.ms-ChoiceField-wrapper': {
+                                        flex: '1 1 auto',
+                                        minWidth: 0
+                                    },
+                                    '.ms-ChoiceField-field::before, .ms-ChoiceField-field::after': {
+                                        display: 'none'
+                                    },
+                                    '.ms-ChoiceField-input:focus-visible + .filter--value .ms-ChoiceField-field': {
+                                        outline: '2px solid currentColor',
+                                        outlineOffset: '2px'
+                                    }
+                                } : {})
                             }
                         }
                     }}
@@ -271,11 +303,12 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
         const label = this._getDisplayLabel(value);
 
         return (
-            <div className='filter--value' title={this._getValueTitle(value, label)}>
+            <div className={`filter--value ${this.props.isTypeFilter ? styles.typeRow : ''}`} title={this._getValueTitle(value, label)}>
                 <Checkbox
                     styles={{
                         root: {
-                            padding: 10
+                            padding: 10,
+                            ...(this.props.isTypeFilter ? { flex: '1 1 auto', minWidth: 0 } : {})
                         },
                         label: {
                             width: '100%'
@@ -339,8 +372,7 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
     }
 
     /**
-     * Renders the icon of a value. A file extension is rendered with the Fluent UI file type icons,
-     * anything else is rendered as a Fluent UI icon name.
+     * Renders file type icons from Fluent UI or a named Fluent UI icon.
      */
     private _renderIcon(value: IFilterCheckBoxListValue): JSX.Element {
         if (!value?.icon) {
@@ -349,14 +381,19 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
 
         const iconSize = 16;
         const extension = `${value.icon}`.toLowerCase();
+        const specialType = this.props.isTypeFilter && value.icon === 'Folder'
+            ? FileIconType.folder
+            : this.props.isTypeFilter && value.icon === 'News'
+                ? FileIconType.news
+                : specialFileTypeIcons.get(value.icon);
 
-        // Only a known file extension has a file type icon. Any other value is an icon font name, and
-        // asking for its file type icon would give the generic document icon instead.
-        if (fluentFileTypeExtensions.indexOf(extension) === -1) {
+        if (specialType === undefined && fluentFileTypeExtensions.indexOf(extension) === -1) {
             return <Icon iconName={value.icon} styles={{ root: { flexShrink: 0, fontSize: `${iconSize}px` } }} />;
         }
 
-        const iconOptions: IFileTypeIconOptions = { extension, size: iconSize as FileTypeIconSize };
+        const iconOptions: IFileTypeIconOptions = specialType !== undefined
+            ? { type: specialType, size: iconSize as FileTypeIconSize }
+            : { extension, size: iconSize as FileTypeIconSize };
         const iconUrl = getFileTypeIconAsUrl({ ...iconOptions, imageFileType: 'svg' }, FileTypeIconHelper.getBaseUrl());
 
         if (iconUrl) {
@@ -371,15 +408,28 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
     }
 
     private _renderCount(value: IFilterCheckBoxListValue): JSX.Element {
-        if (!this.props.showCount) {
+        if (!this.props.showCount || (this.props.isTypeFilter && value.count === undefined)) {
             return null;
+        }
+
+        if (this.props.isTypeFilter) {
+            return <span className={styles.count} data-ui-test-id='filterCount' aria-label={value.count.toLocaleString()}>{this._getCountText(value)}</span>;
         }
 
         return <span className={styles.count} data-ui-test-id='filterCount'>({this._getCountText(value)})</span>;
     }
 
     private _getCountText(value: IFilterCheckBoxListValue): string {
-        return value.count === undefined ? '' : `${value.count}`;
+        if (value.count === undefined) {
+            return '';
+        }
+        if (!this.props.isTypeFilter) {
+            return `${value.count}`;
+        }
+        return new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: value.count >= 1000000 ? 1 : 0 })
+            .formatToParts(value.count)
+            .map(part => part.type === 'compact' && /^[km]$/i.test(part.value) ? part.value.toUpperCase() : part.value)
+            .join('');
     }
 
     private _resolveDisplayLabel(label: string): string {
@@ -428,7 +478,9 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
     }
 
     private _getValueTitle(value: IFilterCheckBoxListValue, label: string): string {
-        return this.props.showCount ? `${label} (${this._getCountText(value)})` : label;
+        return this.props.showCount && !(this.props.isTypeFilter && value.count === undefined)
+            ? `${label} (${this.props.isTypeFilter ? value.count.toLocaleString() : this._getCountText(value)})`
+            : label;
     }
 
     private _getValueColor(value: IFilterCheckBoxListValue): string {
@@ -480,6 +532,7 @@ export class FilterCheckBoxListWebComponent extends BaseWebComponent {
 
         const filterCheckBoxList = <FilterCheckBoxList
             {...props}
+            isTypeFilter={this.toBoolean(this.getAttribute('data-is-type-filter'))}
             values={values}
             onChecked={(filterName: string, filterValue: IDataFilterValueInfo) => {
                 // Bubble event through the DOM

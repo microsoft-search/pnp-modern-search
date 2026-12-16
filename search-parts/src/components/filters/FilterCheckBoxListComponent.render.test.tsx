@@ -1,0 +1,289 @@
+/**
+ * Renders the values of the 'Type' filter with the filter check box list, from the refinement buckets
+ * of a search response to the label, count, icon and clause of a rendered category.
+ */
+jest.mock('@pnp/modern-search-extensibility', () => ({
+    BaseWebComponent: class {},
+    FilterComparisonOperator: { Contains: 0 },
+    ExtensibilityConstants: {}
+}));
+jest.mock('./FilterCheckBoxListComponent.module.scss', () => ({}));
+jest.mock('../../helpers/TaxonomyHelper', () => ({
+    TaxonomyHelper: {
+        resolveDisplayLabel: (value: string) => value,
+        extractEmailLikeLabel: () => ''
+    }
+}));
+jest.mock('../../helpers/FileTypeIconHelper', () => ({
+    FileTypeIconHelper: { getBaseUrl: () => 'https://icons' }
+}));
+jest.mock('../../helpers/ThemeVariantHelper', () => ({ ThemeVariantHelper: {} }));
+jest.mock('../../helpers/BusyCursorHelper', () => ({
+    BusyCursorHelper: { setImmediateProgressCursor: () => { /* no cursor in a test */ } }
+}));
+jest.mock('@fluentui/react-file-type-icons', () => ({
+    getFileTypeIconAsUrl: (options: { extension?: string; type?: number }) => `https://icons/${options.extension || ({ 1: 'docset', 2: 'folder', 4: 'listitem', 8: 'sponews', 13: 'splist' } as { [key: number]: string })[options.type]}.svg`,
+    FileIconType: { docset: 1, folder: 2, listItem: 4, news: 8, list: 13 },
+    FileTypeIconMap: {
+        document: { extensions: ['docx', 'pdf', 'zip', 'eml', 'aspx', 'vsdx', 'md'] },
+        oneNote: { extensions: ['one'] }
+    },
+    FileTypeIconSize: { small: 16 }
+}));
+jest.mock('@fluentui/react', () => {
+    const react = jest.requireActual<typeof import('react')>('react');
+    return {
+        Checkbox: () => null,
+        ChoiceGroup: () => null,
+        List: () => null,
+        Icon: () => null,
+        Text: (props: { children?: React.ReactNode }) => react.createElement('span', null, props.children),
+        getTheme: () => ({})
+    };
+});
+
+import * as React from 'react';
+import type { IDataFilterResult, IDataFilterResultValue } from '@pnp/modern-search-extensibility';
+import { FilterCheckBoxList, IFilterCheckBoxListValue } from './FilterCheckBoxListComponent';
+import { buildTypeFilterResult, TypeCategories } from '../../helpers/TypeRefinementMapping';
+
+interface IRenderedCheckBox {
+    props: {
+        label?: string;
+        title?: string;
+        onChange?: (ev: unknown, checked: boolean) => void;
+        onRenderLabel?: (props: unknown) => React.ReactNode;
+    };
+}
+
+// A response of a few buckets per property, shaped like the refinement results of the search API
+const refinementResults: IDataFilterResult[] = [
+    {
+        filterName: 'filetype',
+        values: [
+            { name: 'docx', value: 'docx', count: 120 },
+            { name: 'pdf', value: 'pdf', count: 30 },
+            { name: 'zip', value: 'zip', count: 20 },
+            { name: 'eml', value: 'eml', count: 10 },
+            { name: 'vsdx', value: 'vsdx', count: 8 },
+            { name: 'md', value: 'md', count: 7 },
+            { name: 'aspx', value: 'aspx', count: 1300 }
+        ]
+    },
+    {
+        filterName: 'contenttypeid',
+        values: [
+            { name: '0x01200001', value: '0x01200001', count: 3 },
+            { name: '0x0120D52001', value: '0x0120D52001', count: 2 }
+        ]
+    },
+    {
+        filterName: 'contentclass',
+        values: [
+            { name: 'STS_Web', value: 'STS_Web', count: 5 },
+            { name: 'STS_List_GenericList', value: 'STS_List_GenericList', count: 3 },
+            { name: 'STS_ListItem_GenericList', value: 'STS_ListItem_GenericList', count: 2 }
+        ]
+    },
+    {
+        filterName: 'promotedstate',
+        values: [
+            { name: 'Less than 1', value: 'range(min, 1)', count: 9000 },
+            { name: '2 and up', value: 'range(2, max, to="le")', count: 1200 }
+        ]
+    }
+];
+
+const categoryNames = TypeCategories.reduce((names: { [key: string]: string }, category) => {
+    names[category.locKey] = category.locKey;
+    return names;
+}, {});
+
+const categoryOf = (key: string): IFilterCheckBoxListValue => {
+    const values: IFilterCheckBoxListValue[] = buildTypeFilterResult(refinementResults, categoryNames, 'type')
+        .values.map((value: IDataFilterResultValue) => ({
+            name: value.name,
+            value: value.value,
+            selected: false,
+            disabled: false,
+            count: value.count,
+            kql: value.kql,
+            icon: value.icon
+        }));
+
+    return values.filter(value => value.value === key)[0];
+};
+
+function collect(element: any, predicate: (element: any) => boolean, found: any[] = []): any[] {
+    if (!element || typeof element === 'string' || typeof element === 'number' || typeof element === 'boolean') {
+        return found;
+    }
+
+    if (Array.isArray(element)) {
+        element.forEach(child => collect(child, predicate, found));
+        return found;
+    }
+
+    if (predicate(element)) {
+        found.push(element);
+    }
+
+    collect(element.props?.children, predicate, found);
+    return found;
+}
+
+function renderCell(value: IFilterCheckBoxListValue, onChecked: jest.Mock, isTypeFilter = false): any {
+    const component = new FilterCheckBoxList({
+        filterName: 'type',
+        displayName: 'Type',
+        isMulti: true,
+        isTypeFilter,
+        showCount: true,
+        values: [value],
+        onChecked
+    });
+
+    return component['_onRenderCheckBoxCell'](value);
+}
+
+function checkBoxOf(rendered: any): IRenderedCheckBox {
+    return collect(rendered, element => typeof element.props?.onRenderLabel === 'function')[0] as IRenderedCheckBox;
+}
+
+function iconsOf(rendered: any): { iconName?: string; imageProps?: { src?: string } }[] {
+    const checkBox = checkBoxOf(rendered);
+    return collect(checkBox.props.onRenderLabel(checkBox.props), element => !!element.props && !!(element.props.iconName || element.props.imageProps))
+        .map(element => element.props);
+}
+
+function countOf(rendered: any): string {
+    return collect(rendered, element => element.props?.['data-ui-test-id'] === 'filterCount')
+        .map(element => Array.isArray(element.props.children) ? element.props.children.join('') : `${element.props.children}`)[0];
+}
+
+describe('Type filter values in the check box list', () => {
+
+    it('builds one value per category from the refinement buckets', () => {
+        const typeFilter = buildTypeFilterResult(refinementResults, categoryNames, 'type');
+
+        expect(typeFilter.values.map(value => value.value)).toEqual(['word', 'visio', 'pdf', 'archive', 'email', 'markdown', 'site', 'page', 'news', 'list', 'listitem', 'folder', 'documentset']);
+    });
+
+    it('renders a category with its name, count and file type icon', () => {
+        const rendered = renderCell(categoryOf('word'), jest.fn());
+
+        expect(checkBoxOf(rendered).props.label).toBe('Word');
+        expect(countOf(rendered)).toBe('(120)');
+        expect(iconsOf(rendered).filter(icon => icon.imageProps?.src === 'https://icons/docx.svg').length).toBe(1);
+    });
+
+    it('renders a category with an icon of the icon font', () => {
+        const rendered = renderCell(categoryOf('site'), jest.fn());
+
+        expect(checkBoxOf(rendered).props.label).toBe('Site');
+        expect(countOf(rendered)).toBe('(5)');
+        expect(iconsOf(rendered).filter(icon => icon.iconName === 'Home').length).toBe(1);
+    });
+
+    it('uses the color ZIP file icon for Archive', () => {
+        const rendered = renderCell(categoryOf('archive'), jest.fn());
+
+        expect(iconsOf(rendered).filter(icon => icon.imageProps?.src === 'https://icons/zip.svg').length).toBe(1);
+    });
+
+    it('uses the same folder file icon as search results for Type values', () => {
+        const rendered = renderCell(categoryOf('folder'), jest.fn(), true);
+
+        expect(iconsOf(rendered)).toEqual([
+            expect.objectContaining({ imageProps: expect.objectContaining({ src: 'https://icons/folder.svg', width: '16px', height: '16px' }) })
+        ]);
+    });
+
+    it('sends the notebook exclusion when Folder is selected', () => {
+        const onChecked = jest.fn();
+        const rendered = renderCell(categoryOf('folder'), onChecked, true);
+
+        checkBoxOf(rendered).props.onChange({}, true);
+
+        expect(onChecked).toHaveBeenCalledWith('type', expect.objectContaining({
+            value: 'folder',
+            kql: expect.stringContaining('NOT htmlfiletype:"OneNote.Notebook"')
+        }));
+    });
+
+    it.each([
+        ['email', 'eml'],
+        ['visio', 'vsdx'],
+        ['documentset', 'docset'],
+        ['list', 'splist'],
+        ['listitem', 'listitem'],
+        ['page', 'aspx']
+    ])('uses the color file icon for %s', (category, icon) => {
+        const rendered = renderCell(categoryOf(category), jest.fn());
+
+        expect(iconsOf(rendered).filter(item => item.imageProps?.src === `https://icons/${icon}.svg`).length).toBe(1);
+    });
+
+    it('uses the Markdown icon for Markdown', () => {
+        expect(iconsOf(renderCell(categoryOf('markdown'), jest.fn()))).toEqual([
+            expect.objectContaining({ iconName: 'MarkDownLanguage' })
+        ]);
+    });
+
+    it('renders news counted from the numeric bucket', () => {
+        const rendered = renderCell(categoryOf('news'), jest.fn(), true);
+
+        expect(checkBoxOf(rendered).props.label).toBe('News');
+        expect(iconsOf(rendered)).toEqual([
+            expect.objectContaining({ imageProps: expect.objectContaining({ src: 'https://icons/sponews.svg', width: '16px', height: '16px' }) })
+        ]);
+        expect(iconsOf(renderCell({ ...categoryOf('news'), icon: 'News' }, jest.fn(), true))).toEqual(iconsOf(rendered));
+    });
+
+    it('renders compact counts with a full accessible value for Type filters', () => {
+        const count = 5900000;
+        const rendered = renderCell({ ...categoryOf('word'), count }, jest.fn(), true);
+        const countElement = collect(rendered, element => element.props?.['data-ui-test-id'] === 'filterCount')[0];
+
+        expect(countOf(rendered)).toBe(new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(count).replace(/[km]$/i, suffix => suffix.toUpperCase()));
+        expect(countElement.props['aria-label']).toBe(count.toLocaleString());
+        expect(rendered.props.title).toContain(count.toLocaleString());
+        expect(countOf(renderCell({ ...categoryOf('word'), count: 693400 }, jest.fn(), true)))
+            .toBe(new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 0 }).format(693400).replace(/[km]$/i, suffix => suffix.toUpperCase()));
+    });
+
+    it('does not render a missing Type count', () => {
+        expect(countOf(renderCell(categoryOf('documentset'), jest.fn(), true))).toBeUndefined();
+    });
+
+    it('sends the clause of the category when it is selected', () => {
+        const onChecked = jest.fn();
+        const rendered = renderCell(categoryOf('word'), onChecked);
+
+        checkBoxOf(rendered).props.onChange({}, true);
+
+        expect(onChecked).toHaveBeenCalledWith('type', expect.objectContaining({
+            value: 'word',
+            kql: 'filetype:doc OR filetype:docm OR filetype:docx OR filetype:dot OR filetype:dotm OR filetype:dotx'
+        }));
+    });
+
+    it('hides the radio decoration only for the Type filter and highlights the selected value', () => {
+        const word = { ...categoryOf('word'), selected: true };
+        const create = (isTypeFilter: boolean): any => {
+            const component = new FilterCheckBoxList({
+                filterName: 'type',
+                isTypeFilter,
+                values: [word],
+                onChecked: jest.fn()
+            });
+            return component['_renderChoiceGroup']().props.children[1];
+        };
+        const typeGroup = create(true);
+        const regularGroup = create(false);
+
+        expect(typeGroup.props.options[0].styles.field.backgroundColor).toBe('#edebe9');
+        expect(typeGroup.props.styles.root.selectors['.ms-ChoiceField-field::before, .ms-ChoiceField-field::after'].display).toBe('none');
+        expect(regularGroup.props.styles.root.selectors['.ms-ChoiceField-field::before, .ms-ChoiceField-field::after']).toBeUndefined();
+    });
+});

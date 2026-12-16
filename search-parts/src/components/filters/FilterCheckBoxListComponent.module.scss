@@ -22,3 +22,17 @@
 .count {
     flex-shrink: 0;
 }
+
+.typeRow {
+    width: 100%;
+
+    .choiceField {
+        flex: 1 1 auto;
+    }
+
+    .count {
+        margin-inline-start: auto;
+        padding-inline-end: 8px;
+        text-align: end;
+    }
+}

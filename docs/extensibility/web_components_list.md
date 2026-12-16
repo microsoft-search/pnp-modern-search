@@ -35,6 +35,8 @@ Here are the list of all **reusable** web components you can use to customize yo
 | --------- | ----------- |
 |**data-extension**|The file extension to render.
 |**data-is-container**|If `true` or `1`, the icon will be a folder.
+|**data-content-class**|The SharePoint content class. Generic lists and list items use their corresponding icons.
+|**data-promoted-state**|The SharePoint promoted state. Values `1` and `2` use the News icon.
 |**data-size**|The size of the icon to display.
 
 ## `<pnp-documentcard>`

@@ -25,6 +25,7 @@ import { ISearchFiltersTemplateContext } from '../../../models/common/ITemplateC
 import type { IFilterValueWithDisplayLabel } from '../../../models/dynamicData/IDataFilterSourceData';
 import { DisplayMode, Log } from '@microsoft/sp-core-library';
 import { DataFilterHelper } from '../../../helpers/DataFilterHelper';
+import { compareTypeFilterValues } from '../../../helpers/TypeRefinementMapping';
 import { TaxonomyHelper } from '../../../helpers/TaxonomyHelper';
 import { UrlHelper } from '../../../helpers/UrlHelper';
 import { BuiltinFilterTemplates } from '../../../layouts/AvailableTemplates';
@@ -1098,9 +1099,17 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         };
     }
 
-    private getZeroResultValues(currentUiFilters: IDataFilterInternal[], selectedFilterIdx: number, filterConfiguration: IHierarchicalFilterConfiguration): IDataFilterValueInternal[] {
+    private getZeroResultValues(currentUiFilters: IDataFilterInternal[], selectedFilterIdx: number, filterConfiguration: IDataFilterConfiguration): IDataFilterValueInternal[] {
         if (selectedFilterIdx === -1) {
             return [];
+        }
+
+        if (filterConfiguration.selectedTemplate === BuiltinFilterTemplates.Type) {
+            const submittedValues = this.state.submittedFilters.filter(filter => filter.filterName === currentUiFilters[selectedFilterIdx].filterName)
+                .flatMap(filter => filter.values.map(value => `${value.value}`));
+            return currentUiFilters[selectedFilterIdx].values
+                .filter(value => value.selected || submittedValues.includes(`${value.value}`))
+                .map(value => ({ ...value, count: undefined }));
         }
 
         return currentUiFilters[selectedFilterIdx].values.map(value => {
@@ -1346,6 +1355,8 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
         const updatedValue = selectedFilterValues[valueIdx];
         updatedValue.count = availableValue.count;
+        updatedValue.kql = availableValue.kql ?? updatedValue.kql;
+        updatedValue.icon = availableValue.icon ?? updatedValue.icon;
 
         const resolvedAvailableName = this.resolveFilterDisplayName(availableValue.name, `${availableValue.value}`, selectedTemplate);
         const currentNameIsToken = this.isTokenDisplayName(updatedValue.name);
@@ -1380,7 +1391,9 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     selectedOnce: false,
                     disabled: false,
                     value: availableValue.value,
-                    count: availableValue.count
+                    count: availableValue.count,
+                    kql: availableValue.kql,
+                    icon: availableValue.icon
                 };
             }
 
@@ -1388,7 +1401,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         }).filter(value => !hasReadableDisplayValue || !this.isTaxonomyTokenDisplayValue(value.name));
     }
 
-    private appendAdditionalSelectedValues(values: IDataFilterValueInternal[], currentUiFilters: IDataFilterInternal[], selectedFilterIdx: number): IDataFilterValueInternal[] {
+    private appendAdditionalSelectedValues(values: IDataFilterValueInternal[], currentUiFilters: IDataFilterInternal[], selectedFilterIdx: number, selectedTemplate?: string): IDataFilterValueInternal[] {
         if (selectedFilterIdx === -1) {
             return values;
         }
@@ -1403,7 +1416,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                 : false;
 
             if (!hasRawMatch && !hasTaxonomyMatch && value.selected) {
-                return value;
+                return selectedTemplate === BuiltinFilterTemplates.Type ? { ...value, count: undefined } : value;
             }
 
             return null;
@@ -1614,7 +1627,10 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
         const { selectedFilterIdx, selectedFilterValues, selectedValueIndexByRaw } = this.getSelectedFilterUiContext(currentUiFilters, availableFilter, filterConfiguration);
         let values = this.buildDisplayValues(availableFilter, currentUiFilters, selectedFilterIdx, selectedFilterValues, selectedValueIndexByRaw, filterConfiguration);
-        values = this.appendAdditionalSelectedValues(values, currentUiFilters, selectedFilterIdx);
+        values = this.appendAdditionalSelectedValues(values, currentUiFilters, selectedFilterIdx, filterConfiguration.selectedTemplate);
+        if (filterConfiguration.selectedTemplate === BuiltinFilterTemplates.Type) {
+            values.sort((left, right) => compareTypeFilterValues(left, right, filterConfiguration.sortBy, filterConfiguration.sortDirection));
+        }
 
         const selectionState = this.getFilterSelectionState(availableFilter, values, currentUiFilters, selectedFilterIdx);
 
@@ -1722,7 +1738,12 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             }
 
             const existingValue = updatedUiFilters[filterIdx].values[valueIdx];
-            updatedUiFilters = update(updatedUiFilters, { [filterIdx]: { values: { [valueIdx]: { $set: { ...filterValueInternal, count: existingValue.count } } } } });
+            updatedUiFilters = update(updatedUiFilters, { [filterIdx]: { values: { [valueIdx]: { $set: {
+                ...filterValueInternal,
+                count: existingValue.count,
+                kql: filterValueInternal.kql || existingValue.kql,
+                icon: filterValueInternal.icon || existingValue.icon
+            } } } } });
         });
 
         return updatedUiFilters;
@@ -1733,17 +1754,19 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         if (updatedFilterIdx === -1) {
             return;
         }
-
         const updatedFilter = currentUiFilters[updatedFilterIdx];
-        updatedFilter.values = updatedFilter.values.slice().sort((left, right) => {
-            if (left.selected !== right.selected) {
-                return left.selected ? -1 : 1;
-            }
+        const filterConfiguration = this.props?.filtersConfiguration?.find(configuration => configuration.filterName === filterName);
+        updatedFilter.values = updatedFilter.selectedTemplate === BuiltinFilterTemplates.Type
+            ? updatedFilter.values.slice().sort((left, right) => compareTypeFilterValues(left, right, filterConfiguration?.sortBy, filterConfiguration?.sortDirection))
+            : updatedFilter.values.slice().sort((left, right) => {
+                if (left.selected !== right.selected) {
+                    return left.selected ? -1 : 1;
+                }
 
-            const leftLabel = `${left.name ?? left.value ?? ''}`;
-            const rightLabel = `${right.name ?? right.value ?? ''}`;
-            return leftLabel.localeCompare(rightLabel);
-        });
+                const leftLabel = `${left.name ?? left.value ?? ''}`;
+                const rightLabel = `${right.name ?? right.value ?? ''}`;
+                return leftLabel.localeCompare(rightLabel);
+            });
 
         const currentSelectedValuesInUiForFilter = updatedFilter.values
             .filter(value => value.selected)
@@ -2065,15 +2088,15 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         // Keep selected or committed filters visible when results omit them, including pending removals before Apply.
         currentUiFilters.forEach(uiFilter => {
             const isStillAvailable = updatedFilters.some(filter => filter.filterName === uiFilter.filterName);
-            const isConfigured = filtersConfiguration.some(configuration => configuration.filterName === uiFilter.filterName);
-            const hasSubmittedValues = this.state.submittedFilters.some(filter =>
-                filter.filterName === uiFilter.filterName && filter.values.length > 0
-            );
-            if (!isStillAvailable && isConfigured && (uiFilter.values?.some(value => value.selected) || hasSubmittedValues)) {
+            const filterConfiguration = filtersConfiguration.find(configuration => configuration.filterName === uiFilter.filterName);
+            const hasSubmittedValues = this.state.submittedFilters.some(filter => filter.filterName === uiFilter.filterName && filter.values.length > 0);
+            if (!isStillAvailable && filterConfiguration && (uiFilter.values?.some(value => value.selected) || hasSubmittedValues)) {
                 const retainedFilter = cloneDeep(uiFilter);
-                retainedFilter.values.forEach(value => {
-                    value.count = 0;
-                });
+                if (filterConfiguration.selectedTemplate === BuiltinFilterTemplates.Type) {
+                    retainedFilter.values = this.getZeroResultValues([retainedFilter], 0, filterConfiguration);
+                } else {
+                    retainedFilter.values.forEach(value => { value.count = 0; });
+                }
                 updatedFilters.push(retainedFilter);
             }
         });

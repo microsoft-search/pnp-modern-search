@@ -275,21 +275,34 @@ describe('DataFilterHelper.appendKqlCondition', () => {
     it('adds the condition to a query template that already restricts the query', () => {
         const result = DataFilterHelper.appendKqlCondition('{searchTerms} path:https://contoso', 'report', 'filetype:pdf');
 
-        expect(result.queryTemplate).toBe('{searchTerms} path:https://contoso AND (filetype:pdf)');
+        expect(result.queryTemplate).toBe('({searchTerms} path:https://contoso) AND (filetype:pdf)');
         expect(result.queryText).toBe('report');
     });
 
-    it('adds the condition to the query text when the template only holds the search terms', () => {
+    it('adds the condition to the template without changing query text', () => {
         const result = DataFilterHelper.appendKqlCondition('{searchTerms}', 'report', 'filetype:pdf');
 
-        expect(result.queryTemplate).toBe('{searchTerms}');
-        expect(result.queryText).toBe('report AND (filetype:pdf)');
+        expect(result.queryTemplate).toBe('({searchTerms}) AND (filetype:pdf)');
+        expect(result.queryText).toBe('report');
     });
 
-    it('makes the condition the whole query when nothing else restricts it', () => {
-        const result = DataFilterHelper.appendKqlCondition('{searchTerms}', '*', 'filetype:pdf');
+    it.each(['', '{searchTerms}'])('preserves search terms when the template is %j', template => {
+        const result = DataFilterHelper.appendKqlCondition(template, 'cats OR dogs', 'filetype:pdf');
+        expect(result).toEqual({ queryTemplate: '({searchTerms}) AND (filetype:pdf)', queryText: 'cats OR dogs' });
+    });
 
-        expect(result.queryTemplate).toBe('{searchTerms}');
-        expect(result.queryText).toBe('(filetype:pdf)');
+    it('does not insert search terms into a wildcard-only template', () => {
+        expect(DataFilterHelper.appendKqlCondition('*', 'report', 'filetype:pdf'))
+            .toEqual({ queryTemplate: '(filetype:pdf)', queryText: 'report' });
+    });
+
+    it.each(['', '*'])('uses only the condition when search text is %j', text => {
+        expect(DataFilterHelper.appendKqlCondition('{searchTerms}', text, 'filetype:pdf'))
+            .toEqual({ queryTemplate: '(filetype:pdf)', queryText: text });
+    });
+
+    it('groups an OR template before adding a condition', () => {
+        expect(DataFilterHelper.appendKqlCondition('{searchTerms} OR filetype:docx', 'cats', 'filetype:pdf').queryTemplate)
+            .toBe('({searchTerms} OR filetype:docx) AND (filetype:pdf)');
     });
 });

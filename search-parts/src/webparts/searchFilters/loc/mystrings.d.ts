@@ -124,6 +124,7 @@ declare interface ISearchFiltersWebPartStrings {
         Word: string;
         Excel: string;
         PowerPoint: string;
+        Visio: string;
         OneNote: string;
         Pdf: string;
         Image: string;
@@ -134,6 +135,7 @@ declare interface ISearchFiltersWebPartStrings {
         Design: string;
         Font: string;
         Text: string;
+        Markdown: string;
         Code: string;
         WebPage: string;
         Site: string;

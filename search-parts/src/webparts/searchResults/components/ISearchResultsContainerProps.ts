@@ -6,6 +6,7 @@ import { PageContext } from "@microsoft/sp-page-context";
 import { ServiceScope } from "@microsoft/sp-core-library";
 import { IWebPartTitleProps } from "@pnp/spfx-controls-react/lib/WebPartTitle";
 import * as React from 'react';
+import { IResultPageInfo } from '../../../models/dynamicData/IDataResultSourceData';
 
 export interface ISearchResultsContainerProps {
 
@@ -65,7 +66,7 @@ export interface ISearchResultsContainerProps {
   /**
    * Handler when the data have been retrieved from the source. Useful to list all available fields from the source.
    */
-  onDataRetrieved: (availableDataSourceFields: string[], filters?: IDataFilterResult[], pageNumber?: number) => void;
+  onDataRetrieved: (availableDataSourceFields: string[], filters?: IDataFilterResult[], pageNumber?: number, resultPage?: IResultPageInfo, totalCount?: number) => void;
 
   /**
    * Handler when the data source loading state changes.

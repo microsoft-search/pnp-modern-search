@@ -201,6 +201,8 @@ export interface IDetailsListComponentProps {
    */
   isContainerField?: string;
 
+  contentClassField?: string;
+
   /**
    * Enble the filtering on the columns
    */
@@ -390,7 +392,7 @@ export class DetailsListComponent extends React.Component<
         maxWidth: 16,
         onRender: (item: any) => {
           const contentclass = (
-            ObjectHelper.byPath(item, BuiltinTemplateSlots.ContentClass) + ""
+            ObjectHelper.byPath(item, this.props.contentClassField || BuiltinTemplateSlots.ContentClass) + ""
           ).toLowerCase();
           const fallbackSiteLogo =
             !isEmpty(contentclass) &&
@@ -409,6 +411,8 @@ export class DetailsListComponent extends React.Component<
                 item,
                 this.props.isContainerField
               )}
+              promotedState={ObjectHelper.byPath(item, "PromotedState")}
+              contentClass={contentclass}
               imageUrl={fallbackSiteLogo}
             />
           );

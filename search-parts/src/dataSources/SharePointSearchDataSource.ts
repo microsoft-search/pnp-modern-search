@@ -43,7 +43,7 @@ import { StringHelper } from '../helpers/StringHelper';
 import { AutoCalculatedDataSourceFields, SortableFields } from '../common/Constants';
 import { ObjectHelper } from '../helpers/ObjectHelper';
 import { BuiltinFilterTemplates } from '../layouts/AvailableTemplates';
-import { TypeRefinementFields } from '../helpers/TypeRefinementMapping';
+import { buildTypeRefiners } from '../helpers/TypeRefinementMapping';
 import commonStyles from '../styles/Common.module.scss';
 import { PnPClientStorage } from "@pnp/common/storage";
 
@@ -58,6 +58,13 @@ const EDIT_MODE_REFINER_LIMIT = 100;
  * distinct file types or content type ids.
  */
 const TYPE_REFINER_BUCKET_LIMIT = 2000;
+
+/**
+ * Number of hits per index partition used to compute Type refiners. Lower than the 1 000 000 used by
+ * ordinary refiners because the Type filter asks for multiple refiners. Count accuracy depends on the
+ * query and index; the latency and accuracy tradeoff has not been benchmarked.
+ */
+const TYPE_REFINER_DEEP_HITS = 500;
 
 export enum BuiltinSourceIds {
     Documents = 'e7ec8cee-ded8-43c9-beb5-436b54b31e84',
@@ -1154,7 +1161,10 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                 // properties are requested instead of the name given to the filter.
                 if (filterConfig.selectedTemplate === BuiltinFilterTemplates.Type) {
                     const typeLimit = this.getEffectiveRefinerLimit(filterConfig.maxBuckets || TYPE_REFINER_BUCKET_LIMIT);
-                    return TypeRefinementFields.map(field => `${field}(filter=${typeLimit}/0/*,deephits=1000000)`).join(',');
+                    const selectedTypeValues = (dataContext.filters.selectedFilters || [])
+                        .filter(selected => selected.filterName === filterConfig.filterName)
+                        .reduce((values: string[], selected) => values.concat((selected.values || []).map(value => value.value)), []);
+                    return buildTypeRefiners(typeLimit, TYPE_REFINER_DEEP_HITS, selectedTypeValues);
                 }
 
                 // Special case with Date managed properties
@@ -1219,8 +1229,8 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
             }).join(',');
 
             // Values carrying their own KQL clause (ex: the 'Type' filter) restrict the query itself
-            // instead of the refinement filters. The categories can therefore use operators and
-            // wildcards FQL does not support, and the counts shown are for the query being executed.
+            // instead of the refinement filters. The categories can therefore use queryable
+            // properties that are not refinable, and counts follow the query being executed.
             const kqlFilters = dataContext.filters.selectedFilters.filter(selectedFilter => {
                 return (selectedFilter.values || []).some(value => Boolean(value.kql));
             });
@@ -1236,19 +1246,11 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
 
             // Get refinement filters
             if (dataContext.filters.selectedFilters.length > 0) {
-
-                // Make sure, if we have multiple filters, at least two filters have values to avoid apply an operator ('or','and') on only one condition failing the query.
-                if (dataContext.filters.selectedFilters.length > 1 && dataContext.filters.selectedFilters.filter(selectedFilter => selectedFilter.values.length > 0).length > 1) {
-                    const refinementString = DataFilterHelper.buildFqlRefinementString(dataContext.filters.selectedFilters, this.dayjs).join(',');
-                    if (!isEmpty(refinementString)) {
-                        refinementFilters = refinementFilters.concat([`${dataContext.filters.filterOperator}(${refinementString})`]);
-                    }
-
+                const refinementConditions = DataFilterHelper.buildFqlRefinementString(dataContext.filters.selectedFilters, this.dayjs);
+                if (refinementConditions.length > 1) {
+                    refinementFilters = refinementFilters.concat([`${dataContext.filters.filterOperator}(${refinementConditions.join(',')})`]);
                 } else {
-                    const refinementString = DataFilterHelper.buildFqlRefinementString(dataContext.filters.selectedFilters, this.dayjs);
-                    if (refinementString.length > 0) {
-                        refinementFilters = refinementFilters.concat(refinementString);
-                    }
+                    refinementFilters = refinementFilters.concat(refinementConditions);
                 }
             }
 
@@ -1286,6 +1288,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
         const selectProperties = Array.from(new Set([
             ...this.properties.selectedProperties.filter(Boolean),
             'ListItemID',
+            ...((dataContext.filters?.filtersConfiguration || []).some(filter => filter.selectedTemplate === BuiltinFilterTemplates.Type) ? ['PromotedState'] : []),
         ]));
 
         searchQuery.SelectProperties = selectProperties;

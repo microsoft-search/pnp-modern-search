@@ -77,6 +77,7 @@
                     <pnp-documentcard class="template--card" 
                         data-ui-test-id="resultCard" 
                         data-item="{{JSONstringify item}}" 
+                        data-content-class="{{slot item @root.slots.contentclass}}"
                         data-fields-configuration="{{JSONstringify @root.properties.layoutProperties.documentCardFields}}" 
                         data-enable-preview="{{@root.properties.layoutProperties.enablePreview}}" 
                         data-show-file-icon="{{@root.properties.layoutProperties.showFileIcon}}" 

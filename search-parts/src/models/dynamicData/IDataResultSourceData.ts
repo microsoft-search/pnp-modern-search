@@ -1,5 +1,13 @@
-import { IDataFilterResult } from "@pnp/modern-search-extensibility";
+import { IDataFilter, IDataFilterResult } from "@pnp/modern-search-extensibility";
 import { IExtensibilityConfiguration } from "../common/IExtensibilityConfiguration";
+
+export interface IResultPageInfo {
+    pageNumber: number;
+    pageSize: number;
+    returnedCount: number;
+    filtersInstanceId?: string;
+    selectedFilters?: IDataFilter[];
+}
 
 export interface IDataResultSourceData {
     selectedProperties?: string[];
@@ -41,9 +49,14 @@ export interface IDataResultSourceData {
     selectedItems?: { [key: string]: string }[];
 
     /**
-     * The count of items returned by the getItemCount method of a datasource
+     * The current Results count, adjusted for a short SharePoint Search page when applicable.
      */
     totalCount?: number;
+
+    /**
+     * Paging and filter information from the same response as availablefilters.
+     */
+    resultPage?: IResultPageInfo;
 
     /**
      * The filter data source reference this results web part is connected to (used for bidirectional connection validation)

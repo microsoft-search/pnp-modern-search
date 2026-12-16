@@ -58,7 +58,7 @@
 								{
 									"type": "TextBlock",
 									"wrap": true,
-									"text": "<pnp-iconfile size='32' class='icon' data-extension='${if(empty($root.slots['FileType']),'',if(count(jPath($data, concat('.',$root.slots['FileType']))) > 0, string(first(jPath($data, concat('.',$root.slots['FileType'])))), ''))}'></pnp-iconfile>",
+									"text": "<pnp-iconfile size='32' class='icon' data-extension='${if(empty($root.slots['FileType']),'',if(count(jPath($data, concat('.',$root.slots['FileType']))) > 0, string(first(jPath($data, concat('.',$root.slots['FileType'])))), ''))}' data-content-class='${if(empty($root.slots['contentclass']),'',if(count(jPath($data, concat('.',$root.slots['contentclass']))) > 0, string(first(jPath($data, concat('.',$root.slots['contentclass'])))), ''))}' data-promoted-state='${if(count(jPath($data, '.PromotedState')) > 0, string(first(jPath($data, '.PromotedState'))), '')}'></pnp-iconfile>",
                                     "horizontalAlignment": "left"
 								}
                             ],

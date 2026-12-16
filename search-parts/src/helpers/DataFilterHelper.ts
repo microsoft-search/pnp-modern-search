@@ -305,11 +305,7 @@ export class DataFilterHelper {
     }
 
     /**
-     * Adds a KQL condition to a query, keeping the query valid when it holds no keywords.
-     *
-     * The condition is appended to the query template when that template already restricts the query,
-     * and to the query text otherwise. With neither keywords nor a template, the condition becomes the
-     * whole query, which is what a 'filter only' search needs.
+     * Adds a KQL condition to the query template without changing the query text.
      *
      * @param queryTemplate The resolved query template
      * @param queryText The resolved query text
@@ -322,18 +318,21 @@ export class DataFilterHelper {
         const template = (queryTemplate || '').trim();
         const text = (queryText || '').trim();
 
-        const templateRestricts = !isEmpty(template.replace(/\{searchTerms\}/gi, ''));
         const textRestricts = !isEmpty(text) && text !== '*';
+        const templateOnlySearchTerms = /^\{searchTerms\}$/i.test(template);
 
-        if (templateRestricts) {
-            return { queryTemplate: `${template} AND ${condition}`, queryText };
+        if (template === '*') {
+            return { queryTemplate: condition, queryText };
         }
 
-        if (textRestricts) {
-            return { queryTemplate, queryText: `${text} AND ${condition}` };
+        if (!template || templateOnlySearchTerms) {
+            return {
+                queryTemplate: textRestricts ? `({searchTerms}) AND ${condition}` : condition,
+                queryText
+            };
         }
 
-        return { queryTemplate, queryText: condition };
+        return { queryTemplate: `(${template}) AND ${condition}`, queryText };
     }
 
     private static decodeHexRefinementToken(value: string): string | null {

@@ -6,7 +6,9 @@ jest.mock('SearchFiltersWebPartStrings', () => ({
 jest.mock('CommonStrings', () => ({}), { virtual: true });
 jest.mock('@pnp/modern-search-extensibility', () => ({
     FilterComparisonOperator: { Eq: 'eq' },
-    FilterConditionOperator: { OR: 'or' }
+    FilterConditionOperator: { OR: 'or' },
+    FilterSortType: { ByName: 'ByName', ByCount: 'ByCount' },
+    FilterSortDirection: { Ascending: 'Ascending', Descending: 'Descending' }
 }));
 jest.mock('@microsoft/sp-core-library', () => ({ DisplayMode: { Edit: 2, Read: 1 } }));
 jest.mock('../../../helpers/DataFilterHelper', () => ({
@@ -23,7 +25,8 @@ jest.mock('../../../layouts/AvailableTemplates', () => ({
         People: 'People',
         StaticPeople: 'StaticPeopleTemplate',
         DateRange: 'DateRangeFilterTemplate',
-        Hierarchical: 'HierarchicalFilterTemplate'
+        Hierarchical: 'HierarchicalFilterTemplate',
+        Type: 'TypeFilterTemplate'
     }
 }));
 jest.mock('@fluentui/react/lib/MessageBar', () => ({}));
@@ -229,6 +232,44 @@ describe('SearchFiltersContainer.getFiltersToDisplay', () => {
         expect(retainedFilter.canApply).toBe(uiFilter.canApply);
         expect(uiFilter.values[0].count).toBe(12);
         expect(container.state.submittedFilters).toEqual([submittedFilter]);
+    });
+
+    it('retains only selected and committed Type values without zero counts when the refiner is missing', async () => {
+        const uiFilter = createUiFilter(true);
+        uiFilter.selectedTemplate = 'TypeFilterTemplate';
+        uiFilter.values = [
+            { name: 'Folder', value: 'folder', selected: true, selectedOnce: true, count: 2 },
+            { name: 'Word', value: 'word', selected: false, selectedOnce: false, count: 8 },
+            { name: 'Page', value: 'page', selected: false, selectedOnce: true, count: 3 }
+        ];
+        const submitted = [{ filterName: 'Category', values: [{ name: 'Page', value: 'page' }] }];
+        const container = createContainer(uiFilter, submitted);
+
+        await container['getFiltersToDisplay']([], [uiFilter], [{ ...configuration, selectedTemplate: 'TypeFilterTemplate' }]);
+
+        expect(container.state.currentUiFilters[0].values).toEqual([
+            { name: 'Folder', value: 'folder', selected: true, selectedOnce: true, count: undefined },
+            { name: 'Page', value: 'page', selected: false, selectedOnce: true, count: undefined }
+        ]);
+        expect(uiFilter.values[0].count).toBe(2);
+    });
+
+    it('keeps selected and committed Type values without counts for an empty refiner', () => {
+        const uiFilter = createUiFilter(true);
+        uiFilter.values.push({ name: 'Word', value: 'word', selected: false, selectedOnce: true, count: 4 });
+        uiFilter.values.push({ name: 'Page', value: 'page', selected: false, selectedOnce: true, count: 3 });
+        const container = createContainer(uiFilter, [{ filterName: 'Category', values: [{ name: 'Page', value: 'page' }] }]);
+
+        const values = container['getZeroResultValues']([uiFilter], 0, {
+            ...configuration,
+            selectedTemplate: 'TypeFilterTemplate'
+        });
+
+        expect(values).toEqual([
+            { ...uiFilter.values[0], count: undefined },
+            { ...uiFilter.values[2], count: undefined }
+        ]);
+        expect(uiFilter.values[0].count).toBe(0);
     });
 
     it('does not retain a filter removed from the configuration', async () => {
