@@ -33,6 +33,7 @@ describe('Results refiner metadata after empty responses (#5064)', () => {
         });
 
         const broad = response(100);
+        (broad as IDataFilterResult & { typeRefinerLimitInfo?: unknown }).typeRefinerLimitInfo = { configuredMaxBuckets: 2000, returnedValueCount: 3, isMaxBucketsExceeded: false, isEditModeCapApplied: false };
         let data: IDataSourceData = { items: [], filters: [broad] };
         const onDataRetrieved = jest.fn();
         const props = {
@@ -61,10 +62,12 @@ describe('Results refiner metadata after empty responses (#5064)', () => {
         expect((await load())[0]).toMatchObject({ isMaxBucketsExceeded: true, returnedValueCount: 100 });
         data = { items: [], filters: [] };
         for (let i = 0; i < 2; i++) {
-            expect((await load())[0]).toMatchObject({
+            const afterEmpty = (await load())[0];
+            expect(afterEmpty).toMatchObject({
                 filterName: 'RefinableString00', values: [], returnedValueCount: 0,
                 isMaxBucketsExceeded: false, isEditModeCapApplied: false, configuredMaxBuckets: 100
             });
+            expect(afterEmpty).not.toHaveProperty('typeRefinerLimitInfo');
         }
         expect(broad).toMatchObject({ returnedValueCount: 100, isMaxBucketsExceeded: true });
         data = { items: [], filters: [response(2)] };
@@ -83,6 +86,41 @@ describe('Results refiner metadata after empty responses (#5064)', () => {
         expect(onDataRetrieved.mock.calls[onDataRetrieved.mock.calls.length - 1][3]).toEqual({
             pageNumber: 3, pageSize: 10, returnedCount: 5, filtersInstanceId: 'filters-1',
             selectedFilters: [{ filterName: 'type', values: [{ name: 'Folder', value: 'folder' }] }]
+        });
+    });
+
+    it('publishes only Search Filters selections in the page snapshot, keeping the connected item restriction in the query', async () => {
+        const container: SearchResultsContainer = Object.create(SearchResultsContainer.prototype);
+        const ordinary = { filterName: 'type', values: [{ name: 'Word', value: 'word' }] };
+        const connected = { filterName: 'FileType', values: [{ name: 'docx', value: 'docx' }], isConnectedItemSelection: true };
+        const getData = jest.fn(async () => ({ items: [], filters: [] }) as IDataSourceData);
+        const onDataRetrieved = jest.fn();
+        const props = {
+            dataContext: { pageNumber: 1, itemsCountPerPage: 10, filters: { instanceId: 'filters-1', selectedFilters: [ordinary, connected] } },
+            properties: { templateSlots: [] },
+            dataSource: {
+                getData,
+                getItemsPreview: jest.fn(async value => value),
+                getItemCount: jest.fn(() => 0)
+            },
+            onDataRetrieved,
+            onDataLoadingChanged: jest.fn()
+        };
+        Object.defineProperty(container, 'props', { value: props });
+        container['_exportContextVersion'] = 0;
+        container['_exportController'] = new CsvExportController(async () => []);
+        container['_selection'] = new Selection();
+        container['_lastAvailableSearchFilters'] = [];
+        container.state = { data: undefined, isLoading: true, errorMessage: '', renderedOnce: false, selectedItemKeys: [] };
+        container.setState = jest.fn();
+        container.forceUpdate = jest.fn();
+
+        await container['getDataFromDataSource'](1);
+
+        expect((getData.mock.calls[0] as any[])[0].filters.selectedFilters).toEqual([ordinary, connected]);
+        expect(onDataRetrieved.mock.calls[0][3]).toEqual({
+            pageNumber: 1, pageSize: 10, returnedCount: 0, filtersInstanceId: 'filters-1',
+            selectedFilters: [ordinary]
         });
     });
 });

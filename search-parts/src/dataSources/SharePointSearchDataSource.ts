@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { IDataSourceData, BaseDataSource, ITokenService, ITemplateSlot, IDataFilterResult, IDataFilterResultValue, BuiltinTemplateSlots, FilterBehavior, FilterSortType, FilterSortDirection, FilterType } from "@pnp/modern-search-extensibility";
+import { IDataSourceData, BaseDataSource, ITokenService, ITemplateSlot, IDataFilter, IDataFilterResult, IDataFilterResultValue, BuiltinTemplateSlots, FilterBehavior, FilterSortType, FilterSortDirection, FilterType } from "@pnp/modern-search-extensibility";
 import {
     IPropertyPaneGroup,
     IPropertyPaneDropdownOption,
@@ -373,14 +373,23 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
         return HIDDEN_TAXONOMY_REFINER_VALUE_REGEX.test(candidate);
     }
 
+    /**
+     * Collects the values selected for a 'Type' filter row. Selections injected from a connected
+     * item (e.g. `FileType=pdf`) share the row name but are not Type categories, so they are
+     * excluded; they remain in the query as ordinary refinements.
+     */
+    private getSelectedTypeValues(selectedFilters: IDataFilter[], filterName: string): string[] {
+        return (selectedFilters || [])
+            .filter(selected => selected.filterName === filterName && !(selected as typeof selected & { isConnectedItemSelection?: boolean }).isConnectedItemSelection)
+            .reduce((values: string[], selected) => values.concat((selected.values || []).map(value => value.value)), []);
+    }
+
     private logRefinerCounts(dataContext: IDataContext, filters: IDataFilterResult[], refiners?: string): void {
         const configuredFilters = dataContext.filters?.filtersConfiguration || [];
         const typeFields = new Set<string>();
         const typeRequestedLimits = new Map<string, number>();
         configuredFilters.filter(config => config.selectedTemplate === BuiltinFilterTemplates.Type).forEach(config => {
-            const selectedKeys = (dataContext.filters?.selectedFilters || [])
-                .filter(selected => selected.filterName === config.filterName)
-                .flatMap(selected => (selected.values || []).map(value => value.value));
+            const selectedKeys = this.getSelectedTypeValues(dataContext.filters?.selectedFilters, config.filterName);
             splitRefinementSpecs(this._typeRefinementMapping.buildTypeRefiners(1, TYPE_REFINER_DEEP_HITS, selectedKeys))
                 .forEach(spec => {
                     const field = spec.split('(')[0].toLowerCase();
@@ -1294,9 +1303,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                 // properties are requested instead of the name given to the filter.
                 if (filterConfig.selectedTemplate === BuiltinFilterTemplates.Type) {
                     const typeLimit = this.getEffectiveRefinerLimit(filterConfig.maxBuckets || DEFAULT_TYPE_REFINER_MAX_BUCKETS);
-                    const selectedTypeValues = (dataContext.filters.selectedFilters || [])
-                        .filter(selected => selected.filterName === filterConfig.filterName)
-                        .reduce((values: string[], selected) => values.concat((selected.values || []).map(value => value.value)), []);
+                    const selectedTypeValues = this.getSelectedTypeValues(dataContext.filters.selectedFilters, filterConfig.filterName);
                     return this._typeRefinementMapping.buildTypeRefiners(typeLimit, TYPE_REFINER_DEEP_HITS, selectedTypeValues);
                 }
 

@@ -356,7 +356,10 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
                 pageSize: requestDataContext.itemsCountPerPage,
                 returnedCount: data.items.length,
                 filtersInstanceId: requestDataContext.filters?.instanceId,
-                selectedFilters: requestDataContext.filters?.selectedFilters
+                // Only selections made in the Search Filters WP; the connected item restriction
+                // stays in the query but must not be published to the count adjustment logic.
+                selectedFilters: (requestDataContext.filters?.selectedFilters || []).filter(
+                    selected => !(selected as typeof selected & { isConnectedItemSelection?: boolean }).isConnectedItemSelection)
             };
 
             // Compute preview information for items ('AutoXX' properties)
@@ -385,6 +388,7 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
                     availableFilters = this._lastAvailableSearchFilters.map(lastAvailableFilter => {
                         const clonedAvailableFilter = cloneDeep(lastAvailableFilter);
                         clonedAvailableFilter.values = [];
+                        delete (clonedAvailableFilter as typeof clonedAvailableFilter & { typeRefinerLimitInfo?: unknown }).typeRefinerLimitInfo;
                         return Object.assign(clonedAvailableFilter, {
                             isMaxBucketsExceeded: false,
                             returnedValueCount: 0,

@@ -8,7 +8,7 @@ import styles from './FilterSearchBoxComponent.module.scss';
 import * as commonStrings from 'CommonStrings';
 import { TaxonomyHelper } from '../../helpers/TaxonomyHelper';
 
-type FilterSearchBoxEventCallback = (filterName: string, filterValue: IDataFilterValueInfo) => void;
+type FilterSearchBoxEventCallback = (filterName: string, filterValue: IDataFilterValueInfo, onRejected?: (selectedValues: string[]) => void) => void;
 
 export interface IFilterSearchBoxProps {
 
@@ -205,7 +205,7 @@ export class FilterSearchBox extends React.Component<IFilterSearchBoxProps, IFil
                         selected: false
                     };
 
-                    this.props.onFilterValueUpdated(this.props.filter.filterName, filterValue);
+                    this.props.onFilterValueUpdated(this.props.filter.filterName, filterValue, this.restoreSelectionFromAccepted);
                 }}
             />
         </li>;
@@ -265,6 +265,28 @@ export class FilterSearchBox extends React.Component<IFilterSearchBoxProps, IFil
     private readonly getSelectedTagsFromValues = (values: IDataFilterValueInternal[], availableValues: ITag[]): ITag[] => {
         const selectedValueSet = new Set(values.filter(value => value?.selected).map(value => `${value?.value ?? ''}`));
         return availableValues.filter(tag => selectedValueSet.has(`${tag.key}`));
+    }
+
+    /**
+     * Restores the tags matching the accepted selection when an update was rejected (e.g. an
+     * unsupported filter combination), so the picker mirrors the still selected values.
+     */
+    private readonly restoreSelectionFromAccepted = (acceptedValues: string[]): void => {
+        if (this.selectionFeedbackTimer !== null) {
+            clearTimeout(this.selectionFeedbackTimer);
+            this.selectionFeedbackTimer = null;
+        }
+        this.clearSelectionFeedbackTimestamp();
+
+        const acceptedSet = new Set(acceptedValues.map(value => `${value}`));
+        const restoredValues = (this.props.filter?.values || [])
+            .map(value => value?.value && acceptedSet.has(`${value.value}`) ? { ...value, selected: true } : { ...value, selected: false });
+
+        this.setState({
+            selectedValues: this.state.availableValues.filter(tag => acceptedSet.has(`${tag.key}`)),
+            selectedSignature: this.getSelectedSignature(restoredValues),
+            isSelectionInProgress: false
+        });
     }
 
     private readonly isPeopleTemplate = (): boolean => {
@@ -397,7 +419,7 @@ export class FilterSearchBox extends React.Component<IFilterSearchBoxProps, IFil
                         selected: false
                     };
 
-                    this.props.onFilterValueUpdated(this.props.filter.filterName, filterValue);
+                    this.props.onFilterValueUpdated(this.props.filter.filterName, filterValue, this.restoreSelectionFromAccepted);
                 }
             },
             onRenderItem: this.onRenderSelectedItem,
@@ -424,7 +446,7 @@ export class FilterSearchBox extends React.Component<IFilterSearchBoxProps, IFil
                     selected: true
                 };
 
-                this.props.onFilterValueUpdated(this.props.filter.filterName, filterValue);
+                this.props.onFilterValueUpdated(this.props.filter.filterName, filterValue, this.restoreSelectionFromAccepted);
                 return selectedItem;
             },
             disabled: availableValues.length === 0
@@ -463,12 +485,13 @@ export class FilterSearchBoxWebComponent extends BaseWebComponent {
 
         let props = this.resolveAttributes();
         const renderFilterSearchBox = <FilterSearchBox {...props}
-            onFilterValueUpdated={(filterName: string, filterValue: IDataFilterValueInfo) => {
+            onFilterValueUpdated={(filterName: string, filterValue: IDataFilterValueInfo, onRejected?: (selectedValues: string[]) => void) => {
                 // Bubble event through the DOM
-                const detail: IDataFilterInfo = {
+                const detail: IDataFilterInfo & { onRejected?: (selectedValues: string[]) => void } = {
                     filterName: filterName,
                     filterValues: [filterValue],
-                    instanceId: props.instanceId
+                    instanceId: props.instanceId,
+                    onRejected
                 };
                 this.dispatchEvent(new CustomEvent(ExtensibilityConstants.EVENT_FILTER_UPDATED, {
                     detail,

@@ -196,6 +196,15 @@ describe('SharePointSearchDataSource query refinements', () => {
         const result = await instance.getData({ pageNumber: 1 });
         expect(result.totalItemCount).toBe(42);
     });
+
+    it('ignores connected item selections when collecting Type category values', () => {
+        const typeRow = { filterName: 'FileType', values: [{ name: 'Word', value: 'word' }] };
+        const itemRow = { filterName: 'FileType', values: [{ name: 'pdf', value: 'pdf' }], isConnectedItemSelection: true };
+        const otherRow = { filterName: 'Author', values: [{ name: 'A', value: 'a' }] };
+        expect(source.getSelectedTypeValues([typeRow, itemRow, otherRow], 'FileType')).toEqual(['word']);
+        expect(source.getSelectedTypeValues([itemRow], 'FileType')).toEqual([]);
+        expect(source.getSelectedTypeValues(undefined, 'FileType')).toEqual([]);
+    });
 });
 
 describe('SharePointSearchDataSource sort suggestions', () => {
