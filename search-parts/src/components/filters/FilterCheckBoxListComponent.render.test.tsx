@@ -203,7 +203,7 @@ describe('Type filter values in the check box list', () => {
 
         expect(checkBoxOf(rendered).props.label).toBe('Word');
         expect(countOf(rendered)).toBe('(120)');
-        expect(iconsOf(rendered).filter(icon => icon.imageProps?.src === 'https://icons/docx.svg').length).toBe(1);
+        expect(iconsOf(rendered).filter(icon => icon.imageProps?.src === 'https://icons/docx.svg')).toHaveLength(1);
     });
 
     it('renders a category with an icon of the icon font', () => {
@@ -211,13 +211,13 @@ describe('Type filter values in the check box list', () => {
 
         expect(checkBoxOf(rendered).props.label).toBe('Site');
         expect(countOf(rendered)).toBe('(5)');
-        expect(iconsOf(rendered).filter(icon => icon.iconName === 'Home').length).toBe(1);
+        expect(iconsOf(rendered).filter(icon => icon.iconName === 'Home')).toHaveLength(1);
     });
 
     it('uses the color ZIP file icon for Archive', () => {
         const rendered = renderCell(categoryOf('archive'), jest.fn());
 
-        expect(iconsOf(rendered).filter(icon => icon.imageProps?.src === 'https://icons/zip.svg').length).toBe(1);
+        expect(iconsOf(rendered).filter(icon => icon.imageProps?.src === 'https://icons/zip.svg')).toHaveLength(1);
     });
 
     it('uses the same folder file icon as search results for Type values', () => {
@@ -250,7 +250,7 @@ describe('Type filter values in the check box list', () => {
     ])('uses the color file icon for %s', (category, icon) => {
         const rendered = renderCell(categoryOf(category), jest.fn());
 
-        expect(iconsOf(rendered).filter(item => item.imageProps?.src === `https://icons/${icon}.svg`).length).toBe(1);
+        expect(iconsOf(rendered).filter(item => item.imageProps?.src === `https://icons/${icon}.svg`)).toHaveLength(1);
     });
 
     it('uses the Markdown icon for Markdown', () => {

@@ -49,7 +49,7 @@ export class TypeFilterFieldCell extends React.Component<ITypeFilterFieldCellPro
 
     public render(): React.ReactElement<ITypeFilterFieldCellProps> {
         const { value, suggestedName } = this.props;
-        const name = value ? value : suggestedName;
+        const name = value || suggestedName;
 
         return (
             <div title={name}>

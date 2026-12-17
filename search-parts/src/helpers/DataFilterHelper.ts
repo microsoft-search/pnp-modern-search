@@ -132,28 +132,38 @@ export class DataFilterHelper {
                         }
                     }).filter(c => c);
 
-                if (startDate && endDate) {
-                    refinementQueryConditions.push(`${filter.filterName}:${startDate}..${endDate}`);
-                } else if (startDate) {
-                    refinementQueryConditions.push(`${filter.filterName}${dateOperator}${startDate}`);
-                }
-                else if (endDate) {
-                    refinementQueryConditions.push(`${filter.filterName}${dateOperator}${endDate}`);
-                }
-                else if (fieldValues.length === 1 && !!values[0].kql) {
-                    refinementQueryConditions.push(`(${values[0].kql.trim()})`);
-                }
-                else {
-                    const joinedFieldValues = fieldValues.length > 1
-                        ? fieldValues.join(` ${filter.operator === 'or' ? "OR" : "AND"} `)
-                        : fieldValues[0];
-                    refinementQueryConditions.push(`(${joinedFieldValues})`);
-                }
+                DataFilterHelper.pushRefinementCondition(refinementQueryConditions, filter, fieldValues, startDate, endDate, dateOperator);
             }
         });
 
         const filterJoinOperator = filterOperator === FilterConditionOperator.AND ? " AND " : " OR ";
         return refinementQueryConditions.join(filterJoinOperator);
+    }
+
+    /**
+     * Adds the KQL condition for one filter. A date range becomes a range condition, a single
+     * clause is used as written, and other values are joined with the filter operator.
+     */
+    private static pushRefinementCondition(conditions: string[], filter: IDataFilter, fieldValues: string[], startDate: string | null, endDate: string | null, dateOperator: string | null): void {
+        if (startDate && endDate) {
+            conditions.push(`${filter.filterName}:${startDate}..${endDate}`);
+            return;
+        }
+
+        if (startDate || endDate) {
+            conditions.push(`${filter.filterName}${dateOperator}${startDate ?? endDate}`);
+            return;
+        }
+
+        if (fieldValues.length === 1 && !!filter.values[0].kql) {
+            conditions.push(`(${filter.values[0].kql.trim()})`);
+            return;
+        }
+
+        const joinedFieldValues = fieldValues.length > 1
+            ? fieldValues.join(` ${filter.operator === 'or' ? "OR" : "AND"} `)
+            : fieldValues[0];
+        conditions.push(`(${joinedFieldValues})`);
     }
 
     /**

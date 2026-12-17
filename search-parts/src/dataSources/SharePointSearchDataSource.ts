@@ -58,6 +58,34 @@ const EDIT_MODE_REFINER_LIMIT = 100;
  */
 const TYPE_REFINER_DEEP_HITS = 500;
 
+/**
+ * Splits a refinement string on commas outside parentheses, so
+ * 'field(filter=50/0/*,deephits=500),other' becomes two entries.
+ */
+const splitRefinementSpecs = (refiners: string): string[] => {
+    const parts: string[] = [];
+    let depth = 0;
+    let current = '';
+
+    for (const character of refiners) {
+        if (character === '(') {
+            depth++;
+        } else if (character === ')' && depth > 0) {
+            depth--;
+        }
+
+        if (character === ',' && depth === 0) {
+            parts.push(current);
+            current = '';
+        } else {
+            current += character;
+        }
+    }
+
+    parts.push(current);
+    return parts;
+};
+
 export enum BuiltinSourceIds {
     Documents = 'e7ec8cee-ded8-43c9-beb5-436b54b31e84',
     ItemsMatchingContentType = '5dc9f503-801e-4ced-8a2c-5d1237132419',
@@ -353,7 +381,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
             const selectedKeys = (dataContext.filters?.selectedFilters || [])
                 .filter(selected => selected.filterName === config.filterName)
                 .flatMap(selected => (selected.values || []).map(value => value.value));
-            this._typeRefinementMapping.buildTypeRefiners(1, TYPE_REFINER_DEEP_HITS, selectedKeys).split(/,(?![^()]*\))/)
+            splitRefinementSpecs(this._typeRefinementMapping.buildTypeRefiners(1, TYPE_REFINER_DEEP_HITS, selectedKeys))
                 .forEach(spec => {
                     const field = spec.split('(')[0].toLowerCase();
                     typeFields.add(field);
@@ -361,7 +389,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
                 });
         });
         const requestLimits = new Map<string, number>();
-        (refiners || '').split(/,(?![^()]*\))/).forEach(spec => {
+        splitRefinementSpecs(refiners || '').forEach(spec => {
             const limit = /filter=(\d+)\/0\/\*/i.exec(spec);
             if (limit) requestLimits.set(spec.split('(')[0].toLowerCase(), Number(limit[1]));
         });
@@ -423,7 +451,7 @@ export class SharePointSearchDataSource extends BaseDataSource<ISharePointSearch
         const merged = new Map<string, { type?: string; ordinary?: string }>();
         specs.forEach((spec, index) => {
             const isType = configurations[index].selectedTemplate === BuiltinFilterTemplates.Type;
-            spec.split(/,(?![^()]*\))/).forEach(part => {
+            splitRefinementSpecs(spec).forEach(part => {
                 const field = part.split('(')[0].toLowerCase();
                 const entry = merged.get(field) || {};
                 if (isType) {

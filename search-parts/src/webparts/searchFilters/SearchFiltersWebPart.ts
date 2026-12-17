@@ -693,7 +693,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
 
             let candidate = 'type';
             let suffix = 2;
-            while (usedNames.indexOf(candidate) !== -1) {
+            while (usedNames.includes(candidate)) {
                 candidate = `type${suffix++}`;
             }
             usedNames.push(candidate);
@@ -1112,7 +1112,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
         let candidate = 'type';
         let suffix = 2;
 
-        while (usedNames.indexOf(candidate) !== -1) {
+        while (usedNames.includes(candidate)) {
             candidate = `type${suffix++}`;
         }
 
@@ -1490,9 +1490,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                                             },
                                         ],
                                         disabled: currentItem.selectedTemplate === BuiltinFilterTemplates.DateRange || currentItem.selectedTemplate === BuiltinFilterTemplates.DateInterval || currentItem.selectedTemplate === BuiltinFilterTemplates.StaticPeople || currentItem.selectedTemplate === BuiltinFilterTemplates.Hierarchical,
-                                        selectedKey: item.sortDirection ?? (currentItem.selectedTemplate === BuiltinFilterTemplates.Type
-                                            ? (item.sortBy === FilterSortType.ByName ? FilterSortDirection.Ascending : FilterSortDirection.Descending)
-                                            : undefined),
+                                        selectedKey: item.sortDirection ?? this.getDefaultTypeSortDirection(currentItem.selectedTemplate, item.sortBy),
                                         onChange: (ev, option) => onUpdate(field.id, option.key),
                                     } as IDropdownProps)
                                 )
@@ -2526,8 +2524,11 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                 .map(value => value.value);
             const selectedFields = selectedKeys.map(key => {
                 const category = getTypeCategory(key);
-                return category ? category.buckets.map(bucket => bucket.field)
-                    : key.startsWith('filetype:') && key.length > 'filetype:'.length ? ['filetype'] : undefined;
+                if (category) {
+                    return category.buckets.map(bucket => bucket.field);
+                }
+                const isKnownFileType = key.startsWith('filetype:') && key.length > 'filetype:'.length;
+                return isKnownFileType ? ['filetype'] : undefined;
             });
             const relevantFields = selectedFields.length > 0 && selectedFields.every(Boolean)
                 ? Array.from(new Set(selectedFields.reduce((all, fields) => all.concat(fields), [] as string[])))
@@ -2556,6 +2557,17 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
         }, filtersWithoutTypes);
     }
 
+    /**
+     * Returns the sort direction used by default for a filter value list. The Type template
+     * sorts by name ascending, and by count descending otherwise. Other templates have no default.
+     */
+    private getDefaultTypeSortDirection(selectedTemplate: string, sortBy?: FilterSortType): FilterSortDirection | undefined {
+        if (selectedTemplate !== BuiltinFilterTemplates.Type) {
+            return undefined;
+        }
+        return sortBy === FilterSortType.ByName ? FilterSortDirection.Ascending : FilterSortDirection.Descending;
+    }
+
     private correctSelectedTypeCounts(filters: IDataFilterResult[], configurations: IDataFilterConfiguration[], sources: IDataResultSourceData[]): void {
         const categoryNames = webPartStrings.TypeFilter as { [key: string]: string };
         const { buildTypeFilterResult } = this._typeRefinementMapping;
@@ -2582,7 +2594,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                 let wasCapped = false;
                 sourceTypes.forEach(({ source, type }) => {
                     const sourceValue = type?.values.find(item => item.value === value.value);
-                    if (!sourceValue || sourceValue.count === undefined) {
+                    if (sourceValue?.count === undefined) {
                         return;
                     }
 
@@ -2592,7 +2604,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
                     const appliedKeys = (applied?.values || []).map(item => item.value).sort();
                     if (source.dataSourceKey === BuiltinDataSourceProviderKeys.SharePointSearch
                         && !source.isLoading
-                        && page && page.filtersInstanceId && page.filtersInstanceId === this.instanceId
+                        && page?.filtersInstanceId && page.filtersInstanceId === this.instanceId
                         && isEqual(appliedKeys, selectedKeys)
                         && Number.isInteger(page.pageNumber) && page.pageNumber >= 1
                         && Number.isInteger(page.pageSize) && page.pageSize > 0

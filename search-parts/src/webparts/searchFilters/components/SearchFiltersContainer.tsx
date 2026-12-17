@@ -911,26 +911,13 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         if (resolvedFromSharedCache) {
             return resolvedFromSharedCache;
         }
-        const resolvedFromPeopleValueCache = this._peopleDisplayNameByValue.get(normalizedRawValueKey);
+        const resolvedFromPeopleValueCache = this.resolveDisplayNameFromPeopleCache('value', cacheKey, normalizedRawNameKey, normalizedRawValueKey, readableRawName);
         if (resolvedFromPeopleValueCache) {
-            const preferredLabel = this.getPreferredDisplayLabel(resolvedFromPeopleValueCache, readableRawName);
-            if (preferredLabel !== resolvedFromPeopleValueCache) {
-                this.setPreferredDisplayNameCacheEntry(this._peopleDisplayNameByValue, normalizedRawValueKey, preferredLabel);
-                this.setPreferredDisplayNameCacheEntry(this._peopleDisplayNameByName, normalizedRawNameKey, preferredLabel);
-            }
-
-            this.setDisplayNameCacheEntry(this._resolvedDisplayNameCache, cacheKey, preferredLabel);
-            return preferredLabel;
+            return resolvedFromPeopleValueCache;
         }
-        const resolvedFromPeopleNameCache = this._peopleDisplayNameByName.get(normalizedRawNameKey);
+        const resolvedFromPeopleNameCache = this.resolveDisplayNameFromPeopleCache('name', cacheKey, normalizedRawNameKey, normalizedRawValueKey, readableRawName);
         if (resolvedFromPeopleNameCache) {
-            const preferredLabel = this.getPreferredDisplayLabel(resolvedFromPeopleNameCache, readableRawName);
-            if (preferredLabel !== resolvedFromPeopleNameCache) {
-                this.setPreferredDisplayNameCacheEntry(this._peopleDisplayNameByName, normalizedRawNameKey, preferredLabel);
-                this.setPreferredDisplayNameCacheEntry(this._peopleDisplayNameByValue, normalizedRawValueKey, preferredLabel);
-            }
-            this.setDisplayNameCacheEntry(this._resolvedDisplayNameCache, cacheKey, preferredLabel);
-            return preferredLabel;
+            return resolvedFromPeopleNameCache;
         }
         if (this.shouldPreferPeopleValueDisplayName(rawName, rawValue, selectedTemplate)) {
             const readableRawValue = this.extractPreferredPeopleValueDisplayName(rawValue);
@@ -984,6 +971,31 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         const fallbackValue = rawName || rawValue;
         this.setDisplayNameCacheEntry(this._resolvedDisplayNameCache, cacheKey, fallbackValue);
         return fallbackValue;
+    }
+
+    /**
+     * Resolves a display name from the people name caches. The 'value' source looks a person by
+     * refinement value, the 'name' source looks a person by display name. When the preferred label
+     * differs from the cached one, both caches are updated so later lookups agree.
+     */
+    private resolveDisplayNameFromPeopleCache(source: 'value' | 'name', cacheKey: string, normalizedNameKey: string, normalizedValueKey: string, readableRawName: string): string | undefined {
+        const sourceCache = source === 'value' ? this._peopleDisplayNameByValue : this._peopleDisplayNameByName;
+        const otherCache = source === 'value' ? this._peopleDisplayNameByName : this._peopleDisplayNameByValue;
+        const sourceKey = source === 'value' ? normalizedValueKey : normalizedNameKey;
+        const otherKey = source === 'value' ? normalizedNameKey : normalizedValueKey;
+        const cachedLabel = sourceCache.get(sourceKey);
+        if (!cachedLabel) {
+            return undefined;
+        }
+
+        const preferredLabel = this.getPreferredDisplayLabel(cachedLabel, readableRawName);
+        if (preferredLabel !== cachedLabel) {
+            this.setPreferredDisplayNameCacheEntry(sourceCache, sourceKey, preferredLabel);
+            this.setPreferredDisplayNameCacheEntry(otherCache, otherKey, preferredLabel);
+        }
+
+        this.setDisplayNameCacheEntry(this._resolvedDisplayNameCache, cacheKey, preferredLabel);
+        return preferredLabel;
     }
 
     private isTaxonomyTokenDisplayValue(value: string): boolean {
@@ -1107,10 +1119,10 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         }
 
         if (filterConfiguration.selectedTemplate === BuiltinFilterTemplates.Type) {
-            const submittedValues = this.state.submittedFilters.filter(filter => filter.filterName === currentUiFilters[selectedFilterIdx].filterName)
-                .flatMap(filter => filter.values.map(value => `${value.value}`));
+            const submittedValues = new Set(this.state.submittedFilters.filter(filter => filter.filterName === currentUiFilters[selectedFilterIdx].filterName)
+                .flatMap(filter => filter.values.map(value => `${value.value}`)));
             return currentUiFilters[selectedFilterIdx].values
-                .filter(value => value.selected || submittedValues.includes(`${value.value}`))
+                .filter(value => value.selected || submittedValues.has(`${value.value}`))
                 .map(value => ({ ...value, count: undefined }));
         }
 
@@ -2730,6 +2742,69 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
     /**
      * Retrieves the default filters from the URL and set them as initial state
      */
+    /**
+     * Normalizes the values of one filter read from a deep link. Clauses from the URL are dropped
+     * and rebuilt from trusted data: Type values from the mapping, other values from the matching
+     * provider value. A value that needs such a clause which is not available yet is reported as
+     * unresolved so the caller can wait for the provider response.
+     */
+    private sanitizeDeepLinkFilter(filter: IDataFilter): { filter: IDataFilter; values: IDataFilter['values']; unresolvedKql: boolean } {
+        const filterConfiguration = DataFilterHelper.getConfigurationForFilter(filter, this.props.filtersConfiguration);
+        let unresolvedKql = false;
+
+        const values = (filter.values || []).filter((value: any) => {
+            return !!value?.value && `${value.value}`.trim().length > 0;
+        }).map((value: any) => {
+            const normalizedValue = this.sanitizeTaxonomyRefinementValue(`${value.value ?? ''}`);
+            const safeValue = { ...value };
+            delete safeValue.kql;
+            delete safeValue.requiresKql;
+
+            if (filterConfiguration?.selectedTemplate === BuiltinFilterTemplates.Type) {
+                const category = this.props.typeRefinementMapping.getTypeCategory(normalizedValue);
+                const extension = /^filetype:([\s\S]+)$/i.exec(normalizedValue);
+                const kql = category?.kql || (extension && `filetype:${StringHelper.quoteStringRefinementValue(extension[1])}`);
+                return kql ? { ...safeValue, value: normalizedValue, kql } : null;
+            }
+
+            const providerFilter = (this.props.availableFilters || [])
+                .find(available => available.filterName === filter.filterName);
+            const trustedValue = (providerFilter?.values || [])
+                .find(available => `${available.value}` === normalizedValue);
+            if (value.requiresKql && !trustedValue?.kql) {
+                unresolvedKql = true;
+            }
+
+            return {
+                ...safeValue,
+                ...(trustedValue?.kql ? { kql: trustedValue.kql } : {}),
+                value: filterConfiguration?.selectedTemplate === BuiltinFilterTemplates.Hierarchical
+                    ? this.normalizeHierarchicalLeafRefinementValue(normalizedValue)
+                    : normalizedValue
+            };
+        }).filter(Boolean);
+
+        return { filter, values, unresolvedKql };
+    }
+
+    /**
+     * Tells once per link that a selection waits for a query clause from the provider, and renders
+     * the filters so the page is not empty while it waits.
+     */
+    private warnWaitingForDeepLinkKql(queryString: string): void {
+        if (this._lastWarnedMissingKqlDeepLink === queryString) {
+            return;
+        }
+
+        console.warn('[PnP Modern Search][Search Filters] A deep-link selection requires a query clause from the current provider; waiting for its matching filter value.');
+        this._lastWarnedMissingKqlDeepLink = queryString;
+        if (this.state.currentUiFilters.length === 0) {
+            this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration).catch(error =>
+                Log.error('SearchFiltersContainer', error)
+            );
+        }
+    }
+
     private getFiltersDeepLink() {
 
         const queryString = this.getFiltersDeepLinkQueryString();
@@ -2750,54 +2825,13 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             try {
 
                 const parsedFilters: IDataFilter[] = JSON.parse(decodeURIComponent(queryString));
-                let unresolvedKql = false;
-                const dataFilters: IDataFilter[] = parsedFilters.map(filter => {
-                    const filterConfiguration = DataFilterHelper.getConfigurationForFilter(filter, this.props.filtersConfiguration);
-                    const sanitizedValues = (filter.values || []).filter((value: any) => {
-                        return !!value?.value && `${value.value}`.trim().length > 0;
-                    }).map((value: any) => {
-                        const normalizedValue = this.sanitizeTaxonomyRefinementValue(`${value.value ?? ''}`);
-                        const safeValue = { ...value };
-                        delete safeValue.kql;
-                        delete safeValue.requiresKql;
-                        if (filterConfiguration?.selectedTemplate === BuiltinFilterTemplates.Type) {
-                            const category = this.props.typeRefinementMapping.getTypeCategory(normalizedValue);
-                            const extension = /^filetype:([\s\S]+)$/i.exec(normalizedValue);
-                            const kql = category?.kql || (extension && `filetype:${StringHelper.quoteStringRefinementValue(extension[1])}`);
-                            return kql ? { ...safeValue, value: normalizedValue, kql } : null;
-                        }
-                        const providerFilter = (this.props.availableFilters || [])
-                            .find(available => available.filterName === filter.filterName);
-                        const trustedValue = (providerFilter?.values || [])
-                            .find(available => `${available.value}` === normalizedValue);
-                        if (value.requiresKql && !trustedValue?.kql) {
-                            unresolvedKql = true;
-                        }
-                        return {
-                            ...safeValue,
-                            ...(trustedValue?.kql ? { kql: trustedValue.kql } : {}),
-                            value: filterConfiguration?.selectedTemplate === BuiltinFilterTemplates.Hierarchical
-                                ? this.normalizeHierarchicalLeafRefinementValue(normalizedValue)
-                                : normalizedValue
-                        };
-                    }).filter(Boolean);
+                const sanitized = parsedFilters.map(filter => this.sanitizeDeepLinkFilter(filter));
+                const dataFilters: IDataFilter[] = sanitized
+                    .map(entry => ({ ...entry.filter, values: entry.values }))
+                    .filter(filter => filter.values && filter.values.length > 0);
 
-                    return {
-                        ...filter,
-                        values: sanitizedValues
-                    };
-                }).filter(filter => filter.values && filter.values.length > 0);
-
-                if (unresolvedKql) {
-                    if (this._lastWarnedMissingKqlDeepLink !== queryString) {
-                        console.warn('[PnP Modern Search][Search Filters] A deep-link selection requires a query clause from the current provider; waiting for its matching filter value.');
-                        this._lastWarnedMissingKqlDeepLink = queryString;
-                        if (this.state.currentUiFilters.length === 0) {
-                            this.getFiltersToDisplay(this.props.availableFilters, [], this.props.filtersConfiguration).catch(error =>
-                                Log.error('SearchFiltersContainer', error)
-                            );
-                        }
-                    }
+                if (sanitized.some(entry => entry.unresolvedKql)) {
+                    this.warnWaitingForDeepLinkKql(queryString);
                     this._pendingDeepLink = true;
                     return;
                 }

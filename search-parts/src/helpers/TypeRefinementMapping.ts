@@ -281,6 +281,9 @@ export const TypeRefinementFields: string[] = Array.from(new Set(TypeCategories.
  * Only the parameters of the refiner specification are used: deephits, discretize, sort, filter and
  * cutoff. Anything else makes the whole specification fail to parse.
  */
+// Recognizes the lower bound of a numeric refinement token (ex: 'range(2, max, to="le")').
+const RANGE_LOWER_BOUND = /^range\(\s*(-?\d+)/i;
+
 const NUMERIC_TYPE_BUCKETS: { [field: string]: string } = {
     // 0 = page, 1 = drafted news, 2 = published news
     'promotedstate': 'discretize=manual/1/2/3'
@@ -300,11 +303,14 @@ export function buildTypeRefiners(bucketLimit: number, deepHits: number, selecte
     const categories = selectedKeys.map(key => getTypeCategory(key));
     const selectedFields = selectedKeys.map((key, index) => {
         const category = categories[index];
-        return category ? category.buckets.map(bucket => bucket.field)
-            : key.startsWith('filetype:') && key.length > 'filetype:'.length ? ['filetype'] : undefined;
+        if (category) {
+            return category.buckets.map(bucket => bucket.field);
+        }
+        const isKnownFileType = key.startsWith('filetype:') && key.length > 'filetype:'.length;
+        return isKnownFileType ? ['filetype'] : undefined;
     });
     const fields = selectedFields.length > 0 && selectedFields.every(Boolean)
-        ? Array.from(new Set(selectedFields.reduce((all: string[], categoryFields) => all.concat(categoryFields), [])))
+        ? Array.from(new Set(selectedFields.flat()))
         : TypeRefinementFields;
 
     if (categories.some(category => category?.key === 'page') && !fields.includes('promotedstate')) {
@@ -321,7 +327,7 @@ export function buildTypeRefiners(bucketLimit: number, deepHits: number, selecte
  * The category with the given key, `undefined` when the key is unknown
  */
 export function getTypeCategory(key: string): ITypeCategoryDefinition | undefined {
-    return TypeCategories.filter(category => category.key === key)[0];
+    return TypeCategories.find(category => category.key === key);
 }
 
 export function compareTypeFilterValues(
@@ -368,8 +374,8 @@ function isBucketInCategory(bucketName: string, bucket: IDataFilterResultValue, 
         // Numeric buckets are recognized by the lower bound of their refinement token
         // (ex: `range(2, max, to="le")` starts at 2), because their labels are localized.
         if (categoryBucket.rangeFrom !== undefined) {
-            const lowerBound = Number((token.match(/^range\(\s*(-?\d+)/) || [])[1]);
-            return isFinite(lowerBound) && lowerBound === categoryBucket.rangeFrom;
+            const lowerBound = Number(RANGE_LOWER_BOUND.exec(token)?.[1]);
+            return Number.isFinite(lowerBound) && lowerBound === categoryBucket.rangeFrom;
         }
 
         const exact = (categoryBucket.values || []).some(candidate => {
@@ -381,7 +387,7 @@ function isBucketInCategory(bucketName: string, bucket: IDataFilterResultValue, 
             // are compared by value and not by text.
             const asNumber = Number(value);
             const candidateAsNumber = Number(candidate);
-            return value.length > 0 && isFinite(asNumber) && isFinite(candidateAsNumber) && asNumber === candidateAsNumber;
+            return value.length > 0 && Number.isFinite(asNumber) && Number.isFinite(candidateAsNumber) && asNumber === candidateAsNumber;
         });
         const prefixed = (categoryBucket.prefix || []).some(prefix => value.startsWith(prefix.toLowerCase()));
         return exact || prefixed;
@@ -407,7 +413,7 @@ export function buildTypeFilterResult(refinementResults: IDataFilterResult[], ca
     const promotedPageCount = results
         .filter(result => (result.filterName || '').toLowerCase() === 'promotedstate')
         .reduce((total, result) => total + (result.values || []).reduce((sum, value) => {
-            const lowerBound = Number((`${value.value ?? ''}`.match(/^range\(\s*(-?\d+)/i) || [])[1]);
+            const lowerBound = Number(RANGE_LOWER_BOUND.exec(`${value.value ?? ''}`)?.[1]);
             return sum + (lowerBound === 1 || lowerBound === 2 ? value.count || 0 : 0);
         }, 0), 0);
 
