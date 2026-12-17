@@ -282,11 +282,11 @@ export class FilterSearchBox extends React.Component<IFilterSearchBoxProps, IFil
         const restoredValues = (this.props.filter?.values || [])
             .map(value => value?.value && acceptedSet.has(`${value.value}`) ? { ...value, selected: true } : { ...value, selected: false });
 
-        this.setState({
-            selectedValues: this.state.availableValues.filter(tag => acceptedSet.has(`${tag.key}`)),
+        this.setState(prevState => ({
+            selectedValues: prevState.availableValues.filter(tag => acceptedSet.has(`${tag.key}`)),
             selectedSignature: this.getSelectedSignature(restoredValues),
             isSelectionInProgress: false
-        });
+        }));
     }
 
     private readonly isPeopleTemplate = (): boolean => {

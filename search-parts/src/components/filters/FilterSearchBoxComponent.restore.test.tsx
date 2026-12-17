@@ -87,4 +87,18 @@ describe('FilterSearchBox rejection restore', () => {
             cleanup();
         }
     });
+
+    it('restores from available values updated in the same batch', () => {
+        const { box, cleanup } = mountBox();
+        try {
+            act(() => {
+                box.setState({ availableValues: [{ key: 'folder', name: 'Updated folder' }] });
+                box.restoreSelectionFromAccepted(['folder']);
+            });
+
+            expect(box.state.selectedValues).toEqual([{ key: 'folder', name: 'Updated folder' }]);
+        } finally {
+            cleanup();
+        }
+    });
 });

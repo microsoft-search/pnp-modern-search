@@ -1,8 +1,6 @@
 {
   "extends": "../node_modules/@microsoft/spfx-web-build-rig/profiles/default/config/jest.config.json",
 
-  // The rig's absolute `<rootDir>/lib-commonjs/**` testMatch does not match when the checkout
-  // path contains a dot-segment directory (e.g. `/.copilot/`), so match relative to `roots`.
   "roots": ["<rootDir>/lib-commonjs"],
   "testMatch": ["**/*.test.js"],
   "collectCoverage": false
