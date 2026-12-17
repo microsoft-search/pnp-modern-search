@@ -2788,6 +2788,26 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
     }
 
     /**
+     * Decides what to do with deep-link values whose query clause is missing. Defers once while the
+     * provider may still answer, and accepts the link without the clause once Results completed, so a
+     * refinement that never arrives cannot block the link forever. Returns true when the caller waits.
+     */
+    private deferOrAcceptUnresolvedDeepLinkKql(hasUnresolvedKql: boolean, providerResponseCompleted: boolean, queryString: string): boolean {
+        if (!hasUnresolvedKql) {
+            return false;
+        }
+
+        if (!providerResponseCompleted) {
+            this.warnWaitingForDeepLinkKql(queryString);
+            this._pendingDeepLink = true;
+            return true;
+        }
+
+        console.warn('[PnP Modern Search][Search Filters] A deep-link selection was applied without its query clause because the provider did not return that refinement.');
+        return false;
+    }
+
+    /**
      * Tells once per link that a selection waits for a query clause from the provider, and renders
      * the filters so the page is not empty while it waits.
      */
@@ -2830,18 +2850,9 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     .map(entry => ({ ...entry.filter, values: entry.values }))
                     .filter(filter => filter.values && filter.values.length > 0);
 
-                if (sanitized.some(entry => entry.unresolvedKql) && !providerResponseCompleted) {
-                    // First pass: the clause can still arrive with the provider response
-                    this.warnWaitingForDeepLinkKql(queryString);
-                    this._pendingDeepLink = true;
+                const hasUnresolvedKql = sanitized.some(entry => entry.unresolvedKql);
+                if (this.deferOrAcceptUnresolvedDeepLinkKql(hasUnresolvedKql, providerResponseCompleted, queryString)) {
                     return;
-                }
-
-                if (sanitized.some(entry => entry.unresolvedKql)) {
-                    // Results finished loading and the value is still absent, for example because the
-                    // current selection narrows results to other buckets. Apply the link without that
-                    // clause instead of waiting for a response that never comes.
-                    console.warn('[PnP Modern Search][Search Filters] A deep-link selection was applied without its query clause because the provider did not return that refinement.');
                 }
                 this._pendingDeepLink = false;
                 this._lastWarnedMissingKqlDeepLink = '';
