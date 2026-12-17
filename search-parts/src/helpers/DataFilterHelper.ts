@@ -128,7 +128,7 @@ export class DataFilterHelper {
                             }
                         }
                         else {
-                            return `${filterName}:${StringHelper.quoteStringRefinementValue(refinement.name)}`;
+                            return `(${filterName}:${StringHelper.quoteStringRefinementValue(refinement.name)})`;
                         }
                     }).filter(c => c);
 
@@ -145,25 +145,28 @@ export class DataFilterHelper {
      * clause is used as written, and other values are joined with the filter operator.
      */
     private static pushRefinementCondition(conditions: string[], filter: IDataFilter, fieldValues: string[], startDate: string | null, endDate: string | null, dateOperator: string | null): void {
+        const joinOperator = filter.operator === 'or' ? ' OR ' : ' AND ';
+        const parts: string[] = [];
+
         if (startDate && endDate) {
-            conditions.push(`${filter.filterName}:${startDate}..${endDate}`);
+            parts.push(`${filter.filterName}:${startDate}..${endDate}`);
+        } else if (startDate || endDate) {
+            parts.push(`${filter.filterName}${dateOperator}${startDate ?? endDate}`);
+        }
+
+        if (fieldValues.length === 1) {
+            parts.push(fieldValues[0]);
+        } else if (fieldValues.length > 1) {
+            parts.push(`(${fieldValues.join(joinOperator)})`);
+        }
+
+        if (parts.length === 0) {
             return;
         }
 
-        if (startDate || endDate) {
-            conditions.push(`${filter.filterName}${dateOperator}${startDate ?? endDate}`);
-            return;
-        }
-
-        if (fieldValues.length === 1 && !!filter.values[0].kql) {
-            conditions.push(`(${filter.values[0].kql.trim()})`);
-            return;
-        }
-
-        const joinedFieldValues = fieldValues.length > 1
-            ? fieldValues.join(` ${filter.operator === 'or' ? "OR" : "AND"} `)
-            : fieldValues[0];
-        conditions.push(`(${joinedFieldValues})`);
+        // A date bound and custom clauses can come from the same filter, so they are combined with
+        // the operator configured for that filter instead of one of them replacing the other.
+        conditions.push(parts.length === 1 ? parts[0] : `(${parts.join(joinOperator)})`);
     }
 
     /**

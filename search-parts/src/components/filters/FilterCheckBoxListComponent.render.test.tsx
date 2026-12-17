@@ -206,6 +206,13 @@ describe('Type filter values in the check box list', () => {
         expect(iconsOf(rendered).filter(icon => icon.imageProps?.src === 'https://icons/docx.svg')).toHaveLength(1);
     });
 
+    it('omits the count of a value that hides it, for any filter template', () => {
+        const value: IFilterCheckBoxListValue = { name: 'Word', value: 'word', selected: false, disabled: false, count: 120, hideCount: true };
+
+        expect(countOf(renderCell(value, jest.fn(), false))).toBeUndefined();
+        expect(countOf(renderCell(value, jest.fn(), true))).toBeUndefined();
+    });
+
     it('renders a category with an icon of the icon font', () => {
         const rendered = renderCell(categoryOf('site'), jest.fn());
 

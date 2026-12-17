@@ -416,7 +416,8 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
     }
 
     private _renderCount(value: IFilterCheckBoxListValue): JSX.Element {
-        if (!this.props.showCount || (this.props.isTypeFilter && (value.count === undefined || value.hideCount))) {
+        // 'hideCount' is a per value override of the 'showCount' setting, for any filter template
+        if (!this.props.showCount || value.hideCount || (this.props.isTypeFilter && value.count === undefined)) {
             return null;
         }
 
@@ -486,7 +487,7 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
     }
 
     private _getValueTitle(value: IFilterCheckBoxListValue, label: string): string {
-        const hideValueCount = this.props.isTypeFilter && (value.count === undefined || value.hideCount);
+        const hideValueCount = value.hideCount || (this.props.isTypeFilter && value.count === undefined);
         if (!this.props.showCount || hideValueCount) {
             return label;
         }

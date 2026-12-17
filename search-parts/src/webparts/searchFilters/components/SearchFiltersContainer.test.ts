@@ -14,7 +14,7 @@ jest.mock('@pnp/modern-search-extensibility', () => ({
     FilterSortType: { ByName: 'ByName', ByCount: 'ByCount' },
     FilterSortDirection: { Ascending: 'Ascending', Descending: 'Descending' }
 }));
-jest.mock('@microsoft/sp-core-library', () => ({ DisplayMode: { Edit: 2, Read: 1 }, Log: { verbose: jest.fn(), error: jest.fn() } }));
+jest.mock('@microsoft/sp-core-library', () => ({ DisplayMode: { Edit: 2, Read: 1 }, Log: { verbose: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 jest.mock('../../../helpers/DataFilterHelper', () => ({
     DataFilterHelper: { getConfigurationForFilter: jest.fn() }
 }));
@@ -229,6 +229,36 @@ describe('SearchFiltersContainer deep-link compatibility', () => {
         expect(container.state.submittedFilters[0].values[0]).not.toHaveProperty('requiresKql');
         expect(container.props.onUpdateFilters).toHaveBeenCalledTimes(1);
         warning.mockRestore();
+    });
+
+    it('applies a pending selection without its clause once Results finished loading', () => {
+        const container = createDeepLinkContainer() as any;
+        const configuration = { filterName: 'Custom', selectedTemplate: 'Checkbox', operator: 'or' };
+        container.props = {
+            properties: { filterOperator: 'and' }, filtersConfiguration: [configuration],
+            availableFilters: [], onUpdateFilters: jest.fn()
+        };
+        container.state = { submittedFilters: [], currentUiFilters: [] };
+        container.setState = (next: any, callback: () => void) => { Object.assign(container.state, next); callback?.(); };
+        container.getFiltersToDisplay = jest.fn().mockResolvedValue(undefined);
+        const realUrlHelper = jest.requireActual('../../../helpers/UrlHelper').UrlHelper;
+        (UrlHelper.getQueryStringParam as jest.Mock).mockImplementation(realUrlHelper.getQueryStringParam);
+        (DataFilterHelper.getConfigurationForFilter as jest.Mock).mockReturnValue(configuration);
+        const values = [{ name: 'Custom value', value: 'key', kql: 'untrusted:1', requiresKql: true }];
+        globalThis.history.replaceState({}, '', `/?f_${instanceId}=${encodeURIComponent(JSON.stringify([{ filterName: 'Custom', values }]))}`);
+        jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+        container.getFiltersDeepLink();
+        expect(container._pendingDeepLink).toBe(true);
+
+        container.getFiltersDeepLink(true);
+
+        expect(container._pendingDeepLink).toBe(false);
+        expect(console.warn).toHaveBeenLastCalledWith(expect.stringContaining('applied without its query clause'));
+        expect(container.state.submittedFilters[0].values[0]).toMatchObject({ value: 'key' });
+        expect(container.state.submittedFilters[0].values[0]).not.toHaveProperty('kql');
+        expect(container.props.onUpdateFilters).toHaveBeenCalledTimes(1);
+        (console.warn as jest.Mock).mockRestore();
     });
 
     it('restores an ordinary selection while Results is loading with no refiners', () => {

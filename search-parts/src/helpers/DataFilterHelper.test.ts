@@ -243,6 +243,24 @@ describe('DataFilterHelper.buildKqlRefinementString', () => {
         expect(result).toBe('((filetype:docx OR filetype:doc) OR (contentclass:sts_site OR contentclass:sts_web))');
     });
 
+    it('combines a date bound with the custom clauses of the same filter', () => {
+        const selectedFilters: IDataFilter[] = [
+            {
+                filterName: 'written',
+                operator: FilterConditionOperator.AND,
+                values: [
+                    { name: 'from', value: '2026-01-01T00:00:00Z', operator: FilterComparisonOperator.Geq },
+                    { name: 'to', value: '2026-02-01T00:00:00Z', operator: FilterComparisonOperator.Lt },
+                    { name: 'Site', value: 'site', kql: 'contentclass:sts_site OR contentclass:sts_web' }
+                ]
+            }
+        ];
+
+        const result = DataFilterHelper.buildKqlRefinementString(selectedFilters, dayjs, FilterConditionOperator.AND);
+
+        expect(result).toBe('(written:2026-01-01T00:00:00Z..2026-02-01T00:00:00Z AND (contentclass:sts_site OR contentclass:sts_web))');
+    });
+
     it('joins several filters with the operator of the data context', () => {
         const selectedFilters: IDataFilter[] = [
             { filterName: 'Type', operator: FilterConditionOperator.OR, values: [{ name: 'Word', value: 'word', kql: 'filetype:docx' }] },

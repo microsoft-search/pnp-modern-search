@@ -2074,7 +2074,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             && (prevProps.isResultsLoading
                 || prevProps.resultsLoadingCompletionVersion !== this.props.resultsLoadingCompletionVersion);
         if (this._pendingDeepLink && (availableFiltersChanged || resultsLoadingCompleted)) {
-            this.getFiltersDeepLink();
+            this.getFiltersDeepLink(resultsLoadingCompleted);
         }
         if (this.state.isUpdatingResults && (resultsLoadingCompleted
             || (availableFiltersChanged && !this.props.isResultsLoading))) {
@@ -2805,7 +2805,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
         }
     }
 
-    private getFiltersDeepLink() {
+    private getFiltersDeepLink(providerResponseCompleted: boolean = false) {
 
         const queryString = this.getFiltersDeepLinkQueryString();
 
@@ -2830,10 +2830,18 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     .map(entry => ({ ...entry.filter, values: entry.values }))
                     .filter(filter => filter.values && filter.values.length > 0);
 
-                if (sanitized.some(entry => entry.unresolvedKql)) {
+                if (sanitized.some(entry => entry.unresolvedKql) && !providerResponseCompleted) {
+                    // First pass: the clause can still arrive with the provider response
                     this.warnWaitingForDeepLinkKql(queryString);
                     this._pendingDeepLink = true;
                     return;
+                }
+
+                if (sanitized.some(entry => entry.unresolvedKql)) {
+                    // Results finished loading and the value is still absent, for example because the
+                    // current selection narrows results to other buckets. Apply the link without that
+                    // clause instead of waiting for a response that never comes.
+                    console.warn('[PnP Modern Search][Search Filters] A deep-link selection was applied without its query clause because the provider did not return that refinement.');
                 }
                 this._pendingDeepLink = false;
                 this._lastWarnedMissingKqlDeepLink = '';
