@@ -2586,7 +2586,7 @@ export default class SearchFiltersWebPart extends BaseWebPart<ISearchFiltersWebP
             }));
 
             typeFilter.values.forEach(value => {
-                if (!selectedKeys.includes(value.value) || (value as IDataFilterResultValue & { hideCount?: boolean }).hideCount) {
+                if (!selectedKeys.includes(value.value) || value.hideCount) {
                     return;
                 }
 

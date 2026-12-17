@@ -1347,14 +1347,14 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
     }
 
     private mergeAvailableValueWithSelection(availableValue: IDataFilterResultValue, selectedFilterValues: IDataFilterValueInternal[], selectedValueIndexByRaw: Map<string, number>, selectedTemplate?: string): IDataFilterValueInternal {
-        const filterValueInternal: IDataFilterValueInternal & { hideCount?: boolean } = {
+        const filterValueInternal: IDataFilterValueInternal = {
             name: this.resolveFilterDisplayName(availableValue.name, `${availableValue.value}`, selectedTemplate),
             selected: false,
             selectedOnce: false,
             disabled: false,
             value: availableValue.value,
             count: availableValue.count,
-            hideCount: (availableValue as IDataFilterResultValue & { hideCount?: boolean }).hideCount,
+            hideCount: availableValue.hideCount,
             kql: availableValue.kql,
             icon: availableValue.icon
         };
@@ -1370,7 +1370,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
 
         const updatedValue = selectedFilterValues[valueIdx];
         updatedValue.count = availableValue.count;
-        (updatedValue as IDataFilterValueInternal & { hideCount?: boolean }).hideCount = (availableValue as IDataFilterResultValue & { hideCount?: boolean }).hideCount;
+        updatedValue.hideCount = availableValue.hideCount;
         updatedValue.kql = availableValue.kql ?? updatedValue.kql;
         updatedValue.icon = availableValue.icon ?? updatedValue.icon;
 
@@ -1408,7 +1408,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     disabled: false,
                     value: availableValue.value,
                     count: availableValue.count,
-                    hideCount: (availableValue as IDataFilterResultValue & { hideCount?: boolean }).hideCount,
+                    hideCount: availableValue.hideCount,
                     kql: availableValue.kql,
                     icon: availableValue.icon
                 };
@@ -1755,10 +1755,10 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
             }
 
             const existingValue = updatedUiFilters[filterIdx].values[valueIdx];
-            const mergedValue: IDataFilterValueInternal & { hideCount?: boolean } = {
+            const mergedValue: IDataFilterValueInternal = {
                 ...filterValueInternal,
                 count: existingValue.count,
-                hideCount: (existingValue as IDataFilterValueInternal & { hideCount?: boolean }).hideCount,
+                hideCount: existingValue.hideCount,
                 kql: filterValueInternal.kql || existingValue.kql,
                 icon: filterValueInternal.icon || existingValue.icon
             };
@@ -2408,7 +2408,7 @@ export default class SearchFiltersContainer extends React.Component<ISearchFilte
                     delete newValue.selected;
                     delete newValue.selectedOnce;
                     delete newValue.count;
-                    delete (newValue as IDataFilterValueInternal & { hideCount?: boolean }).hideCount;
+                    delete newValue.hideCount;
 
                     // 'Equals' by default
                     if (!newValue.operator) newValue.operator = FilterComparisonOperator.Eq;

@@ -409,7 +409,7 @@ function isBucketInCategory(bucketName: string, bucket: IDataFilterResultValue, 
  */
 export function buildTypeFilterResult(refinementResults: IDataFilterResult[], categoryNames: { [key: string]: string }, filterName: string): IDataFilterResult | undefined {
     const results = refinementResults || [];
-    const values: (IDataFilterResultValue & { hideCount?: boolean })[] = [];
+    const values: IDataFilterResultValue[] = [];
     const promotedPageCount = results
         .filter(result => (result.filterName || '').toLowerCase() === 'promotedstate')
         .reduce((total, result) => total + (result.values || []).reduce((sum, value) => {
