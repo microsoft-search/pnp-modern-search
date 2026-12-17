@@ -1623,6 +1623,12 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
 
     private buildFilters(dataContext: IDataContext): { queryTemplate: string; aggregationFilters: string[] } {
         const selectedFilters = (dataContext.filters.selectedFilters ?? []).filter(filter => {
+            // A connected item restriction is not a refinement selection, so it stays in the query
+            // even when its name matches the 'Type' filter of a Search Filters Web Part.
+            if ((filter as typeof filter & { isConnectedItemSelection?: boolean }).isConnectedItemSelection) {
+                return true;
+            }
+
             const configuration = DataFilterHelper.getConfigurationForFilter(filter, dataContext.filters.filtersConfiguration);
             return configuration?.selectedTemplate !== BuiltinFilterTemplates.Type;
         });
