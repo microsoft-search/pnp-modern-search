@@ -78,6 +78,7 @@ declare interface ISearchFiltersWebPartStrings {
                 DateIntervalTemplate: string;
                 TaxonomyPickerTemplate: string;
                 HierarchicalFilterTemplate: string;
+                TypeTemplate: string;
             },
             SortBy: string;
             SortDirection: string;
@@ -113,6 +114,35 @@ declare interface ISearchFiltersWebPartStrings {
         FilterBorderThicknessLabel: string;
         ResetToDefaultLabel: string;
         ResetToDefaultDescription: string;
+    },
+    TypeFilter:
+    {
+        Word: string;
+        Excel: string;
+        PowerPoint: string;
+        Visio: string;
+        OneNote: string;
+        Pdf: string;
+        Image: string;
+        Video: string;
+        Audio: string;
+        Archive: string;
+        Email: string;
+        Design: string;
+        Font: string;
+        Text: string;
+        Markdown: string;
+        Code: string;
+        WebPage: string;
+        Loop: string;
+        SharePointLink: string;
+        Site: string;
+        Page: string;
+        News: string;
+        List: string;
+        ListItem: string;
+        Folder: string;
+        DocumentSet: string;
     }
 }
 

@@ -2,6 +2,7 @@ import { isEmpty } from "@microsoft/sp-lodash-subset";
 import { IDataFilter, IDataFilterConfiguration, FilterType, IDataFilterResult, FilterComparisonOperator, FilterConditionOperator } from "@pnp/modern-search-extensibility";
 import { BuiltinTokenNames } from "../services/tokenService/TokenService";
 import { BuiltinFilterTypes } from "../layouts/AvailableTemplates";
+import { StringHelper } from "./StringHelper";
 
 export class DataFilterHelper {
     /**
@@ -15,18 +16,6 @@ export class DataFilterHelper {
         const normalizedValue = value.trim().replace(/^"(.*)"$/, '$1');
         const isoDatePattern = /^\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,7})?)?(?:[Zz]|[+-]\d{2}:?\d{2})?)?$/;
         return isoDatePattern.test(normalizedValue) && dayjs(normalizedValue).isValid();
-    }
-
-    /**
-     * Escapes a string value so it can be safely wrapped in double quotes for KQL/FQL refinements.
-     */
-    private static quoteStringRefinementValue(value: string): string {
-        const normalizedValue = `${value ?? ''}`;
-        const escapedValue = normalizedValue
-            .replaceAll('\\', String.raw`\\`)
-            .replaceAll('"', String.raw`\"`);
-
-        return `"${escapedValue}"`;
     }
 
     /**
@@ -121,6 +110,12 @@ export class DataFilterHelper {
                 let dateOperator = null;
                 const fieldValues = values
                     .map(refinement => {
+                        // Values carrying their own clause (ex: the 'Type' filter) describe several
+                        // managed properties at once, so they are used as written.
+                        if (refinement.kql) {
+                            return `(${refinement.kql})`;
+                        }
+
                         if (DataFilterHelper.isIsoDateValue(refinement.value, dayjs)) {
                             if (!startDate && (refinement.operator === FilterComparisonOperator.Geq || refinement.operator === FilterComparisonOperator.Gt)) {
                                 dateOperator = ">=";
@@ -133,29 +128,45 @@ export class DataFilterHelper {
                             }
                         }
                         else {
-                            return `${filterName}:${DataFilterHelper.quoteStringRefinementValue(refinement.name)}`;
+                            return `(${filterName}:${StringHelper.quoteStringRefinementValue(refinement.name)})`;
                         }
                     }).filter(c => c);
 
-                if (startDate && endDate) {
-                    refinementQueryConditions.push(`${filter.filterName}:${startDate}..${endDate}`);
-                } else if (startDate) {
-                    refinementQueryConditions.push(`${filter.filterName}${dateOperator}${startDate}`);
-                }
-                else if (endDate) {
-                    refinementQueryConditions.push(`${filter.filterName}${dateOperator}${endDate}`);
-                }
-                else {
-                    const joinedFieldValues = fieldValues.length > 1
-                        ? fieldValues.join(` ${filter.operator === 'or' ? "OR" : "AND"} `)
-                        : fieldValues[0];
-                    refinementQueryConditions.push(`(${joinedFieldValues})`);
-                }
+                DataFilterHelper.pushRefinementCondition(refinementQueryConditions, filter, fieldValues, startDate, endDate, dateOperator);
             }
         });
 
         const filterJoinOperator = filterOperator === FilterConditionOperator.AND ? " AND " : " OR ";
         return refinementQueryConditions.join(filterJoinOperator);
+    }
+
+    /**
+     * Adds the KQL condition for one filter. A date range becomes a range condition, a single
+     * clause is used as written, and other values are joined with the filter operator.
+     */
+    private static pushRefinementCondition(conditions: string[], filter: IDataFilter, fieldValues: string[], startDate: string | null, endDate: string | null, dateOperator: string | null): void {
+        const joinOperator = filter.operator === 'or' ? ' OR ' : ' AND ';
+        const parts: string[] = [];
+
+        if (startDate && endDate) {
+            parts.push(`${filter.filterName}:${startDate}..${endDate}`);
+        } else if (startDate || endDate) {
+            parts.push(`${filter.filterName}${dateOperator}${startDate ?? endDate}`);
+        }
+
+        if (fieldValues.length === 1) {
+            parts.push(fieldValues[0]);
+        } else if (fieldValues.length > 1) {
+            parts.push(`(${fieldValues.join(joinOperator)})`);
+        }
+
+        if (parts.length === 0) {
+            return;
+        }
+
+        // A date bound and custom clauses can come from the same filter, so they are combined with
+        // the operator configured for that filter instead of one of them replacing the other.
+        conditions.push(parts.length === 1 ? parts[0] : `(${parts.join(joinOperator)})`);
     }
 
     /**
@@ -171,6 +182,17 @@ export class DataFilterHelper {
         selectedFilters.forEach(filter => {
 
             let operator: any = filter.operator;
+
+            // Values with their own KQL clause (ex: the 'Type' filter) are added to the query by the
+            // data source and must not be sent as refinement filters.
+            const kqlValueCount = (filter.values || []).filter(filterValue => filterValue.kql).length;
+            if (kqlValueCount > 0) {
+
+                filter = { ...filter, values: (filter.values || []).filter(filterValue => !filterValue.kql) };
+                if (filter.values.length === 0) {
+                    return;
+                }
+            }
 
             // Multi values
             if (filter.values.length > 1) {
@@ -211,7 +233,7 @@ export class DataFilterHelper {
                     // Enclose bare string operands containing spaces or pipes, but leave FQL expressions executable.
                     const isFqlExpression = /^(?:or|and|range)\(/i.test(value);
                     if ((!isFqlExpression && (/\s/.test(value) || value.includes('|')) && !/^".*"$/.test(value)) || (filter.filterName.includes("RefinableString") && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value))) {
-                        value = DataFilterHelper.quoteStringRefinementValue(value);
+                        value = StringHelper.quoteStringRefinementValue(value);
                     }
 
                     return /ǂǂ/.test(value) && encodeTokens ? encodeURIComponent(value) : value;
@@ -271,7 +293,7 @@ export class DataFilterHelper {
                     // Enclose the expression with quotes if the value contains spaces
                     const isFqlExpression = /^(?:or|and|range)\(/i.test(refinementToken);
                     if (!isFqlExpression && (/\s/.test(refinementToken) || refinementToken.includes('|')) && !/^".*"$/.test(refinementToken)) {
-                        refinementToken = DataFilterHelper.quoteStringRefinementValue(refinementToken);
+                        refinementToken = StringHelper.quoteStringRefinementValue(refinementToken);
                     }
 
                     refinementQueryConditions.push(`${filter.filterName}:${refinementToken}`);
@@ -280,6 +302,37 @@ export class DataFilterHelper {
         });
 
         return refinementQueryConditions;
+    }
+
+    /**
+     * Adds a KQL condition to the query template without changing the query text.
+     *
+     * @param queryTemplate The resolved query template
+     * @param queryText The resolved query text
+     * @param kql The condition to add, without surrounding parentheses
+     * @returns The query text and query template to use
+     */
+    public static appendKqlCondition(queryTemplate: string, queryText: string, kql: string): { queryTemplate: string; queryText: string } {
+
+        const condition = `(${kql})`;
+        const template = (queryTemplate || '').trim();
+        const text = (queryText || '').trim();
+
+        const textRestricts = !isEmpty(text) && text !== '*';
+        const templateOnlySearchTerms = /^\{searchTerms\}$/i.test(template);
+
+        if (template === '*') {
+            return { queryTemplate: condition, queryText };
+        }
+
+        if (!template || templateOnlySearchTerms) {
+            return {
+                queryTemplate: textRestricts ? `({searchTerms}) AND ${condition}` : condition,
+                queryText
+            };
+        }
+
+        return { queryTemplate: `(${template}) AND ${condition}`, queryText };
     }
 
     private static decodeHexRefinementToken(value: string): string | null {

@@ -69,6 +69,7 @@
             data-show-file-icon="{{properties.layoutProperties.showFileIcon}}" 
             data-file-extension-field="{{@root.slots.FileType}}"  
             data-is-container-field="{{@root.slots.IsFolder}}"
+            data-content-class-field="{{@root.slots.contentclass}}"
             data-is-compact="{{properties.layoutProperties.isCompact}}"
             data-group-by="{{properties.layoutProperties.groupByField}}"
             data-group-by-others-group-title="{{properties.layoutProperties.groupByOthersGroupTitle}}"
@@ -91,7 +92,7 @@
 
         {{#if @root.properties.paging.showPaging}}
 
-            {{#if (or @root.properties.paging.hidePageNumbers (gt @root.data.totalItemsCount @root.properties.paging.itemsCountPerPage))}}
+            {{#if (or (gt @root.paging.currentPageNumber 1) (or @root.properties.paging.hidePageNumbers (gt @root.data.totalItemsCount @root.properties.paging.itemsCountPerPage)))}}
             
                 <pnp-pagination 
                     data-hide-page-numbers="{{@root.properties.paging.hidePageNumbers}}"

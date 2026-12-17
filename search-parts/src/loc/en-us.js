@@ -118,6 +118,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Type and an ordinary filter cannot both use the same numeric refiner. Remove one of those filters.",
+                MixedKqlRefinementsError: "Cannot combine query-clause filters and ordinary refinement values with OR. Use AND or remove one of the selections.",
                 SourceName: "SharePoint Search",
                 SourceConfigurationGroupName: "Source configuration",
                 QueryTextFieldLabel: "Query text",

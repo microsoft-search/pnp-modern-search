@@ -135,6 +135,38 @@
 										</pnp-filtercheckboxlist>
 									</div>
 								{{else}}
+								{{#eq filter.selectedTemplate 'TypeFilterTemplate'}}
+
+									{{#if filter.isMulti}}
+										<div class="filter--option">
+											<pnp-filteroperator 
+												data-instance-id="{{@root.instanceId}}"
+												data-filter-name="{{filter.filterName}}" 
+												data-operator="{{filter.operator}}" 
+												data-theme-variant="{{JSONstringify @root.theme}}"
+											></pnp-filteroperator>
+										</div>
+									{{/if}}
+								
+									<div class="filter--option">
+										<pnp-filtersearchbox data-filter="{{JSONstringify filter}}" data-instance-id="{{@root.instanceId}}" data-theme-variant="{{JSONstringify @root.theme}}"></pnp-filtersearchbox>
+									</div>
+
+									<div class="filter--values-list" data-is-scrollable="true">
+										<pnp-filtercheckboxlist
+											data-is-type-filter="true"
+											data-instance-id="{{@root.instanceId}}"
+											data-filter-name="{{filter.filterName}}"
+											data-display-name="{{filter.displayName}}"
+											data-is-multi="{{filter.isMulti}}"
+											data-show-count="{{filter.showCount}}"
+										>
+											{{#each filter.values}}
+															<option value="{{value}}" data-selected="{{selected}}" data-disabled="{{disabled}}" data-count="{{count}}" data-hide-count="{{hideCount}}" data-icon="{{icon}}" data-kql="{{kql}}">{{name}}</option>
+											{{/each}}
+										</pnp-filtercheckboxlist>
+									</div>
+								{{else}}
 									{{#eq filter.selectedTemplate 'PeopleTemplate'}}
 										{{#if filter.isMulti}}
 											<div class="filter--option">
@@ -218,6 +250,7 @@
 									{{/eq}}
 								{{/eq}}
 							{{/eq}}
+						{{/eq}}
 
 						</template>
 

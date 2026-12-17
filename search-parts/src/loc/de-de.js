@@ -118,6 +118,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Typ und ein normaler Filter können nicht denselben numerischen Verfeinerungsfilter verwenden. Entfernen Sie einen der Filter.",
+                MixedKqlRefinementsError: "Abfragefilter und normale Verfeinerungswerte können nicht mit ODER kombiniert werden. Verwenden Sie UND oder entfernen Sie eine Auswahl.",
                 SourceName: "SharePoint Suche",
                 SourceConfigurationGroupName: "Quell Konfiguration",
                 QueryTextFieldLabel: "Query Text",

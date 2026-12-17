@@ -118,6 +118,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Type og et almindeligt filter kan ikke bruge den samme numeriske afgrænsning. Fjern et af filtrene.",
+                MixedKqlRefinementsError: "Forespørgselsfiltre og almindelige afgrænsningsværdier kan ikke kombineres med ELLER. Brug OG, eller fjern et valg.",
                 SourceName: "SharePoint-søgning",
                 SourceConfigurationGroupName: "Konfiguration af kilde",
                 QueryTextFieldLabel: "Tekst på variabel",

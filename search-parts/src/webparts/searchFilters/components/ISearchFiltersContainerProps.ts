@@ -34,6 +34,13 @@ export interface ISearchFiltersContainerProps {
   filtersConfiguration: IDataFilterConfiguration[];
 
   /**
+   * Whether a connected results source uses SharePoint Search.
+   */
+  hasSharePointSearchSource?: boolean;
+
+  typeRefinementMapping?: typeof import('../../../helpers/TypeRefinementMapping');
+
+  /**
    * The Web Part DOM element
    */
   domElement: HTMLElement;

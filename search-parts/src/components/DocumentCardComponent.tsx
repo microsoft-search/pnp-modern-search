@@ -57,6 +57,7 @@ export interface IDocumentCardComponentProps extends ISelectableComponentItem {
   author?: string;
   fileExtension?: string;
   isContainer?: string;
+  contentClass?: string;
 
   // Behavior properties
   enablePreview?: boolean;
@@ -311,6 +312,8 @@ export class DocumentCardComponent extends React.Component<
                   size="32"
                   extension={fileExtension}
                   isContainer={processedProps.isContainer}
+                  promotedState={this.props.item?.PromotedState}
+                  contentClass={this.props.contentClass}
                 />
               </div>
             ) : null}

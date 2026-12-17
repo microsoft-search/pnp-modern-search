@@ -8,6 +8,7 @@ export enum BuiltinDataSourceProviderKeys {
 
 export const DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS = 100;
 export const DEFAULT_MICROSOFT_SEARCH_MAX_BUCKETS = 10;
+export const DEFAULT_TYPE_REFINER_MAX_BUCKETS = 2000;
 
 export function getDataSourceDefaultMaxBuckets(dataSourceKey?: string): number | undefined {
     switch (dataSourceKey) {

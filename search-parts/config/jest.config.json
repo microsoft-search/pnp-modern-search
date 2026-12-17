@@ -1,0 +1,7 @@
+{
+  "extends": "../node_modules/@microsoft/spfx-web-build-rig/profiles/default/config/jest.config.json",
+
+  "roots": ["<rootDir>/lib-commonjs"],
+  "testMatch": ["**/*.test.js"],
+  "collectCoverage": false
+}

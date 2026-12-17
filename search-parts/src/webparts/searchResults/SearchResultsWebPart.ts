@@ -40,7 +40,7 @@ import { IDataFilterSourceData } from '../../models/dynamicData/IDataFilterSourc
 import { ComponentType, DynamicDataProperties } from '../../common/ComponentType';
 import { DynamicDataService } from '../../services/dynamicDataService/DynamicDataService';
 import { IDynamicDataCallables, IDynamicDataPropertyDefinition } from '@microsoft/sp-dynamic-data';
-import { IDataResultSourceData } from '../../models/dynamicData/IDataResultSourceData';
+import { IDataResultSourceData, IResultPageInfo } from '../../models/dynamicData/IDataResultSourceData';
 import { LayoutHelper } from '../../helpers/LayoutHelper';
 import { ExtensibilityUsageHelper } from '../../helpers/ExtensibilityUsageHelper';
 import { HandlebarsCustomizationTracker } from '../../helpers/HandlebarsCustomizationTracker';
@@ -475,7 +475,6 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
 
                 // Pass the Handlebars context to consumers, so they can register custom helpers for their own services 
                 this._currentDataResultsSourceData.handlebarsContext = this.templateService.Handlebars;
-                this._currentDataResultsSourceData.totalCount = this.dataSource?.getItemCount();
                 this._currentDataResultsSourceData.defaultMaxBuckets = getDataSourceDefaultMaxBuckets(this.properties.dataSourceKey);
                 this._currentDataResultsSourceData.dataSourceKey = this.properties.dataSourceKey;
                 this._currentDataResultsSourceData.connectedFilterSourceReference = this.properties.filtersDataSourceReference;
@@ -1004,6 +1003,8 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
             // Reset dynamic data source data
             this._currentDataResultsSourceData.availablefilters = [];
             this._currentDataResultsSourceData.availableFieldsFromResults = [];
+            this._currentDataResultsSourceData.totalCount = undefined;
+            this._currentDataResultsSourceData.resultPage = undefined;
 
             // Notify dynamic data consumers data have changed
             if (this.properties.allowWebPartConnections) {
@@ -2527,11 +2528,13 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
                         };
                     });
                 if (filterValues.length > 0) {
-                    dataContext.filters.selectedFilters.push({
+                    const itemSelectionFilter: IDataFilter & { isConnectedItemSelection: boolean } = {
                         filterName: this.properties.itemSelectionProps.destinationFieldName,
                         values: filterValues,
-                        operator: this.properties.itemSelectionProps.valuesOperator
-                    });
+                        operator: this.properties.itemSelectionProps.valuesOperator,
+                        isConnectedItemSelection: true
+                    };
+                    dataContext.filters.selectedFilters.push(itemSelectionFilter);
                 }
             }
         }
@@ -2547,7 +2550,12 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
                     this._filtersToIgnoreAfterVerticalChange = undefined;
                 }
 
-                const selectedFilters = dataContext.filters.selectedFilters.concat(filtersWereClearedForVerticalChange ? [] : filtersSourceData.selectedFilters);
+                const connectedFilters = (filtersWereClearedForVerticalChange ? [] : (filtersSourceData.selectedFilters || [])).map(filter => {
+                    const safeFilter = { ...filter } as IDataFilter & { isConnectedItemSelection?: boolean };
+                    delete safeFilter.isConnectedItemSelection;
+                    return safeFilter;
+                });
+                const selectedFilters = dataContext.filters.selectedFilters.concat(connectedFilters);
 
                 // Reset the page number if filters have been updated by the user
                 if (!isEqual(selectedFilters, this._lastSelectedFilters)) {
@@ -2649,9 +2657,10 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
      * @param filters the available filters from the data source
      * @param pageNumber the current page number
      */
-    private _onDataRetrieved(availableDataSourceFields: string[], filters?: IDataFilterResult[], pageNumber?: number, nextLinkUrl?: string, pageLinks?: string[]) {
-
+    private _onDataRetrieved(availableDataSourceFields: string[], filters?: IDataFilterResult[], pageNumber?: number, resultPage?: IResultPageInfo, totalCount?: number) {
         this._currentDataResultsSourceData.availableFieldsFromResults = availableDataSourceFields;
+        this._currentDataResultsSourceData.resultPage = resultPage;
+        this._currentDataResultsSourceData.totalCount = totalCount;
         this.currentPageNumber = pageNumber;
 
         // Set the available filters from the data source 

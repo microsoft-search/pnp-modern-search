@@ -95,12 +95,12 @@ export class TemplateRenderer extends React.Component<
     }
 
     public componentDidMount() {
-        this.scheduleTemplateUpdate(this.props).catch(() => undefined);
+        this.scheduleTemplateUpdate(this.props).catch((e) => console.error("[PnP Modern Search][TemplateRenderer] update failed", e));
     }
 
     public componentDidUpdate(prevProps: ITemplateRendererProps) {
         if (this.shouldUpdateTemplate(prevProps, this.props)) {
-            this.scheduleTemplateUpdate(this.props).catch(() => undefined);
+            this.scheduleTemplateUpdate(this.props).catch((e) => console.error("[PnP Modern Search][TemplateRenderer] update failed", e));
         }
     }
 

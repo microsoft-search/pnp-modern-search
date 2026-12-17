@@ -21,4 +21,6 @@ export interface ISearchFiltersContainerState {
      * Filter name currently driving the busy state.
      */
     activeBusyFilterName?: string;
+
+    filterCombinationError?: string;
 }

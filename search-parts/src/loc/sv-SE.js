@@ -119,6 +119,8 @@ define([], function () {
         },
         DataSources: {
             SharePointSearch: {
+                ConflictingTypeRefinerError: "Typ och ett vanligt filter kan inte använda samma numeriska förfining. Ta bort ett av filtren.",
+                MixedKqlRefinementsError: "Frågefilter och vanliga förfiningsvärden kan inte kombineras med ELLER. Använd OCH eller ta bort ett val.",
                 SourceName: "SharePoint-sök",
                 SourceConfigurationGroupName: "Källkonfiguration",
                 QueryTextFieldLabel: "Sökfrågetext",

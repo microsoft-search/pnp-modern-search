@@ -97,6 +97,30 @@
         .PropertyFieldCollectionData__panel__table-row > span:nth-child(3) {
             min-width: 260px;
         }
+
+        // Template column (sorting handle + display name + field + max buckets + limit warning + template).
+        // The option names are long, so the cell gets enough room and the text is allowed to wrap.
+        .PropertyFieldCollectionData__panel__table-head > span:nth-child(6),
+        .PropertyFieldCollectionData__panel__table-row > span:nth-child(6) {
+            min-width: 230px;
+        }
+
+        .PropertyFieldCollectionData__panel__table-row > span:nth-child(6) {
+            .ms-Dropdown,
+            .fui-Dropdown {
+                height: auto;
+            }
+
+            .ms-Dropdown-title,
+            .fui-Dropdown__button {
+                white-space: normal;
+                height: auto;
+                min-height: 32px;
+                line-height: 1.35;
+                padding-top: 6px;
+                padding-bottom: 6px;
+            }
+        }
     }
 }
 

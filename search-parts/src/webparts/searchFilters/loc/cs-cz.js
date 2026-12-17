@@ -76,7 +76,8 @@ define([], function () {
                     PeopleTemplate: "Šablona pro osoby",
                     StaticPeopleTemplate: "Výběr osob",
                     TaxonomyPickerTemplate: "Výběr taxonomie",
-                    HierarchicalFilterTemplate: "Hierarchický filtr"
+                    HierarchicalFilterTemplate: "Hierarchický filtr",
+                    TypeTemplate: "Typ",
                 },
                 SortBy: "Řadit hodnoty podle",
                 SortDirection: "Směr řazení",
@@ -112,6 +113,35 @@ define([], function () {
             FilterBorderThicknessLabel: "Tloušťka okraje filtru",
             ResetToDefaultLabel: "Obnovit výchozí styl",
             ResetToDefaultDescription: "Obnovit všechny možnosti stylu na výchozí hodnoty"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            Visio: "Visio",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Obrázek",
+            Video: "Video",
+            Audio: "Audio",
+            Archive: "Archiv",
+            Email: "E-mail",
+            Design: "Návrh",
+            Font: "Písmo",
+            Text: "Text",
+            Markdown: "Markdown",
+            Code: "Kód",
+            WebPage: "Webová stránka",
+            Site: "Web",
+            Page: "Stránka",
+            News: "Zprávy",
+            List: "Seznam",
+            ListItem: "Položka seznamu",
+            Folder: "Složka",
+            DocumentSet: "Sada dokumentů",
+            Loop: "Loop",
+            SharePointLink: "Odkaz SharePointu"
         }
     }
 });
