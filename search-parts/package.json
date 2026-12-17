@@ -1,6 +1,6 @@
 {
     "name": "@pnp/modern-search-web-parts",
-    "version": "4.26.0",
+    "version": "4.27.0",
     "private": true,
     "engines": {
         "node": ">=22.14.0 < 23.0.0"
@@ -139,6 +139,7 @@
         "quill": "2.0.3",
         "qs": "6.17.1",
         "serialize-javascript": "7.1.4",
+        "css-what": "8.1.0",
         "svgo": "2.8.4",
         "swiper": "12.1.2",
         "uuid": "11.1.1",
