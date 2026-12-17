@@ -139,6 +139,7 @@
         "quill": "2.0.3",
         "qs": "6.17.1",
         "serialize-javascript": "7.1.4",
+        "css-what": "8.1.0",
         "svgo": "2.8.4",
         "swiper": "12.1.2",
         "uuid": "11.1.1",
