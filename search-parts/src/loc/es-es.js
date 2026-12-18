@@ -223,6 +223,12 @@ define([], function () {
             DownloadButtonText: "Descargar",
             DownloadCSVButtonText: "Descargar selección como CSV",
             DownloadCurrentDataAsCSVButtonText: "Exportar resultado de búsqueda",
+            AddToCalendarButtonText: "Agregar al calendario",
+            AddToCalendarSuccessMessage: "Archivo de calendario descargado",
+            AddToCalendarErrorMessage: "No se pudo crear el archivo de calendario",
+            CopyLinkButtonText: "Copiar vínculo",
+            CopyLinkSuccessMessage: "Vínculo copiado",
+            CopyLinkErrorMessage: "No se pudo copiar el vínculo",
             ExportTextOnlyColumn: "{0} [Solo texto]",
             ExportSearchResultsError: "No se pudo completar la exportación. Inténtelo de nuevo. Si cambió la búsqueda, exporte los resultados actualizados.",
             ExportSearchResultsDismissError: "Cerrar error de exportación",
@@ -345,6 +351,18 @@ define([], function () {
                 NextPageLabel: "Página siguiente",
                 NextLabel: "Siguiente",
                 GoToPageLabel: "Ir a la página {0}"
+            },
+            EventCards: {
+                Name: "Tarjetas de eventos",
+                StartDateFieldLabel: "Propiedad de fecha de inicio",
+                EndDateFieldLabel: "Propiedad de fecha de finalización",
+                LocationFieldLabel: "Propiedad de ubicación",
+                AllDayFieldLabel: "Propiedad de evento de todo el día",
+                ManagedPropertyDescription: "Nombre de la propiedad administrada. Debe estar en las propiedades seleccionadas del origen de datos. Déjelo vacío para ocultar esta información.",
+                ManagedPropertyNotSelectedMessage: "'{0}' no está en las propiedades seleccionadas del origen de datos. Agréguela primero.",
+                ShowSummaryLabel: "Mostrar resumen",
+                ShowAddToCalendarLabel: "Mostrar el botón Agregar al calendario",
+                ShowCopyLinkLabel: "Mostrar el botón Copiar vínculo"
             },
             People: {
                 Name: "Personas",

@@ -1,0 +1,143 @@
+<content id="data-content">
+    <style>
+        /* Insert your CSS overrides here */
+        .eventCards--list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+        .eventCards--list > li { display: flex; min-width: 0; }
+        .eventCards--card { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; box-sizing: border-box; border: 1px solid {{@root.theme.semanticColors.bodyDivider}}; border-radius: 6px; background-color: {{@root.theme.semanticColors.bodyBackground}}; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); color: {{@root.theme.semanticColors.bodyText}}; overflow: hidden; }
+        .eventCards--body { flex: 1 1 auto; padding: 14px; }
+        .eventCards--header { display: flex; gap: 14px; }
+        .eventCards--date { flex: 0 0 64px; align-self: flex-start; padding: 10px 0 8px; border-radius: 2px; background-color: {{@root.theme.palette.themeLighter}}; color: {{@root.theme.palette.themeDarker}}; text-align: center; }
+        .eventCards--month { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+        .eventCards--day { font-size: 26px; font-weight: 400; line-height: 1.1; }
+        .eventCards--content { min-width: 0; }
+        .eventCards--title { display: -webkit-box; margin: 0; overflow: hidden; font-size: 18px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .eventCards--title a { color: {{@root.theme.semanticColors.link}}; text-decoration: none; }
+        .eventCards--title a:hover, .eventCards--title a:focus { text-decoration: underline; }
+        .eventCards--meta { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; font-size: 13px; line-height: 1.45; color: {{@root.theme.semanticColors.bodySubtext}}; overflow-wrap: anywhere; }
+        .eventCards--meta pnp-icon { flex: 0 0 auto; font-size: 12px; line-height: 19px; }
+        .eventCards--meta > span { min-width: 0; }
+        .eventCards--nowrap { white-space: nowrap; }
+        .eventCards--clamp { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .eventCards--summary { display: -webkit-box; margin-top: 12px; font-size: 14px; line-height: 1.5; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+        .eventCards--summary:empty { display: none; }
+        .eventCards--actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 8px; border-top: 1px solid {{@root.theme.semanticColors.bodyDivider}}; background-color: {{@root.theme.palette.themeLighterAlt}}; }
+    </style>
+
+    <div class="template">
+        {{#if @root.properties.showSelectedFilters}}
+        <pnp-selectedfilters data-filters="{{JSONstringify filters.selectedFilters 2}}" data-filters-configuration="{{JSONstringify filters.filtersConfiguration 2}}" data-instance-id="{{filters.instanceId}}" data-operator="{{filters.filterOperator}}" data-theme-variant="{{JSONstringify @root.theme}}"></pnp-selectedfilters>
+        {{/if}}
+
+        <div class="template--header">
+            <div class="template--resultCount">
+                {{#if @root.properties.showResultsCount}}<label class="ms-fontWeight-semibold">{{getCountMessage @root.data.totalItemsCount @root.inputQueryText}}</label>{{/if}}
+            </div>
+            <div class="template--toolbar">
+                <div class="template--sort">
+                    <pnp-sortfield data-fields="{{JSONstringify @root.properties.dataSourceProperties.sortList}}" data-default-selected-field="{{sort.selectedSortFieldName}}" data-default-direction="{{sort.selectedSortDirection}}" data-theme-variant="{{JSONstringify @root.theme}}"></pnp-sortfield>
+                </div>
+            </div>
+        </div>
+
+        <ul class="eventCards--list">
+            {{#each data.items as |item|}}
+            <li>
+            {{#> resultTypes item=item}}
+            {{#with @root.properties.layoutProperties as |layout|}}
+                {{#*inline "eventCard"}}
+                <div class="eventCards--card" data-ui-test-id="eventCard">
+                    <div class="eventCards--body">
+                        <div class="eventCards--header">
+                        {{#if (slot card settings.startDateField)}}
+                        <div class="eventCards--date" aria-hidden="true">
+                            <div class="eventCards--month">{{getDate (slot card settings.startDateField) "MMM" timeHandling}}</div>
+                            <div class="eventCards--day">{{getDate (slot card settings.startDateField) "D" timeHandling}}</div>
+                        </div>
+                        {{/if}}
+                        <div class="eventCards--content">
+                            <h3 class="eventCards--title"><a href="{{slot card @root.slots.Path}}" title="{{slot card @root.slots.Title}}" data-interception="off">{{slot card @root.slots.Title}}</a></h3>
+                            {{#if (slot card settings.startDateField)}}
+                            <div class="eventCards--meta">
+                                <pnp-icon data-name="Clock" aria-hidden="true" data-theme-variant="{{JSONstringify @root.theme}}"></pnp-icon>
+                                <span>
+                                <span class="eventCards--nowrap">{{getDate (slot card settings.startDateField) dateFormat timeHandling}}</span>
+                                {{#if (slot card settings.endDateField)}}
+                                {{#is (getDate (slot card settings.startDateField) "L" timeHandling) (getDate (slot card settings.endDateField) "L" timeHandling)}}
+                                {{#unless allDay}} &ndash; <span class="eventCards--nowrap">{{getDate (slot card settings.endDateField) "LT"}}</span>{{/unless}}
+                                {{else}}
+                                 &ndash; <span class="eventCards--nowrap">{{getDate (slot card settings.endDateField) dateFormat timeHandling}}</span>
+                                {{/is}}
+                                {{/if}}
+                                </span>
+                            </div>
+                            {{/if}}
+                            {{#if (slot card settings.locationField)}}
+                            <div class="eventCards--meta">
+                                <pnp-icon data-name="MapPin" aria-hidden="true" data-theme-variant="{{JSONstringify @root.theme}}"></pnp-icon>
+                                <span class="eventCards--clamp" title="{{slot card settings.locationField}}">{{slot card settings.locationField}}</span>
+                            </div>
+                            {{/if}}
+                        </div>
+                        </div>
+                        {{#if settings.showSummary}}<div class="eventCards--summary">{{getSummary (slot card @root.slots.Summary)}}</div>{{/if}}
+                    </div>
+                    {{#or settings.showAddToCalendar settings.showCopyLink}}
+                    <div class="eventCards--actions">
+                        {{#and settings.showAddToCalendar (slot card settings.startDateField)}}
+                        <pnp-add-to-calendar data-title="{{slot card @root.slots.Title}}" data-start="{{slot card settings.startDateField}}" data-end="{{slot card settings.endDateField}}" data-all-day="{{allDay}}" data-location="{{slot card settings.locationField}}" data-description="{{slot card @root.slots.Summary}}" data-url="{{slot card @root.slots.Path}}" data-uid="{{#if card.UniqueID}}{{card.UniqueID}}{{else}}{{slot card @root.slots.Path}}{{/if}}" data-theme-variant="{{JSONstringify @root.theme}}"></pnp-add-to-calendar>
+                        {{/and}}
+                        {{#if settings.showCopyLink}}
+                        <pnp-copy-link data-url="{{slot card @root.slots.Path}}" data-theme-variant="{{JSONstringify @root.theme}}"></pnp-copy-link>
+                        {{/if}}
+                    </div>
+                    {{/or}}
+                </div>
+                {{/inline}}
+                {{!-- All-day: the all-day field is 1, true or yes (any case), or it has no value and the event runs 00:00Z to 23:59Z, as SharePoint stores all-day events. An explicit false or 0 is never all-day. --}}
+                {{#or (test (slot item layout.allDayField) "^(1|[Tt][Rr][Uu][Ee]|[Yy][Ee][Ss])$") (and (or (eq (slot item layout.allDayField) undefined) (eq (slot item layout.allDayField) null) (eq (slot item layout.allDayField) "")) (test (slot item layout.startDateField) "T00:00(:00)?([.]0+)?Z$") (test (slot item layout.endDateField) "T23:59(:00|:59)?([.]0+)?Z$"))}}
+                {{> eventCard card=item settings=layout allDay=true timeHandling=2 dateFormat="LL"}}
+                {{else}}
+                {{> eventCard card=item settings=layout allDay=false timeHandling=0 dateFormat="LLL"}}
+                {{/or}}
+            {{/with}}
+            {{/resultTypes}}
+            </li>
+            {{/each}}
+        </ul>
+
+        {{#if @root.properties.paging.showPaging}} {{#if (or @root.properties.paging.hidePageNumbers (gt @root.data.totalItemsCount @root.properties.paging.itemsCountPerPage))}}
+        <pnp-pagination data-total-items="{{@root.data.totalItemsCount}}" data-hide-first-last-pages="{{@root.properties.paging.hideFirstLastPages}}" data-hide-disabled="{{@root.properties.paging.hideDisabled}}" data-hide-navigation="{{@root.properties.paging.hideNavigation}}"
+            data-hide-page-numbers="{{@root.properties.paging.hidePageNumbers}}" data-current-items-count="{{@root.data.items.length}}"
+            data-range="{{@root.properties.paging.pagingRange}}" data-items-count-per-page="{{@root.properties.paging.itemsCountPerPage}}" data-current-page-number="{{@root.paging.currentPageNumber}}"
+            data-theme-variant="{{JSONstringify @root.theme}}">
+        </pnp-pagination>
+        {{/if}} {{/if}}
+    </div>
+</content>
+
+<content id="placeholder-content">
+    <style>
+        /* Insert your CSS overrides here */
+        .eventCards--list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+        .eventCards--placeholderCard { display: flex; gap: 14px; padding: 14px; border: 1px solid {{@root.theme.semanticColors.bodyDivider}}; border-radius: 6px; }
+        .eventCards--placeholderCard > div:last-child { flex: 1 1 auto; }
+    </style>
+
+    <div class="placeholder">
+        {{#if @root.properties.showResultsCount}}
+        <div class="template--resultCount"><span class="placeholder--shimmer placeholder--line" style="width: 20%"></span></div>
+        {{/if}}
+        <ul class="eventCards--list">
+            {{#times @root.properties.paging.itemsCountPerPage}}
+            <li class="eventCards--placeholderCard">
+                <div class="placeholder--shimmer" style="width: 64px; height: 64px;"></div>
+                <div>
+                    <span class="placeholder--shimmer placeholder--line" style="width: 70%"></span>
+                    <span class="placeholder--shimmer placeholder--line" style="width: 50%"></span>
+                    <span class="placeholder--shimmer placeholder--line" style="width: 100%"></span>
+                </div>
+            </li>
+            {{/times}}
+        </ul>
+    </div>
+</content>

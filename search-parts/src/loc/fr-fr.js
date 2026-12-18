@@ -222,6 +222,12 @@ define([], function () {
             DownloadButtonText: "Télécharger",
             DownloadCSVButtonText: "Télécharger la sélection au format CSV",
             DownloadCurrentDataAsCSVButtonText: "Exporter le résultat de recherche",
+            AddToCalendarButtonText: "Ajouter au calendrier",
+            AddToCalendarSuccessMessage: "Fichier de calendrier téléchargé",
+            AddToCalendarErrorMessage: "Le fichier de calendrier n'a pas pu être créé",
+            CopyLinkButtonText: "Copier le lien",
+            CopyLinkSuccessMessage: "Lien copié",
+            CopyLinkErrorMessage: "Le lien n'a pas pu être copié",
             ExportTextOnlyColumn: "{0} [Texte uniquement]",
             ExportSearchResultsError: "L'exportation n'a pas pu être terminée. Réessayez. Si la recherche a changé, exportez les résultats actualisés.",
             ExportSearchResultsDismissError: "Fermer l'erreur d'exportation",
@@ -344,6 +350,18 @@ define([], function () {
                 NextPageLabel: "Page suivante",
                 NextLabel: "Suivant",
                 GoToPageLabel: "Aller à la page {0}"
+            },
+            EventCards: {
+                Name: "Cartes d'événements",
+                StartDateFieldLabel: "Propriété de date de début",
+                EndDateFieldLabel: "Propriété de date de fin",
+                LocationFieldLabel: "Propriété de lieu",
+                AllDayFieldLabel: "Propriété d'événement sur la journée entière",
+                ManagedPropertyDescription: "Nom de la propriété gérée. Elle doit figurer dans les propriétés sélectionnées de la source de données. Laissez vide pour masquer cette information.",
+                ManagedPropertyNotSelectedMessage: "'{0}' ne figure pas dans les propriétés sélectionnées de la source de données. Ajoutez-la d'abord.",
+                ShowSummaryLabel: "Afficher le résumé",
+                ShowAddToCalendarLabel: "Afficher le bouton Ajouter au calendrier",
+                ShowCopyLinkLabel: "Afficher le bouton Copier le lien"
             },
             People: {
                 Name: "Personnel",

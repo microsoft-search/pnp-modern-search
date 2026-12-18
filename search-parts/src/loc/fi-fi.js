@@ -220,6 +220,12 @@ define([], function () {
             DownloadButtonText: "Lataa",
             DownloadCSVButtonText: "Lataa valitut CSV-muodossa",
             DownloadCurrentDataAsCSVButtonText: "Vie hakutulos",
+            AddToCalendarButtonText: "Lisää kalenteriin",
+            AddToCalendarSuccessMessage: "Kalenteritiedosto ladattu",
+            AddToCalendarErrorMessage: "Kalenteritiedostoa ei voitu luoda",
+            CopyLinkButtonText: "Kopioi linkki",
+            CopyLinkSuccessMessage: "Linkki kopioitu",
+            CopyLinkErrorMessage: "Linkkiä ei voitu kopioida",
             ExportTextOnlyColumn: "{0} [Vain teksti]",
             ExportSearchResultsError: "Vientiä ei voitu suorittaa loppuun. Yritä uudelleen. Jos haku muuttui, vie päivitetyt tulokset.",
             ExportSearchResultsDismissError: "Sulje vientivirhe",
@@ -342,6 +348,18 @@ define([], function () {
                 NextPageLabel: "Seuraava sivu",
                 NextLabel: "Seuraava",
                 GoToPageLabel: "Siirry sivulle {0}"
+            },
+            EventCards: {
+                Name: "Tapahtumakortit",
+                StartDateFieldLabel: "Alkamispäivän ominaisuus",
+                EndDateFieldLabel: "Päättymispäivän ominaisuus",
+                LocationFieldLabel: "Sijainnin ominaisuus",
+                AllDayFieldLabel: "Koko päivän tapahtuman ominaisuus",
+                ManagedPropertyDescription: "Hallitun ominaisuuden nimi. Sen on oltava tietolähteen valituissa ominaisuuksissa. Jätä tyhjäksi, jos haluat piilottaa tämän tiedon.",
+                ManagedPropertyNotSelectedMessage: "'{0}' ei ole tietolähteen valituissa ominaisuuksissa. Lisää se sinne ensin.",
+                ShowSummaryLabel: "Näytä yhteenveto",
+                ShowAddToCalendarLabel: "Näytä Lisää kalenteriin -painike",
+                ShowCopyLinkLabel: "Näytä Kopioi linkki -painike"
             },
             People: {
                 Name: "Henkilöt",

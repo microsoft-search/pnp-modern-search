@@ -222,6 +222,12 @@ define([], function () {
             DownloadButtonText: "Herunterladen",
             DownloadCSVButtonText: "Ausgewählte als CSV herunterladen",
             DownloadCurrentDataAsCSVButtonText: "Suchergebnis exportieren",
+            AddToCalendarButtonText: "Zum Kalender hinzufügen",
+            AddToCalendarSuccessMessage: "Kalenderdatei heruntergeladen",
+            AddToCalendarErrorMessage: "Die Kalenderdatei konnte nicht erstellt werden",
+            CopyLinkButtonText: "Link kopieren",
+            CopyLinkSuccessMessage: "Link kopiert",
+            CopyLinkErrorMessage: "Der Link konnte nicht kopiert werden",
             ExportTextOnlyColumn: "{0} [Nur Text]",
             ExportSearchResultsError: "Der Export konnte nicht abgeschlossen werden. Versuchen Sie es erneut. Falls sich die Suche geändert hat, exportieren Sie die aktualisierten Ergebnisse.",
             ExportSearchResultsDismissError: "Exportfehler schließen",
@@ -344,6 +350,18 @@ define([], function () {
                 NextPageLabel: "Nächste Seite",
                 NextLabel: "Weiter",
                 GoToPageLabel: "Gehe zu Seite {0}"
+            },
+            EventCards: {
+                Name: "Ereigniskarten",
+                StartDateFieldLabel: "Eigenschaft für Startdatum",
+                EndDateFieldLabel: "Eigenschaft für Enddatum",
+                LocationFieldLabel: "Eigenschaft für Ort",
+                AllDayFieldLabel: "Eigenschaft für ganztägiges Ereignis",
+                ManagedPropertyDescription: "Name der verwalteten Eigenschaft. Sie muss in den ausgewählten Eigenschaften der Datenquelle enthalten sein. Leer lassen, um diese Information auszublenden.",
+                ManagedPropertyNotSelectedMessage: "'{0}' ist nicht in den ausgewählten Eigenschaften der Datenquelle enthalten. Fügen Sie sie zuerst dort hinzu.",
+                ShowSummaryLabel: "Zusammenfassung anzeigen",
+                ShowAddToCalendarLabel: "Schaltfläche „Zum Kalender hinzufügen“ anzeigen",
+                ShowCopyLinkLabel: "Schaltfläche „Link kopieren“ anzeigen"
             },
             People: {
                 Name: "People",

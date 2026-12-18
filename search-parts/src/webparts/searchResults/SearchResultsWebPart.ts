@@ -2216,7 +2216,7 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
     private async initTemplate(): Promise<void> {
 
         // Gets the template content according to the selected key
-        const selectedLayoutTemplateContent = this.availableLayoutDefinitions.filter(layout => { return layout.key === this.properties.selectedLayoutKey; })[0].templateContent;
+        const selectedLayoutTemplateContent = await LayoutHelper.getTemplateContent(this.availableLayoutDefinitions.filter(layout => { return layout.key === this.properties.selectedLayoutKey; })[0]);
 
         if (this.properties.selectedLayoutKey === BuiltinLayoutsKeys.ResultsCustomHandlebars ||
             this.properties.selectedLayoutKey === BuiltinLayoutsKeys.ResultsCustomAdaptiveCards) {

@@ -222,6 +222,12 @@ define([], function () {
             DownloadButtonText: "Baixar",
             DownloadCSVButtonText: "Baixar selecionados como CSV",
             DownloadCurrentDataAsCSVButtonText: "Exportar resultado da pesquisa",
+            AddToCalendarButtonText: "Adicionar ao calendário",
+            AddToCalendarSuccessMessage: "Arquivo de calendário baixado",
+            AddToCalendarErrorMessage: "Não foi possível criar o arquivo de calendário",
+            CopyLinkButtonText: "Copiar link",
+            CopyLinkSuccessMessage: "Link copiado",
+            CopyLinkErrorMessage: "Não foi possível copiar o link",
             ExportTextOnlyColumn: "{0} [Somente texto]",
             ExportSearchResultsError: "Não foi possível concluir a exportação. Tente novamente. Se a pesquisa mudou, exporte os resultados atualizados.",
             ExportSearchResultsDismissError: "Fechar erro de exportação",
@@ -344,6 +350,18 @@ define([], function () {
                 NextPageLabel: "Próxima página",
                 NextLabel: "Próxima",
                 GoToPageLabel: "Ir para a página {0}"
+            },
+            EventCards: {
+                Name: "Cartões de eventos",
+                StartDateFieldLabel: "Propriedade de data de início",
+                EndDateFieldLabel: "Propriedade de data de término",
+                LocationFieldLabel: "Propriedade de local",
+                AllDayFieldLabel: "Propriedade de evento de dia inteiro",
+                ManagedPropertyDescription: "Nome da propriedade gerenciada. Ela deve estar nas propriedades selecionadas da fonte de dados. Deixe em branco para ocultar esta informação.",
+                ManagedPropertyNotSelectedMessage: "'{0}' não está nas propriedades selecionadas da fonte de dados. Adicione-a lá primeiro.",
+                ShowSummaryLabel: "Mostrar resumo",
+                ShowAddToCalendarLabel: "Mostrar o botão Adicionar ao calendário",
+                ShowCopyLinkLabel: "Mostrar o botão Copiar link"
             },
             People: {
                 Name: "Pessoas",

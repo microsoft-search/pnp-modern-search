@@ -222,6 +222,12 @@ define([], function () {
             DownloadButtonText: "Download",
             DownloadCSVButtonText: "Download markerede som CSV",
             DownloadCurrentDataAsCSVButtonText: "Eksportér søgeresultat",
+            AddToCalendarButtonText: "Føj til kalender",
+            AddToCalendarSuccessMessage: "Kalenderfilen er downloadet",
+            AddToCalendarErrorMessage: "Kalenderfilen kunne ikke oprettes",
+            CopyLinkButtonText: "Kopiér link",
+            CopyLinkSuccessMessage: "Linket er kopieret",
+            CopyLinkErrorMessage: "Linket kunne ikke kopieres",
             ExportTextOnlyColumn: "{0} [Kun tekst]",
             ExportSearchResultsError: "Eksporten kunne ikke fuldføres. Prøv igen. Hvis søgningen blev ændret, skal du eksportere de opdaterede resultater.",
             ExportSearchResultsDismissError: "Luk eksportfejl",
@@ -344,6 +350,18 @@ define([], function () {
                 NextPageLabel: "Næste side",
                 NextLabel: "Næste",
                 GoToPageLabel: "Gå til side {0}"
+            },
+            EventCards: {
+                Name: "Begivenhedskort",
+                StartDateFieldLabel: "Egenskab for startdato",
+                EndDateFieldLabel: "Egenskab for slutdato",
+                LocationFieldLabel: "Egenskab for placering",
+                AllDayFieldLabel: "Egenskab for heldagsbegivenhed",
+                ManagedPropertyDescription: "Navnet på den administrerede egenskab. Den skal være blandt datakildens valgte egenskaber. Lad feltet være tomt for at skjule disse oplysninger.",
+                ManagedPropertyNotSelectedMessage: "'{0}' er ikke blandt datakildens valgte egenskaber. Tilføj den der først.",
+                ShowSummaryLabel: "Vis resumé",
+                ShowAddToCalendarLabel: "Vis knappen Føj til kalender",
+                ShowCopyLinkLabel: "Vis knappen Kopiér link"
             },
             People: {
                 Name: "Personer",

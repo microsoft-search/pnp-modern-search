@@ -223,6 +223,12 @@ define([], function () {
             DownloadButtonText: "Ladda ner",
             DownloadCSVButtonText: "Ladda ned markerade som CSV",
             DownloadCurrentDataAsCSVButtonText: "Exportera sökresultat",
+            AddToCalendarButtonText: "Lägg till i kalender",
+            AddToCalendarSuccessMessage: "Kalenderfilen har laddats ned",
+            AddToCalendarErrorMessage: "Det gick inte att skapa kalenderfilen",
+            CopyLinkButtonText: "Kopiera länk",
+            CopyLinkSuccessMessage: "Länken har kopierats",
+            CopyLinkErrorMessage: "Det gick inte att kopiera länken",
             ExportTextOnlyColumn: "{0} [Endast text]",
             ExportSearchResultsError: "Exporten kunde inte slutföras. Försök igen. Om sökningen ändrades, exportera de uppdaterade resultaten.",
             ExportSearchResultsDismissError: "Stäng exportfel",
@@ -345,6 +351,18 @@ define([], function () {
                 NextPageLabel: "Nästa sida",
                 NextLabel: "Nästa",
                 GoToPageLabel: "Gå till sida {0}"
+            },
+            EventCards: {
+                Name: "Händelsekort",
+                StartDateFieldLabel: "Egenskap för startdatum",
+                EndDateFieldLabel: "Egenskap för slutdatum",
+                LocationFieldLabel: "Egenskap för plats",
+                AllDayFieldLabel: "Egenskap för heldagshändelse",
+                ManagedPropertyDescription: "Namn på den hanterade egenskapen. Den måste finnas bland datakällans valda egenskaper. Lämna tomt för att dölja den här informationen.",
+                ManagedPropertyNotSelectedMessage: "'{0}' finns inte bland datakällans valda egenskaper. Lägg till den där först.",
+                ShowSummaryLabel: "Visa sammanfattning",
+                ShowAddToCalendarLabel: "Visa knappen Lägg till i kalender",
+                ShowCopyLinkLabel: "Visa knappen Kopiera länk"
             },
             People: {
                 Name: "Person",

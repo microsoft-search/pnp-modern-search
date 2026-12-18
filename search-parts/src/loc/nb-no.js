@@ -222,6 +222,12 @@ define([], function () {
             DownloadButtonText: "Last ned",
             DownloadCSVButtonText: "Last ned valgte som CSV",
             DownloadCurrentDataAsCSVButtonText: "Eksporter søkeresultat",
+            AddToCalendarButtonText: "Legg til i kalender",
+            AddToCalendarSuccessMessage: "Kalenderfilen er lastet ned",
+            AddToCalendarErrorMessage: "Kunne ikke opprette kalenderfilen",
+            CopyLinkButtonText: "Kopier kobling",
+            CopyLinkSuccessMessage: "Koblingen er kopiert",
+            CopyLinkErrorMessage: "Kunne ikke kopiere koblingen",
             ExportTextOnlyColumn: "{0} [Bare tekst]",
             ExportSearchResultsError: "Eksporten kunne ikke fullføres. Prøv igjen. Hvis søket ble endret, eksporter de oppdaterte resultatene.",
             ExportSearchResultsDismissError: "Lukk eksportfeil",
@@ -343,6 +349,18 @@ define([], function () {
                 NextPageLabel: "Neste side",
                 NextLabel: "Neste",
                 GoToPageLabel: "Gå til side {0}"
+            },
+            EventCards: {
+                Name: "Hendelseskort",
+                StartDateFieldLabel: "Egenskap for startdato",
+                EndDateFieldLabel: "Egenskap for sluttdato",
+                LocationFieldLabel: "Egenskap for sted",
+                AllDayFieldLabel: "Egenskap for heldagshendelse",
+                ManagedPropertyDescription: "Navnet på den administrerte egenskapen. Den må være blant de valgte egenskapene for datakilden. La stå tomt for å skjule denne informasjonen.",
+                ManagedPropertyNotSelectedMessage: "'{0}' er ikke blant de valgte egenskapene for datakilden. Legg den til der først.",
+                ShowSummaryLabel: "Vis sammendrag",
+                ShowAddToCalendarLabel: "Vis knappen Legg til i kalender",
+                ShowCopyLinkLabel: "Vis knappen Kopier kobling"
             },
             People: {
                 Name: "Person",

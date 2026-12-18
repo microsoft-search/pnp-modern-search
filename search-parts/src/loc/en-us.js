@@ -222,6 +222,12 @@ define([], function () {
             DownloadButtonText: "Download",
             DownloadCSVButtonText: "Download selected as CSV",
             DownloadCurrentDataAsCSVButtonText: "Export Search result",
+            AddToCalendarButtonText: "Add to calendar",
+            AddToCalendarSuccessMessage: "Calendar file downloaded",
+            AddToCalendarErrorMessage: "The calendar file could not be created",
+            CopyLinkButtonText: "Copy link",
+            CopyLinkSuccessMessage: "Link copied",
+            CopyLinkErrorMessage: "The link could not be copied",
             ExportTextOnlyColumn: "{0} [Text Only]",
             ExportSearchResultsError: "The export could not be completed. Try again. If the search changed, export the updated results.",
             ExportSearchResultsDismissError: "Dismiss export error",
@@ -345,6 +351,18 @@ define([], function () {
                 NextPageLabel: "Next page",
                 NextLabel: "Next",
                 GoToPageLabel: "Go to page {0}"
+            },
+            EventCards: {
+                Name: "Event cards",
+                StartDateFieldLabel: "Start date property",
+                EndDateFieldLabel: "End date property",
+                LocationFieldLabel: "Location property",
+                AllDayFieldLabel: "All-day event property",
+                ManagedPropertyDescription: "Managed property name. It must be in the selected properties of the data source. Leave empty to hide this information.",
+                ManagedPropertyNotSelectedMessage: "'{0}' is not in the selected properties of the data source. Add it there first.",
+                ShowSummaryLabel: "Show summary",
+                ShowAddToCalendarLabel: "Show Add to calendar button",
+                ShowCopyLinkLabel: "Show Copy link button"
             },
             People: {
                 Name: "People",

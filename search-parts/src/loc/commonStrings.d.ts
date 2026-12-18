@@ -221,6 +221,12 @@ declare interface ICommonStrings {
       DownloadButtonText: string;
       DownloadCSVButtonText: string;
       DownloadCurrentDataAsCSVButtonText: string;
+      AddToCalendarButtonText: string;
+      AddToCalendarSuccessMessage: string;
+      AddToCalendarErrorMessage: string;
+      CopyLinkButtonText: string;
+      CopyLinkSuccessMessage: string;
+      CopyLinkErrorMessage: string;
       ExportTextOnlyColumn: string;
       ExportSearchResultsError: string;
       ExportSearchResultsDismissError: string;
@@ -344,6 +350,18 @@ declare interface ICommonStrings {
         NextPageLabel: string;
         NextLabel: string;
         GoToPageLabel: string;
+      };
+      EventCards: {
+        Name: string;
+        StartDateFieldLabel: string;
+        EndDateFieldLabel: string;
+        LocationFieldLabel: string;
+        AllDayFieldLabel: string;
+        ManagedPropertyDescription: string;
+        ManagedPropertyNotSelectedMessage: string;
+        ShowSummaryLabel: string;
+        ShowAddToCalendarLabel: string;
+        ShowCopyLinkLabel: string;
       };
       People: {
         Name: string;

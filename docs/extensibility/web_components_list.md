@@ -12,6 +12,8 @@ Here are the list of all **reusable** web components you can use to customize yo
   - [`<pnp-persona>`](#pnp-persona)
   - [`<pnp-img>`](#pnp-img)
   - [`<pnp-breadcrumb>`](#pnp-breadcrumb)
+  - [`<pnp-add-to-calendar>`](#pnp-add-to-calendar)
+  - [`<pnp-copy-link>`](#pnp-copy-link)
 
 > All other web components you will see in builtin layout templates are considered **internal** and are not supported for custom use.
 
@@ -274,3 +276,74 @@ Use all properties:
 |data-max-displayed-items|The maximum number of breadcrumb items to display before coalescing. If not specified, all breadcrumbs will be rendered. Optional, default value `3`. `Int`|
 |data-overflow-index| Index where overflow items will be collapsed. Optional, default value `0`. `Int`|
 |data-font-size|Font size of breadcrumb items. Optional, default value `12`. `Int`|
+
+## `<pnp-add-to-calendar>`
+- **Description**: Render a button that downloads a calendar file (`.ics`) for an event. Users open the file to add the event to Outlook or any other calendar application. The file is created in the browser: no data is sent to a server.
+
+- **Usage**:
+
+```html
+{{#if EventDateOWSDATE}}
+<pnp-add-to-calendar
+    data-title="{{Title}}"
+    data-start="{{EventDateOWSDATE}}"
+    data-end="{{EndDateOWSDATE}}"
+    data-location="{{Location}}"
+    data-description="{{Description}}"
+    data-url="{{Path}}"
+    data-uid="{{UniqueId}}"
+    data-theme-variant="{{JSONstringify @root.theme}}">
+</pnp-add-to-calendar>
+{{/if}}
+```
+
+All-day event:
+
+```html
+<pnp-add-to-calendar
+    data-title="{{Title}}"
+    data-start="{{EventDateOWSDATE}}"
+    data-end="{{EndDateOWSDATE}}"
+    data-all-day="true">
+</pnp-add-to-calendar>
+```
+
+> The managed property names above are examples. Use the properties that hold the event dates in your search schema, and add them to the selected properties of the Search Results Web Part.
+
+|Parameter|Description|
+|--|--|
+|data-title|The event title. HTML, such as hit highlighting, is converted to plain text. Optional. `String`|
+|data-start|The event start. Required: the button is disabled when it is missing. Use an ISO 8601 date, such as `2026-04-15T14:00:00Z`. A value without a time zone is read in the user's time zone. `String`|
+|data-end|The event end. Optional. If not set, the event lasts one hour, or one day for an all-day event. If it is the same as the start, the event has no duration. For an all-day event, set the last day of the event: a one-day event can have the same start and end date. `String`|
+|data-all-day|If `true`, `1` or `yes` (any case), the event is created as an all-day event. The calendar date written in `data-start` and `data-end` is used and the time is ignored, so the date does not change with the user's time zone. You can pass a SharePoint Yes/No managed property directly, such as `{{fAllDayEventOWSBOOL}}`. Optional, default value `false`. `Boolean`|
+|data-location|The event location. Optional. `String`|
+|data-description|The event description. HTML is converted to plain text. Optional. `String`|
+|data-url|A link to the event page or item, added to the end of the description. Only `http` and `https` links without line breaks or other control characters are used. Optional. `String`|
+|data-uid|A stable identifier for the event, such as `{{UniqueId}}`. When it is set, importing the same event again updates it in the calendar instead of adding a duplicate. Optional. `String`|
+|data-file-name|The name of the downloaded file, without extension. Optional, default value: the title. `String`|
+|data-label|The button text. Optional, default value: "Add to calendar", in the user's language. `String`|
+|data-success-message|The text shown on the button and announced to screen readers after the download. Optional, default value: "Calendar file downloaded", in the user's language. `String`|
+|data-icon-only|If `true`, only the calendar icon is displayed. The button text is used as its accessible name and tooltip. Optional, default value `false`. `Boolean`|
+
+If a date is not valid, the button shows an error when it is selected, and the reason is written to the browser console.
+
+## `<pnp-copy-link>`
+- **Description**: Render a button that copies a link to the clipboard, for example to share a search result.
+
+- **Usage**:
+
+```html
+<pnp-copy-link
+    data-url="{{Path}}"
+    data-theme-variant="{{JSONstringify @root.theme}}">
+</pnp-copy-link>
+```
+
+|Parameter|Description|
+|--|--|
+|data-url|The link to copy. A site-relative link, such as `/sites/hr/SitePages/Policy.aspx`, is copied as a full link. Required: the button is disabled when it is missing. `String`|
+|data-label|The button text. Optional, default value: "Copy link", in the user's language. `String`|
+|data-success-message|The text shown on the button and announced to screen readers after the link is copied. Optional, default value: "Link copied", in the user's language. `String`|
+|data-icon-only|If `true`, only the link icon is displayed. The button text is used as its accessible name and tooltip. Optional, default value `false`. `Boolean`|
+
+> Both buttons can be placed inside a clickable card or link: selecting the button does not open the item.

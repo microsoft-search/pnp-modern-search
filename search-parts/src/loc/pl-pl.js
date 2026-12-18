@@ -223,6 +223,12 @@ define([], function () {
             DownloadButtonText: "Pobierz",
             DownloadCSVButtonText: "Pobierz wybrane jako CSV",
             DownloadCurrentDataAsCSVButtonText: "Eksportuj wynik wyszukiwania",
+            AddToCalendarButtonText: "Dodaj do kalendarza",
+            AddToCalendarSuccessMessage: "Pobrano plik kalendarza",
+            AddToCalendarErrorMessage: "Nie można utworzyć pliku kalendarza",
+            CopyLinkButtonText: "Kopiuj link",
+            CopyLinkSuccessMessage: "Skopiowano link",
+            CopyLinkErrorMessage: "Nie można skopiować linku",
             ExportTextOnlyColumn: "{0} [Tylko tekst]",
             ExportSearchResultsError: "Nie udało się ukończyć eksportu. Spróbuj ponownie. Jeśli wyszukiwanie się zmieniło, wyeksportuj zaktualizowane wyniki.",
             ExportSearchResultsDismissError: "Zamknij błąd eksportu",
@@ -345,6 +351,18 @@ define([], function () {
                 NextPageLabel: "Następna strona",
                 NextLabel: "Dalej",
                 GoToPageLabel: "Przejdź do strony {0}"
+            },
+            EventCards: {
+                Name: "Karty wydarzeń",
+                StartDateFieldLabel: "Właściwość daty rozpoczęcia",
+                EndDateFieldLabel: "Właściwość daty zakończenia",
+                LocationFieldLabel: "Właściwość lokalizacji",
+                AllDayFieldLabel: "Właściwość wydarzenia całodniowego",
+                ManagedPropertyDescription: "Nazwa właściwości zarządzanej. Musi znajdować się w wybranych właściwościach źródła danych. Pozostaw puste, aby ukryć te informacje.",
+                ManagedPropertyNotSelectedMessage: "Właściwość '{0}' nie znajduje się w wybranych właściwościach źródła danych. Najpierw ją tam dodaj.",
+                ShowSummaryLabel: "Pokaż podsumowanie",
+                ShowAddToCalendarLabel: "Pokaż przycisk Dodaj do kalendarza",
+                ShowCopyLinkLabel: "Pokaż przycisk Kopiuj link"
             },
             People: {
                 Name: "Osoba",

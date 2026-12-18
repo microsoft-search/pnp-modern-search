@@ -222,6 +222,12 @@ define([], function () {
             DownloadButtonText: "Stáhnout",
             DownloadCSVButtonText: "Stáhnout vybrané jako CSV",
             DownloadCurrentDataAsCSVButtonText: "Exportovat výsledek hledání",
+            AddToCalendarButtonText: "Přidat do kalendáře",
+            AddToCalendarSuccessMessage: "Soubor kalendáře byl stažen",
+            AddToCalendarErrorMessage: "Soubor kalendáře se nepodařilo vytvořit",
+            CopyLinkButtonText: "Kopírovat odkaz",
+            CopyLinkSuccessMessage: "Odkaz byl zkopírován",
+            CopyLinkErrorMessage: "Odkaz se nepodařilo zkopírovat",
             ExportTextOnlyColumn: "{0} [Pouze text]",
             ExportSearchResultsError: "Export se nepodařilo dokončit. Zkuste to znovu. Pokud se hledání změnilo, exportujte aktualizované výsledky.",
             ExportSearchResultsDismissError: "Zavřít chybu exportu",
@@ -342,6 +348,18 @@ define([], function () {
                 NextPageLabel: "Další stránka",
                 NextLabel: "Další",
                 GoToPageLabel: "Přejít na stránku {0}"
+            },
+            EventCards: {
+                Name: "Karty událostí",
+                StartDateFieldLabel: "Vlastnost data zahájení",
+                EndDateFieldLabel: "Vlastnost data ukončení",
+                LocationFieldLabel: "Vlastnost umístění",
+                AllDayFieldLabel: "Vlastnost celodenní události",
+                ManagedPropertyDescription: "Název spravované vlastnosti. Musí být mezi vybranými vlastnostmi zdroje dat. Pokud chcete tuto informaci skrýt, nechte pole prázdné.",
+                ManagedPropertyNotSelectedMessage: "Vlastnost '{0}' není mezi vybranými vlastnostmi zdroje dat. Nejprve ji tam přidejte.",
+                ShowSummaryLabel: "Zobrazit souhrn",
+                ShowAddToCalendarLabel: "Zobrazit tlačítko Přidat do kalendáře",
+                ShowCopyLinkLabel: "Zobrazit tlačítko Kopírovat odkaz"
             },
             People: {
                 Name: "Lidé",

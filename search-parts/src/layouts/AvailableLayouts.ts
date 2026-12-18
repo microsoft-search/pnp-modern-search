@@ -24,6 +24,7 @@ export enum BuiltinLayoutsKeys {
     Slider = 'Slider',
     SimpleList = 'SimpleList',
     People = 'People',
+    EventCards = 'EventCards',
     Vertical = 'Vertical',
     Horizontal = 'Horizontal',
     Panel = 'Panel',
@@ -159,6 +160,16 @@ export class AvailableLayouts {
             iconName: 'People',
             type: LayoutType.Results,
             templateContent: PeopleContent,
+            renderType: LayoutRenderType.Handlebars,
+            serviceKey: null // ServiceKey will be created dynamically for builtin layout
+        },
+        {
+            name: strings.Layouts.EventCards.Name,
+            key: BuiltinLayoutsKeys.EventCards.toString(),
+            iconName: 'Calendar',
+            type: LayoutType.Results,
+            // Loaded on demand with the layout (see LayoutHelper.getTemplateContent), to keep this optional layout out of the entry bundles
+            templateContent: '',
             renderType: LayoutRenderType.Handlebars,
             serviceKey: null // ServiceKey will be created dynamically for builtin layout
         }
