@@ -34,13 +34,10 @@ jest.mock('@fluentui/react-file-type-icons', () => ({
 }));
 jest.mock('@fluentui/react', () => {
     const react = jest.requireActual<typeof import('react')>('react');
+    const fluent = jest.requireActual<typeof import('@fluentui/react')>('@fluentui/react');
     return {
         Checkbox: () => null,
-        ChoiceGroup: (props: { selectedKey?: string; options: { key: string; text: string }[]; onChange: (event: unknown, option: unknown) => void }) =>
-            react.createElement('div', null, props.options.map(option => react.createElement('input', {
-                key: option.key, type: 'radio', 'aria-label': option.text,
-                checked: props.selectedKey === option.key, onChange: (event: unknown) => props.onChange(event, option)
-            }))),
+        ChoiceGroup: fluent.ChoiceGroup,
         List: () => null,
         Icon: () => null,
         Text: (props: { children?: React.ReactNode }) => react.createElement('span', null, props.children),
@@ -171,6 +168,38 @@ function countOf(rendered: any): string {
 }
 
 describe('Type filter values in the check box list', () => {
+
+    it.each([
+        ['Location', false, undefined],
+        ['Owner', false, undefined],
+        ['Type', true, 'docx']
+    ])('reserves radio indicator space for %s labels', (displayName, isTypeFilter, icon) => {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const value = { name: 'Sample value', value: 'sample', selected: false, disabled: false, count: 2, icon };
+
+        try {
+            act(() => {
+                ReactDOM.render(<FilterCheckBoxList
+                    filterName={displayName} displayName={displayName} isTypeFilter={isTypeFilter}
+                    showCount values={[value]} onChecked={jest.fn()}
+                />, host);
+            });
+
+            const label = host.querySelector<HTMLElement>('.ms-ChoiceFieldLabel');
+            const field = host.querySelector<HTMLElement>('.ms-ChoiceField-field');
+            const radio = host.querySelector<HTMLInputElement>('input[type="radio"]');
+            expect(label).not.toBeNull();
+            expect(label.id).not.toBe('');
+            expect(label.textContent).toContain('Sample value');
+            expect(field.getAttribute('for')).toBe(radio.id);
+            expect(getComputedStyle(label).paddingLeft).toBe('26px');
+            expect(host.querySelector('[data-ui-test-id="filterCount"]').textContent).toBe(isTypeFilter ? '2' : '(2)');
+        } finally {
+            act(() => { ReactDOM.unmountComponentAtNode(host); });
+            host.remove();
+        }
+    });
 
     it('restores the rendered radio selection when an immediate update is rejected', () => {
         const host = document.createElement('div');
@@ -369,7 +398,6 @@ describe('Type filter values in the check box list', () => {
         expect(typeGroup.props.options[0].styles.field.backgroundColor).toBe('#edebe9');
         const selector = '.ms-ChoiceField-field::before, .ms-ChoiceField-field::after';
         expect(typeGroup.props.styles.root.selectors['@media (forced-colors: none)']).toBeUndefined();
-        expect(typeGroup.props.styles.root.selectors['.ms-ChoiceField-field'].paddingLeft).toBe(26);
         expect(typeGroup.props.styles.root.selectors[selector]).toBeUndefined();
         expect(regularGroup.props.styles.root.selectors['@media (forced-colors: none)']).toBeUndefined();
     });
