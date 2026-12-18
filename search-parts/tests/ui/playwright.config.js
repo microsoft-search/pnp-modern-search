@@ -1,5 +1,5 @@
 const { defineConfig } = require('@playwright/test');
-const path = require('path');
+const path = require('node:path');
 
 module.exports = defineConfig({
     testDir: __dirname,

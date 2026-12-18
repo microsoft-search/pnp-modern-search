@@ -246,11 +246,7 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                         } : {})
                     }
                 },
-                onRenderLabel: (optionProps?: IChoiceGroupOption & IChoiceGroupOptionProps) => (
-                    <span id={optionProps?.labelId} className='ms-ChoiceFieldLabel'>
-                        {this._renderValueLabel(value, label)}
-                    </span>
-                ),
+                onRenderLabel: this._renderChoiceLabel.bind(this, value, label),
                 onRenderField: (fieldProps?: IChoiceGroupOption & IChoiceGroupOptionProps, defaultRender?: (props?: IChoiceGroupOption & IChoiceGroupOptionProps) => JSX.Element | null) => {
                     return (
                         <div className={`filter--value ${this.props.isTypeFilter ? styles.typeRow : ''}`} title={this._getValueTitle(value, label)}>
@@ -359,6 +355,14 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
             kql: value?.kql,
             icon: value?.icon
         }, selectedValues => this.setState({ selectedValues }));
+    }
+
+    private _renderChoiceLabel(value: IFilterCheckBoxListValue, label: string, optionProps?: IChoiceGroupOption & IChoiceGroupOptionProps): JSX.Element {
+        return (
+            <span id={optionProps?.labelId} className='ms-ChoiceFieldLabel'>
+                {this._renderValueLabel(value, label)}
+            </span>
+        );
     }
 
     /**
