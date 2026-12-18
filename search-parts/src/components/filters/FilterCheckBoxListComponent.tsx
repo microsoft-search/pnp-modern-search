@@ -246,7 +246,11 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                         } : {})
                     }
                 },
-                onRenderLabel: () => this._renderValueLabel(value, label),
+                onRenderLabel: (optionProps?: IChoiceGroupOption & IChoiceGroupOptionProps) => (
+                    <span id={optionProps?.labelId} className='ms-ChoiceFieldLabel'>
+                        {this._renderValueLabel(value, label)}
+                    </span>
+                ),
                 onRenderField: (fieldProps?: IChoiceGroupOption & IChoiceGroupOptionProps, defaultRender?: (props?: IChoiceGroupOption & IChoiceGroupOptionProps) => JSX.Element | null) => {
                     return (
                         <div className={`filter--value ${this.props.isTypeFilter ? styles.typeRow : ''}`} title={this._getValueTitle(value, label)}>
@@ -279,9 +283,6 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                                     '.ms-ChoiceField-wrapper': {
                                         flex: '1 1 auto',
                                         minWidth: 0
-                                    },
-                                    '.ms-ChoiceField-field': {
-                                        paddingLeft: 26
                                     },
                                     '.ms-ChoiceField-input:focus-visible + .filter--value .ms-ChoiceField-field': {
                                         outline: '2px solid currentColor',
