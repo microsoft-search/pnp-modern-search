@@ -2,6 +2,11 @@ autoInstallPeers: false
 strictPeerDependencies: false
 nodeLinker: hoisted
 
+# Install our freshly published extensibility package immediately. pnpm defaults to a
+# 24 hour minimumReleaseAge, which fails a release build run the same day as a publish.
+minimumReleaseAgeExclude:
+  - '@pnp/modern-search-extensibility'
+
 overrides:
   '@types/react': 17.0.45
   '@xmldom/xmldom': 0.8.15
