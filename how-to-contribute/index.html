@@ -1558,7 +1558,8 @@
 </ul>
 </div>
 <h1 id="setting-up-the-solution-locally">Setting up the solution locally<a class="headerlink" href="#setting-up-the-solution-locally" title="Permanent link">&para;</a></h1>
-<p>Before making any PR, you need to setup this project locally on your machine. This solution is composed of three distinct parts:</p>
+<p>The repository contains two packages. The extensibility samples are in a separate repository.
+Check each package's <code>package.json</code> for its supported Node.js version and pinned pnpm version.</p>
 <table>
 <thead>
 <tr>
@@ -1573,18 +1574,19 @@
 </tr>
 <tr>
 <td><code>search-extensibility</code></td>
-<td>SPFx library component containing shared code between core Web Parts and extensibilty library.</td>
+<td>Published package containing shared interfaces and base classes for extensions.</td>
 </tr>
 <tr>
-<td><code>search-extensibility-demo</code></td>
-<td>Reusable components to extend capabilities of core Web Parts https://github.com/microsoft-search/pnp-modern-search-extensibility-samples.</td>
+<td>Extensibility samples</td>
+<td>Reusable extensions in <a href="https://github.com/microsoft-search/pnp-modern-search-extensibility-samples">pnp-modern-search-extensibility-samples</a>.</td>
 </tr>
 </tbody>
 </table>
 <h2 id="setup-the-search-extensibility-project">Setup the <strong>search-extensibility</strong> project<a class="headerlink" href="#setup-the-search-extensibility-project" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>By default, the <code>search-parts</code> and <code>search-extensibility-demo</code> projects use the npm reference <a href="https://www.npmjs.com/package/@pnp/modern-search-extensibility" target="_blank"><code>@pnp/modern-search-extensibility</code></a>.</p>
+<p>By default, <code>search-parts</code> and the extensibility samples use the published
+<a href="https://www.npmjs.com/package/@pnp/modern-search-extensibility" target="_blank"><code>@pnp/modern-search-extensibility</code></a> package.</p>
 <p>Follow these steps only if you intend to perform some changes on the <code>search-extensibility</code> project.</p>
 </div>
 <div class="admonition important">
@@ -1592,29 +1594,31 @@
 <p>Because this project is published as an npm reference, any change is critical.</p>
 <p>Please do not commit changes if you are not sure about what you are doing.</p>
 </div>
-<p>The <code>search-extensibilty</code> project is an SPFx library component containing all the shared interfaces for the <code>search-parts</code> and <code>search-extensibility-demo</code> other SPFx projects. As a result, <strong>a symbolic link must be build to these projects first before it can be used</strong>:</p>
+<p>The <code>search-extensibility</code> package contains shared interfaces for the Web Parts and extensions.
+To test local package changes in a consuming project:</p>
 <ol>
-<li>Open the <code>search-extensibility</code> project and install dependencies using <code>npm i</code> or your favorite package manager.</li>
-<li>Build the project using the command <code>npm run build</code> or <code>gulp bundle</code>.</li>
+<li>Open <code>search-extensibility</code> and install dependencies with <code>pnpm install</code>.</li>
+<li>Build the package with <code>npm run build</code>.</li>
 <li>Run the command <code>npm link</code> to create a symbolic link.</li>
 </ol>
-<p>You can also refer to the official <a href="https://docs.microsoft.com/en-us/sharepoint/dev/spfx/library-component-tutorial">SPFx documentation about library component usage</a>.</p>
-<blockquote>
-<p><em>A symbolic link is a shortcut that points to another directory or another project (in this case) on your system</em></p>
-</blockquote>
-<h2 id="setup-the-search-parts-and-search-extensibility-demo-projects">Setup the <strong>search-parts</strong> and <strong>search-extensibility-demo</strong> projects<a class="headerlink" href="#setup-the-search-parts-and-search-extensibility-demo-projects" title="Permanent link">&para;</a></h2>
+<p>Linking creates a global npm link and changes the consuming project's <code>node_modules</code>. The Web Parts
+otherwise use the published package.</p>
+<h2 id="setup-the-search-parts-project">Setup the <strong>search-parts</strong> project<a class="headerlink" href="#setup-the-search-parts-project" title="Permanent link">&para;</a></h2>
 <ol>
-<li>From the <code>search-parts</code> or <code>search-extensibility-demo</code> project, run <code>npm i</code>.</li>
-<li>Build the project using <code>npm run build</code> or <code>gulp bundle</code>.</li>
+<li>From <code>search-parts</code>, run <code>pnpm install</code>.</li>
+<li>Run <code>npx --no-install heft test</code> to build and run the unit tests.</li>
+<li>Run <code>npm run build</code> to run the production tests and package the solution.</li>
 </ol>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>If you made local changes on the <code>search-extensibility</code> project, after each <code>npm i</code>, you must link your local <code>search-extensibility</code> project using the command <code>npm link @pnp/modern-search-extensibility</code></p>
+<p>To use the local <code>search-extensibility</code> package, run
+<code>npm link @pnp/modern-search-extensibility</code> from <code>search-parts</code> after installing its dependencies.</p>
 </div>
 <h2 id="debug-the-solution">Debug the solution<a class="headerlink" href="#debug-the-solution" title="Permanent link">&para;</a></h2>
 <ul>
-<li>From Visual Studio Code console or any other console, from the <code>search-parts</code> folder, use the <code>npm run serve</code> command to start the server. We use <a href="https://github.com/s-KaiNet/spfx-fast-serve">SPFx Fast Serve Tool</a> from Sergei Sergeev to speed up development process.</li>
-<li>From Visual Studio Code, use the 'Hosted Workbench' debug configuration with your URL to debug the Web Parts. Any changes to the code will trigger a new build and refresh your page automatically within seconds.</li>
+<li>From <code>search-parts</code>, run <code>npm start</code> to start the Heft development server.</li>
+<li>Use the SharePoint-hosted workbench or an authorized SharePoint page to debug the Web Parts. Configure the
+  debug URL for your own environment.</li>
 </ul>
 
 

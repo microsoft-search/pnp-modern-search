@@ -755,6 +755,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sharepoint-sort-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SharePoint sort checks
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1669,6 +1680,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sharepoint-sort-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SharePoint sort checks
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1782,7 +1804,7 @@
 </tr>
 <tr>
 <td><strong>Sort settings</strong></td>
-<td>Configure the sort settings of the data source. Properties listed in the dropdown are all static properties marked as <em>'Sortable'</em> in the <a href="https://docs.microsoft.com/sharepoint/technical-reference/">SharePoint search schema</a>. However, it does not list all possible <em>RefinableXXX</em> or aliases fields. To use them, you must enter the value manually and press 'Enter' to validate. You can also use dynamic tokens in sort field values. For a particular field, you can define if it should be used for initial sort (i.e. when the results are loaded for the first time) or be only available for users in the sort control (i.e. after the results are loaded). <strong>The sort control does not consider default sort fields (i.e. select them by default) and you can only sort on a single field at a time according the fields you defined</strong>. If no user sort fields are defined in the configuration, the sort control won't be displayed.</td>
+<td>Configure the sort settings of the data source. The dropdown combines configured sort fields, selected properties, discovered managed properties, and built-in suggestions. Suggestions are not necessarily sortable; see <a href="#sharepoint-sort-checks">SharePoint sort checks</a> below for their status. You can also type a field name or alias and press 'Enter', or use dynamic tokens in sort field values. For a particular field, you can define if it should be used for initial sort (i.e. when the results are loaded for the first time) or be only available for users in the sort control (i.e. after the results are loaded). <strong>The sort control does not consider default sort fields (i.e. select them by default) and you can only sort on a single field at a time according the fields you defined</strong>. If no user sort fields are defined in the configuration, the sort control won't be displayed.</td>
 <td>None.</td>
 </tr>
 <tr>
@@ -1832,6 +1854,9 @@
 </tr>
 </tbody>
 </table>
+<h4 id="sharepoint-sort-checks">SharePoint sort checks<a class="headerlink" href="#sharepoint-sort-checks" title="Permanent link">&para;</a></h4>
+<p>Opening a sort field dropdown discovers additional managed properties and checks the suggestions against the bundled managed-property schema snapshot. Only properties with a displayed Sort flag are shown, with a green check mark labeled <strong>Sortable in schema snapshot</strong>. Properties absent from the snapshot, properties without that flag, and unchecked expressions or tokens are omitted. If the snapshot cannot be loaded, no suggestions are shown and details are logged in the browser console.</p>
+<p>The snapshot was captured from one tenant's managed-property list and is not a live check of the current tenant, site, aliases, or search results. Flags hidden in that list cannot be verified, so an omitted suggestion is not conclusive proof that it cannot be used. Existing settings and their casing are preserved, and manually entered names, aliases, and dynamic tokens are not blocked. If managed-property discovery fails, verified configured fields and built-in suggestions remain available. Microsoft Search sort settings are unchanged.</p>
 <h3 id="microsoft-search">Microsoft Search<a class="headerlink" href="#microsoft-search" title="Permanent link">&para;</a></h3>
 <p>The <em>'Microsoft Search'</em> data source retrieves items from the Microsoft search engine.</p>
 <blockquote>
@@ -1950,9 +1975,19 @@
 <td>When enabled, the current page number is written to the URL as a <code>?page=N</code> query string parameter so pages can be deep-linked and the browser back/forward buttons navigate between result pages instead of leaving the page.</td>
 <td><code>false</code></td>
 </tr>
+<tr>
+<td><strong>Enable sort in query string</strong></td>
+<td>Shown when at least one sort field is configured as a user sort field. When enabled, the sort the user picks in the sort control is written to the URL (e.g. <code>?sort=LastModifiedTime:desc</code>) so it can be deep-linked, survives a page reload, and the browser back/forward buttons step through sort changes. Only fields configured as user sort fields are accepted from the URL; other values are ignored and the data source default sort is used. Works with both the SharePoint Search and Microsoft Search data sources.</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><strong>Sort query string parameter name</strong></td>
+<td>The query string parameter used when <strong>Enable sort in query string</strong> is on. The value format is <code>&lt;field&gt;:&lt;asc\|desc&gt;</code>; the direction is optional and defaults to ascending. Use a unique name per Web Part if the page contains several Search Results Web Parts. <code>page</code> is reserved for the page number and can't be used.</td>
+<td><code>sort</code></td>
+</tr>
 </tbody>
 </table>
-<p>Search services may return an estimated result count that changes with the page size or current page. Previous/next navigation does not use this count: <strong>Next</strong> is available while the current page is full (or a next-page link is supplied). A full final page can therefore lead to an empty page, where <strong>Previous</strong> remains available. Short or empty pages do not show <strong>Next</strong>. The <strong>result count</strong> shown by templates still uses the service's estimated total, so it can differ from the real number of matches.</p>
+<p>Search services may return an estimated result count that changes with the page size or current page. Previous/next navigation does not use this count: <strong>Next</strong> is available while the current page is full (or a next-page link is supplied). A full final page can therefore lead to an empty page, where <strong>Previous</strong> remains available. Short or empty pages do not show <strong>Next</strong>. For SharePoint Search, a short page caps the displayed count at the number of items through that page. Other counts use the service estimate and can differ from the real number of matches.</p>
 <p>For custom templates, previous/next navigation is used only when the template passes <code>data-hide-page-numbers="true"</code>; templates that don't pass the attribute keep the numbered pager. Pass <code>data-hide-page-numbers="{{@root.properties.paging.hidePageNumbers}}"</code> and <code>data-current-items-count="{{@root.data.items.length}}"</code> to <code>&lt;pnp-pagination&gt;</code>, and do not hide the control based on <code>totalItemsCount</code> in previous/next mode. Without the current item count or page links, <strong>Next</strong> remains available because the component cannot determine whether the last page has been reached.</p>
 
 

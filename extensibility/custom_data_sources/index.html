@@ -1777,6 +1777,9 @@
 </tr>
 </tbody>
 </table>
+<p>For an asynchronous provider, include <code>totalItemCount</code> in the object returned by <code>getData()</code>. This
+associates the count with that response when requests overlap. Results uses <code>getItemCount()</code> as a
+fallback for existing providers that do not return <code>totalItemCount</code>.</p>
 <h3 id="basedatasource-properties">BaseDataSource - Properties<a class="headerlink" href="#basedatasource-properties" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

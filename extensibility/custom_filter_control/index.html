@@ -1806,6 +1806,15 @@
 </tr>
 </tbody>
 </table>
+<div class="admonition note">
+<p class="admonition-title">Filter value fields added in v2.3.0</p>
+<p>Filter values (<code>IDataFilterValue</code>, <code>IDataFilterResultValue</code> and <code>IDataFilterInternal</code>) now carry three optional fields that a custom control can honour, the same way the builtin checkbox control does:</p>
+<ul>
+<li><code>kql</code> — the query clause to submit for this value. The Web Part uses it when it rebuilds the submitted query, so a value no longer has to be a plain <code>field operator value</code> pair.</li>
+<li><code>icon</code> — the name of a builtin file type icon to render before the value label.</li>
+<li><code>hideCount</code> — render the value without its count. Used for refinements returned with a zero count, where the number would be misleading.</li>
+</ul>
+</div>
 <p>To apply a selection, dispatch the same events as the builtin controls, using the constants from <code>ExtensibilityConstants</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ExtensibilityConstants</span><span class="p">,</span><span class="w"> </span><span class="nx">IDataFilterInfo</span><span class="p">,</span><span class="w"> </span><span class="nx">FilterComparisonOperator</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@pnp/modern-search-extensibility'</span><span class="p">;</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
