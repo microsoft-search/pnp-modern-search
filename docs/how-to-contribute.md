@@ -66,6 +66,16 @@ otherwise use the published package.
 2. Run `npx --no-install heft test` to build and run the unit tests.
 3. Run `npm run build` to run the production tests and package the solution.
 
+### Filter UI regression tests
+
+From `search-parts`, run `npx playwright install chromium` once, then `npm run test:ui`.
+This builds the current source and runs focused Chromium tests against the real filter list and
+Fluent UI controls, using the vertical filter layout CSS. The tests measure the spacing between
+radio indicators, icons, label text and counts in narrow/wide, light/dark and RTL layouts, before
+and after selection. No SharePoint tenant is required; the unused extensibility web-component base
+is stubbed and file-icon images are served by the test. This does not replace testing in SharePoint.
+Failure traces are saved under `search-parts/test-results/`.
+
 !!! note
     To use the local `search-extensibility` package, run
     `npm link @pnp/modern-search-extensibility` from `search-parts` after installing its dependencies.

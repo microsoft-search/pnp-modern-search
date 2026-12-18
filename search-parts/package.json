@@ -9,6 +9,7 @@
         "build": "heft test --clean --production && heft package-solution --production",
         "clean": "heft clean",
         "start": "heft start --clean",
+        "test:ui": "heft build && playwright test --config tests/ui/playwright.config.js",
         "eject-webpack": "heft eject-webpack"
     },
     "dependencies": {
@@ -59,6 +60,7 @@
         "@microsoft/sp-module-interfaces": "1.23.2",
         "@microsoft/spfx-heft-plugins": "1.23.2",
         "@microsoft/spfx-web-build-rig": "1.23.2",
+        "@playwright/test": "1.66.0",
         "@rushstack/heft": "1.2.17",
         "@types/jest": "30.0.0",
         "@types/react": "17.0.45",
@@ -75,7 +77,7 @@
         "path-browserify": "1.0.1",
         "process": "0.11.10",
         "querystring-es3": "0.2.1",
-        "semver": "7.7.4",
+        "semver": "7.8.6",
         "typescript": "~5.8.0",
         "url": "0.11.4",
         "util": "0.12.5",
@@ -114,7 +116,7 @@
         "express": "4.21.2",
         "send": "0.19.1",
         "serve-static": "1.16.2",
-        "semver": "7.7.4",
+        "semver": "7.8.6",
         "@tootallnate/once": "2.0.1",
         "ajv@^6": "6.14.0",
         "ajv@^8": "8.20.0",
