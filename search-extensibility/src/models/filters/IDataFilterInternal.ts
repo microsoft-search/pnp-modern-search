@@ -87,4 +87,9 @@ export interface IDataFilterValueInternal extends IDataFilterValue {
      * The number of results with this value
      */
     count?: number;
+
+    /**
+     * The count is unavailable and must not be displayed.
+     */
+    hideCount?: boolean;
 }

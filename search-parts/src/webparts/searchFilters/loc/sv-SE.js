@@ -33,10 +33,6 @@ define([], function () {
             },
             DataFilterCollection: {
                 SelectFilterComboBoxLabel: "Välj fält",
-                RefinerCheckVerified: "Kan användas som filter enligt schemats ögonblicksbild",
-                RefinerCheckUnknown: "Inte verifierat i schemats ögonblicksbild",
-                RefinerCheckFailed: "Kontroll av schemats ögonblicksbild misslyckades",
-                RefinerCheckNotRefinable: "Kan inte användas som filter enligt schemats ögonblicksbild",
                 FilterNameLabel: "Fält för filter",
                 FilterMaxBuckets: "# av värden",
                 FilterMaxBucketsWarning: "Det maximala antalet värden är 1000",
@@ -80,7 +76,8 @@ define([], function () {
                     PeopleTemplate: "Person mall",
                     StaticPeopleTemplate: "Personväljare",
                     TaxonomyPickerTemplate: "Taxonomiväljare",
-                    HierarchicalFilterTemplate: "Hierarkiskt filter"
+                    HierarchicalFilterTemplate: "Hierarkiskt filter",
+                    TypeTemplate: "Typ",
                 },
                 SortBy: "Sorteringsordning",
                 SortDirection: "Sorteringsriktning",
@@ -116,6 +113,35 @@ define([], function () {
             FilterBorderThicknessLabel: "Filter kanttjocklek",
             ResetToDefaultLabel: "Återställ till standardstil",
             ResetToDefaultDescription: "Återställ alla stilalternativ till sina standardvärden"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            Visio: "Visio",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Bild",
+            Video: "Video",
+            Audio: "Ljud",
+            Archive: "Arkiv",
+            Email: "E-post",
+            Design: "Formgivning",
+            Font: "Typsnitt",
+            Text: "Text",
+            Markdown: "Markdown",
+            Code: "Kod",
+            WebPage: "Webbsida",
+            Site: "Plats",
+            Page: "Sida",
+            News: "Nyheter",
+            List: "Lista",
+            ListItem: "Listobjekt",
+            Folder: "Mapp",
+            DocumentSet: "Dokumentuppsättning",
+            Loop: "Loop",
+            SharePointLink: "SharePoint-länk"
         }
     }
 });

@@ -331,7 +331,9 @@ export class MyCustomLibraryComponent implements IExtensibilityLibrary {
 
           break;
         default:
-          console.log('Action not supported!');
+          if (window.location.search.toLowerCase().includes('debug=true')) {
+            console.log('Action not supported!');
+          }
           break;
       }
     }

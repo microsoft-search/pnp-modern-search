@@ -1,18 +1,15 @@
-import { checkRefinerSchemaOptions, checkSortSchemaOptions } from './ManagedPropertySchema';
+import { getRefinableSchemaOptions, checkSortSchemaOptions } from './ManagedPropertySchema';
 
-describe('refiner schema checks', () => {
-    it('shows only refinable properties, matching names case-insensitively', () => {
-        const options = [
-            { key: 'refinablestring00', text: 'RefinableString00' },
-            { key: 'Author', text: 'Author' },
-            { key: 'AuthorOWSUSER', text: 'AuthorOWSUSER' },
-            { key: 'UnknownAlias', text: 'UnknownAlias' }
-        ];
+describe('refiner schema options', () => {
+    it('returns the schema properties marked refinable without status markers', () => {
+        const options = getRefinableSchemaOptions();
+        const keys = options.map(option => option.key);
 
-        expect(checkRefinerSchemaOptions(options)).toEqual([
-            { ...options[0], data: 'verified' }
-        ]);
-        expect(options[0]).not.toHaveProperty('data');
+        expect(keys).toContain('RefinableString00');
+        expect(keys).toContain('Created');
+        expect(keys).not.toContain('Author');
+        expect(options.length).toBeGreaterThan(100);
+        expect(options.every(option => option.data === undefined)).toBe(true);
     });
 
     describe('sort schema checks', () => {
@@ -40,17 +37,4 @@ describe('refiner schema checks', () => {
         });
     });
 
-    it('excludes a previously disabled refinable option', () => {
-        const options = [{ key: 'FileType', text: 'FileType', disabled: true }];
-        expect(checkRefinerSchemaOptions(options)).toEqual([]);
-    });
-
-    it('checks options beyond the former 100-field limit', () => {
-        const options = [
-            ...Array.from({ length: 100 }, (_, index) => ({ key: `Unknown${index}`, text: `Unknown${index}` })),
-            { key: 'FileType', text: 'FileType' }
-        ];
-
-        expect(checkRefinerSchemaOptions(options)).toEqual([{ key: 'FileType', text: 'FileType', data: 'verified' }]);
-    });
 });

@@ -33,10 +33,6 @@ define([], function () {
             },
             DataFilterCollection: {
                 SelectFilterComboBoxLabel: "Vælg felt",
-                RefinerCheckVerified: "Kan bruges som filter i schemaets øjebliksbillede",
-                RefinerCheckUnknown: "Ikke bekræftet i schemaets øjebliksbillede",
-                RefinerCheckFailed: "Kontrollen af schemaets øjebliksbillede mislykkedes",
-                RefinerCheckNotRefinable: "Kan ikke bruges som filter ifølge schemaets øjebliksbillede",
                 FilterNameLabel: "Felt til filter",
                 FilterDisplayName: "Visningsnavn",
                 FilterMaxBuckets: "Antal værdier",
@@ -80,7 +76,8 @@ define([], function () {
                     PeopleTemplate: "Personskabelon",
                     StaticPeopleTemplate: "Personvælger",
                     TaxonomyPickerTemplate: "Taksonomivælger",
-                    HierarchicalFilterTemplate: "Hierarkisk filter"
+                    HierarchicalFilterTemplate: "Hierarkisk filter",
+                    TypeTemplate: "Type",
                 },
                 SortBy: "Sortér værdier efter",
                 SortDirection: "Sortér efter retning",
@@ -116,6 +113,35 @@ define([], function () {
             FilterBorderThicknessLabel: "Filter kanttykkelse",
             ResetToDefaultLabel: "Gendan til standardstil",
             ResetToDefaultDescription: "Gendan alle stilmuligheder til deres standardværdier"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            Visio: "Visio",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Billede",
+            Video: "Video",
+            Audio: "Lyd",
+            Archive: "Arkiv",
+            Email: "E-mail",
+            Design: "Design",
+            Font: "Skrifttype",
+            Text: "Tekst",
+            Markdown: "Markdown",
+            Code: "Kode",
+            WebPage: "Webside",
+            Site: "Sted",
+            Page: "Side",
+            News: "Nyheder",
+            List: "Liste",
+            ListItem: "Listeelement",
+            Folder: "Mappe",
+            DocumentSet: "Dokumentsæt",
+            Loop: "Loop",
+            SharePointLink: "SharePoint-link"
         }
     }
 });

@@ -33,10 +33,6 @@ define([], function () {
             },
             DataFilterCollection: {
                 SelectFilterComboBoxLabel: "Selecionar campo",
-                RefinerCheckVerified: "Filtrável no instantâneo do esquema",
-                RefinerCheckUnknown: "Não verificado no instantâneo do esquema",
-                RefinerCheckFailed: "Falha ao verificar o instantâneo do esquema",
-                RefinerCheckNotRefinable: "Não filtrável no instantâneo do esquema",
                 FilterNameLabel: "Campo de filtro",
                 FilterMaxBuckets: "# de valores",
                 FilterMaxBucketsWarning: "O número máximo de valores é 1000",
@@ -80,7 +76,8 @@ define([], function () {
                     PeopleTemplate: "Modelo de pessoa",
                     StaticPeopleTemplate: "Seletor de pessoas",
                     TaxonomyPickerTemplate: "Seletor de taxonomia",
-                    HierarchicalFilterTemplate: "Filtro hierárquico"
+                    HierarchicalFilterTemplate: "Filtro hierárquico",
+                    TypeTemplate: "Tipo",
                 },
                 SortBy: "Ordenar valores por",
                 SortDirection: "Direção da ordenação",
@@ -116,6 +113,35 @@ define([], function () {
             FilterBorderThicknessLabel: "Espessura da borda do filtro",
             ResetToDefaultLabel: "Restaurar estilo padrão",
             ResetToDefaultDescription: "Restaurar todas as opções de estilo para seus valores padrão"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            Visio: "Visio",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Imagem",
+            Video: "Vídeo",
+            Audio: "Áudio",
+            Archive: "Compactado",
+            Email: "Email",
+            Design: "Design",
+            Font: "Fonte",
+            Text: "Texto",
+            Markdown: "Markdown",
+            Code: "Código",
+            WebPage: "Página da Web",
+            Site: "Site",
+            Page: "Página",
+            News: "Notícias",
+            List: "Lista",
+            ListItem: "Item de lista",
+            Folder: "Pasta",
+            DocumentSet: "Conjunto de documentos",
+            Loop: "Loop",
+            SharePointLink: "Link do SharePoint"
         }
     }
 });

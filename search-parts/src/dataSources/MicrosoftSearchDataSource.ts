@@ -15,6 +15,7 @@ import { IMicrosoftSearchResultSet, IMicrosoftSearchResponse } from "../models/s
 import { ISortFieldConfiguration } from '../models/search/ISortFieldConfiguration';
 import { AsyncCombo } from "../controls/PropertyPaneAsyncCombo/components/AsyncCombo";
 import { DataSourceHelper } from '../helpers/DataSourceHelper';
+import { DebugHelper } from '../helpers/DebugHelper';
 import { IAsyncComboProps } from "../controls/PropertyPaneAsyncCombo/components/IAsyncComboProps";
 import { PropertyPaneNonReactiveTextField } from "../controls/PropertyPaneNonReactiveTextField/PropertyPaneNonReactiveTextField";
 import { IMicrosoftSearchDataSourceData } from "../models/search/IMicrosoftSearchDataSourceData";
@@ -273,7 +274,8 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
     public async getData(dataContext: IDataContext): Promise<IMicrosoftSearchDataSourceData> {
 
         let results: IMicrosoftSearchDataSourceData = {
-            items: []
+            items: [],
+            totalItemCount: 0
         };
 
         // Ensuring at least one entity type is selected before launching a search
@@ -286,6 +288,13 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
             // having the previous search results items count displayed.
             this._itemsCount = 0;
         }
+
+        DebugHelper.debugLog('[PnP Modern Search][Microsoft Search] Search completed.', {
+            pageNumber: dataContext.pageNumber,
+            pageSize: dataContext.itemsCountPerPage,
+            returnedItems: results.items?.length ?? 0,
+            totalResults: results.totalItemCount
+        });
 
         return results;
     }
@@ -1558,7 +1567,9 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
 
         return dataContext.filters.filtersConfiguration.filter(filterConfig => {
             // 'filterType' is only set for filters using a custom filter control from an extensibility library
-            return filterConfig.selectedTemplate !== BuiltinFilterTemplates.StaticPeople && filterConfig.filterType !== FilterType.StaticFilter;
+            return filterConfig.selectedTemplate !== BuiltinFilterTemplates.StaticPeople
+                && filterConfig.selectedTemplate !== BuiltinFilterTemplates.Type
+                && filterConfig.filterType !== FilterType.StaticFilter;
         }).map(filterConfig => {
             const normalizedFieldName = this.normalizeAggregationFieldName(filterConfig.filterName);
             this._aggregationFieldAliases.set(normalizedFieldName.toLowerCase(), filterConfig.filterName);
@@ -1611,7 +1622,16 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
     }
 
     private buildFilters(dataContext: IDataContext): { queryTemplate: string; aggregationFilters: string[] } {
-        const selectedFilters = dataContext.filters.selectedFilters ?? [];
+        const selectedFilters = (dataContext.filters.selectedFilters ?? []).filter(filter => {
+            // A connected item restriction is not a refinement selection, so it stays in the query
+            // even when its name matches the 'Type' filter of a Search Filters Web Part.
+            if ((filter as typeof filter & { isConnectedItemSelection?: boolean }).isConnectedItemSelection) {
+                return true;
+            }
+
+            const configuration = DataFilterHelper.getConfigurationForFilter(filter, dataContext.filters.filtersConfiguration);
+            return configuration?.selectedTemplate !== BuiltinFilterTemplates.Type;
+        });
 
         if (selectedFilters.length === 0) {
             return {
@@ -1908,6 +1928,7 @@ export class MicrosoftSearchDataSource extends BaseDataSource<IMicrosoftSearchDa
         }
 
         this._itemsCount = itemsCount;
+        response.totalItemCount = itemsCount;
 
         return response;
     }

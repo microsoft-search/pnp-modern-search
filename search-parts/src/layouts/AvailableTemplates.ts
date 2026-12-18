@@ -8,7 +8,8 @@ export enum BuiltinFilterTemplates {
     StaticPeople = 'StaticPeopleTemplate',
     DateInterval = 'DateIntervalFilterTemplate',
     TaxonomyPicker = 'TaxonomyPickerFilterTemplate',
-    Hierarchical = 'HierarchicalFilterTemplate'
+    Hierarchical = 'HierarchicalFilterTemplate',
+    Type = 'TypeFilterTemplate'
 }
 
 /**
@@ -20,6 +21,7 @@ export const BuiltinFilterTypes = {
     [BuiltinFilterTemplates.ComboBox]: FilterType.Refiner,
     [BuiltinFilterTemplates.People]: FilterType.Refiner,
     [BuiltinFilterTemplates.Hierarchical]: FilterType.Refiner,
+    [BuiltinFilterTemplates.Type]: FilterType.Refiner,
     [BuiltinFilterTemplates.StaticPeople]: FilterType.StaticFilter,
     [BuiltinFilterTemplates.DateRange]: FilterType.StaticFilter,
     [BuiltinFilterTemplates.TaxonomyPicker]: FilterType.StaticFilter

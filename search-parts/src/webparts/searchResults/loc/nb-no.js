@@ -25,6 +25,10 @@ define([], function () {
                 HideFirstLastPagesFieldName: "Skjul navigeringslenkene første/siste",
                 HideDisabledFieldName: "Skjul navigeringslenker (forrige, neste, første, siste) hvis de er deaktivert.",
                 EnableQueryStringFieldName: "Aktiver sidetall i URL-en",
+                EnableSortQueryStringFieldName: "Aktiver sortering i URL-en",
+                SortQueryStringParameterFieldName: "Navn på URL-parameter for sortering",
+                SortQueryStringParameterDescription: "Brukerens valgte sortering lagres som <parameter>=<felt>:<asc|desc>, f.eks. sort=LastModifiedTime:desc. Kun brukersorteringsfelt godtas. Bruk et unikt navn hvis siden har flere webdeler for søkeresultater.",
+                SortQueryStringParameterReservedError: "\"page\" er reservert for sidetallet. Velg et annet navn.",
                 TemplateSlots: {
                     GroupName: "Mal",
                     ConfigureSlotsLabel: "Rediger mal-slots for denne datakilden",

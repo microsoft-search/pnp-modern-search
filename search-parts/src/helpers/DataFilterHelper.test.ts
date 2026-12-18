@@ -216,3 +216,119 @@ describe('DataFilterHelper.buildFqlRefinementString', () => {
         expect(result).toEqual(['RefinableString00:or(GP0|#0123456789abcdef0123456789abcdef,L0|#0123456789abcdef0123456789abcdef|Category)']);
     });
 });
+
+describe('DataFilterHelper.buildKqlRefinementString', () => {
+    it('groups an entire supplied clause even when its first and last terms are parenthesized', () => {
+        const selectedFilters: IDataFilter[] = [
+            { filterName: 'Type', operator: FilterConditionOperator.OR, values: [{ name: 'A', value: 'a', kql: '(a:1) OR (b:2)' }] },
+            { filterName: 'Other', operator: FilterConditionOperator.OR, values: [{ name: 'C', value: 'c', kql: 'c:3' }] }
+        ];
+        expect(DataFilterHelper.buildKqlRefinementString(selectedFilters, dayjs, FilterConditionOperator.AND))
+            .toBe('((a:1) OR (b:2)) AND (c:3)');
+    });
+    it('uses the KQL clause of a value instead of the filter name and value', () => {
+        const selectedFilters: IDataFilter[] = [
+            {
+                filterName: 'Type',
+                operator: FilterConditionOperator.OR,
+                values: [
+                    { name: 'Word', value: 'word', kql: 'filetype:docx OR filetype:doc' },
+                    { name: 'Site', value: 'site', kql: 'contentclass:sts_site OR contentclass:sts_web' }
+                ]
+            }
+        ];
+
+        const result = DataFilterHelper.buildKqlRefinementString(selectedFilters, dayjs);
+
+        expect(result).toBe('((filetype:docx OR filetype:doc) OR (contentclass:sts_site OR contentclass:sts_web))');
+    });
+
+    it('combines a date bound with the custom clauses of the same filter', () => {
+        const selectedFilters: IDataFilter[] = [
+            {
+                filterName: 'written',
+                operator: FilterConditionOperator.AND,
+                values: [
+                    { name: 'from', value: '2026-01-01T00:00:00Z', operator: FilterComparisonOperator.Geq },
+                    { name: 'to', value: '2026-02-01T00:00:00Z', operator: FilterComparisonOperator.Lt },
+                    { name: 'Site', value: 'site', kql: 'contentclass:sts_site OR contentclass:sts_web' }
+                ]
+            }
+        ];
+
+        const result = DataFilterHelper.buildKqlRefinementString(selectedFilters, dayjs, FilterConditionOperator.AND);
+
+        expect(result).toBe('(written:2026-01-01T00:00:00Z..2026-02-01T00:00:00Z AND (contentclass:sts_site OR contentclass:sts_web))');
+    });
+
+    it('joins several filters with the operator of the data context', () => {
+        const selectedFilters: IDataFilter[] = [
+            { filterName: 'Type', operator: FilterConditionOperator.OR, values: [{ name: 'Word', value: 'word', kql: 'filetype:docx' }] },
+            { filterName: 'Author', operator: FilterConditionOperator.OR, values: [{ name: 'Anna', value: 'Anna' }] }
+        ];
+
+        const result = DataFilterHelper.buildKqlRefinementString(selectedFilters, dayjs, FilterConditionOperator.AND);
+
+        expect(result).toBe('(filetype:docx) AND (Author:"Anna")');
+    });
+});
+
+describe('DataFilterHelper.buildFqlRefinementString', () => {
+    it('leaves out values carrying a KQL clause, and keeps the other values of the filter', () => {
+        const selectedFilters: IDataFilter[] = [
+            {
+                filterName: 'Type',
+                operator: FilterConditionOperator.OR,
+                values: [{ name: 'Word', value: 'word', kql: 'filetype:docx' }]
+            },
+            {
+                filterName: 'Author',
+                operator: FilterConditionOperator.OR,
+                values: [
+                    { name: 'Anna', value: 'Anna' },
+                    { name: 'Word', value: 'word', kql: 'filetype:docx' }
+                ]
+            }
+        ];
+
+        const result = DataFilterHelper.buildFqlRefinementString(selectedFilters, dayjs);
+
+        expect(result).toEqual(['Author:Anna']);
+    });
+});
+
+describe('DataFilterHelper.appendKqlCondition', () => {
+    it('adds the condition to a query template that already restricts the query', () => {
+        const result = DataFilterHelper.appendKqlCondition('{searchTerms} path:https://contoso', 'report', 'filetype:pdf');
+
+        expect(result.queryTemplate).toBe('({searchTerms} path:https://contoso) AND (filetype:pdf)');
+        expect(result.queryText).toBe('report');
+    });
+
+    it('adds the condition to the template without changing query text', () => {
+        const result = DataFilterHelper.appendKqlCondition('{searchTerms}', 'report', 'filetype:pdf');
+
+        expect(result.queryTemplate).toBe('({searchTerms}) AND (filetype:pdf)');
+        expect(result.queryText).toBe('report');
+    });
+
+    it.each(['', '{searchTerms}'])('preserves search terms when the template is %j', template => {
+        const result = DataFilterHelper.appendKqlCondition(template, 'cats OR dogs', 'filetype:pdf');
+        expect(result).toEqual({ queryTemplate: '({searchTerms}) AND (filetype:pdf)', queryText: 'cats OR dogs' });
+    });
+
+    it('does not insert search terms into a wildcard-only template', () => {
+        expect(DataFilterHelper.appendKqlCondition('*', 'report', 'filetype:pdf'))
+            .toEqual({ queryTemplate: '(filetype:pdf)', queryText: 'report' });
+    });
+
+    it.each(['', '*'])('uses only the condition when search text is %j', text => {
+        expect(DataFilterHelper.appendKqlCondition('{searchTerms}', text, 'filetype:pdf'))
+            .toEqual({ queryTemplate: '(filetype:pdf)', queryText: text });
+    });
+
+    it('groups an OR template before adding a condition', () => {
+        expect(DataFilterHelper.appendKqlCondition('{searchTerms} OR filetype:docx', 'cats', 'filetype:pdf').queryTemplate)
+            .toBe('({searchTerms} OR filetype:docx) AND (filetype:pdf)');
+    });
+});

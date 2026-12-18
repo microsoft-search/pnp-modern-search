@@ -115,6 +115,8 @@ declare interface ICommonStrings {
     },
     DataSources: {
       SharePointSearch: {
+        ConflictingTypeRefinerError: string;
+        MixedKqlRefinementsError: string;
         SourceName: string;
         SourceConfigurationGroupName: string;
         QueryTextFieldLabel: string;
@@ -280,7 +282,9 @@ declare interface ICommonStrings {
         ExportColumnSelectedLabel: string;
         ExportManagedPropertyLabel: string;
         ExportColumnsEditorInvalidJson: string;
+        ExportColumnsNoSelection: string;
         ExportColumnsJsonDescription: string;
+        ExportColumnsJsonSyntaxError: string;
         ExportColumnsJsonValidationError: string;
         ExportColumnsMissingPropertiesError: string;
         ValidateJsonButtonLabel: string;

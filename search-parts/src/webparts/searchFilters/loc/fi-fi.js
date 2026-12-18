@@ -33,10 +33,6 @@ define([], function () {
             },
             DataFilterCollection: {
                 SelectFilterComboBoxLabel: "Valitse kenttä",
-                RefinerCheckVerified: "Suodatettavissa rakenteen tilannekuvan mukaan",
-                RefinerCheckUnknown: "Ei vahvistettu rakenteen tilannekuvassa",
-                RefinerCheckFailed: "Rakenteen tilannekuvan tarkistus epäonnistui",
-                RefinerCheckNotRefinable: "Ei suodatettavissa rakenteen tilannekuvan mukaan",
                 FilterNameLabel: "Suodatinkenttä",
                 FilterMaxBuckets: "# arvojen määrä",
                 FilterMaxBucketsWarning: "Arvojen enimmäismäärä on 1000",
@@ -80,7 +76,8 @@ define([], function () {
                     PeopleTemplate: "Henkilö malli",
                     StaticPeopleTemplate: "Henkilövalitsin",
                     TaxonomyPickerTemplate: "Taksonomiavalinta",
-                    HierarchicalFilterTemplate: "Hierarkkinen suodatin"
+                    HierarchicalFilterTemplate: "Hierarkkinen suodatin",
+                    TypeTemplate: "Tyyppi",
                 },
                 SortBy: "Lajitteluperuste",
                 SortDirection: "Lajittelun suunta",
@@ -116,6 +113,35 @@ define([], function () {
             FilterBorderThicknessLabel: "Suodattimen reunan paksuus",
             ResetToDefaultLabel: "Palauta oletustyyli",
             ResetToDefaultDescription: "Palauta kaikki tyyliasetukset oletusarvoihinsa"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            Visio: "Visio",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Kuva",
+            Video: "Video",
+            Audio: "Ääni",
+            Archive: "Arkisto",
+            Email: "Sähköposti",
+            Design: "Muotoilu",
+            Font: "Fontti",
+            Text: "Teksti",
+            Markdown: "Markdown",
+            Code: "Koodi",
+            WebPage: "Web-sivu",
+            Site: "Sivusto",
+            Page: "Sivu",
+            News: "Uutiset",
+            List: "Luettelo",
+            ListItem: "Luettelon kohde",
+            Folder: "Kansio",
+            DocumentSet: "Dokumenttijoukko",
+            Loop: "Loop",
+            SharePointLink: "SharePoint-linkki"
         }
     }
 });

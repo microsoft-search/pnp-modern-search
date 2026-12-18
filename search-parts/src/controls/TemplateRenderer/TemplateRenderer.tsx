@@ -49,6 +49,8 @@ export class TemplateRenderer extends React.Component<
             ) ||
             !isEqual(prevProps.templateContext.paging, nextProps.templateContext.paging) ||
             !isEqual(prevProps.templateContext.filters, nextProps.templateContext.filters) ||
+            // The sort control renders from it, so a new sort must re-render even when the data is unchanged
+            !isEqual(prevProps.templateContext.sort, nextProps.templateContext.sort) ||
             !isEqual(prevProps.templateContext.properties, nextProps.templateContext.properties) ||
             !isEqual(prevProps.templateContext.theme, nextProps.templateContext.theme) ||
             !isEqual(
@@ -93,12 +95,12 @@ export class TemplateRenderer extends React.Component<
     }
 
     public componentDidMount() {
-        this.scheduleTemplateUpdate(this.props).catch(() => undefined);
+        this.scheduleTemplateUpdate(this.props).catch((e) => console.error("[PnP Modern Search][TemplateRenderer] update failed", e));
     }
 
     public componentDidUpdate(prevProps: ITemplateRendererProps) {
         if (this.shouldUpdateTemplate(prevProps, this.props)) {
-            this.scheduleTemplateUpdate(this.props).catch(() => undefined);
+            this.scheduleTemplateUpdate(this.props).catch((e) => console.error("[PnP Modern Search][TemplateRenderer] update failed", e));
         }
     }
 

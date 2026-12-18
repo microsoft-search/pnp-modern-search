@@ -23,7 +23,8 @@ export default function ExportColumnsEditor(props: IExportColumnsEditorProps): J
 
     const open = (): void => {
         const value = props.getValue();
-        const error = value.trim() ? validateExportColumnsJson(value) : '';
+        const isEmptyMapping = /^[ \t\r\n]*\{[ \t\r\n]*\}[ \t\r\n]*$/.test(value);
+        const error = value.trim() && !isEmptyMapping ? validateExportColumnsJson(value) : '';
         const mapping: Record<string, string> = value.trim() && !error ? JSON.parse(value) : {};
         // Keep configured columns first so opening and saving does not reorder existing exports.
         const fields = Array.from(new Set([...Object.keys(mapping), ...props.selectedProperties]));
@@ -40,7 +41,8 @@ export default function ExportColumnsEditor(props: IExportColumnsEditorProps): J
         setRows(current => current.map(row => row.managedProperty === managedProperty ? { ...row, ...change } : row));
     };
     const json = JSON.stringify(Object.fromEntries(rows.filter(row => row.selected).map(row => [row.managedProperty, row.csvHeader])), null, 2);
-    const error = parseError || validateExportColumnsJson(json, props.selectedProperties);
+    const hasSelection = rows.some(row => row.selected);
+    const error = parseError || (hasSelection ? validateExportColumnsJson(json, props.selectedProperties) : '');
     const unavailableFields = rows.filter(row => !props.selectedProperties.includes(row.managedProperty)).map(row => row.managedProperty);
     const columns: IColumn[] = [
         {
@@ -75,12 +77,15 @@ export default function ExportColumnsEditor(props: IExportColumnsEditorProps): J
                 {labels.ExportColumnsMissingPropertiesError.replace('{0}', unavailableFields.join(', '))}
             </MessageBar>}
             {error && <MessageBar messageBarType={MessageBarType.error}>{error}</MessageBar>}
+            {!error && !hasSelection && <MessageBar messageBarType={MessageBarType.info}>
+                {labels.ExportColumnsNoSelection}
+            </MessageBar>}
             <div style={{ maxHeight: '55vh', overflow: 'auto' }}>
                 <DetailsList items={rows} columns={columns} selectionMode={SelectionMode.none}
                     getKey={(row: IExportColumnRow) => row.managedProperty} />
             </div>
             <DialogFooter>
-                <PrimaryButton text={strings.Controls.TextDialogSaveButtonText} disabled={!!error}
+                <PrimaryButton text={strings.Controls.TextDialogSaveButtonText} disabled={!!error || !hasSelection}
                     onClick={() => { props.onSave(json); setIsOpen(false); }} />
                 <DefaultButton text={strings.Controls.TextDialogCancelButtonText} onClick={() => setIsOpen(false)} />
             </DialogFooter>

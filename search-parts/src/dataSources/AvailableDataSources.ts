@@ -8,6 +8,9 @@ export enum BuiltinDataSourceProviderKeys {
 
 export const DEFAULT_SHAREPOINT_SEARCH_MAX_BUCKETS = 100;
 export const DEFAULT_MICROSOFT_SEARCH_MAX_BUCKETS = 10;
+// 1000 is the highest bucket count the SharePoint Search API accepts, and the same ceiling the
+// '# of values' field warns about, so the Type filter must not ask for more by default.
+export const DEFAULT_TYPE_REFINER_MAX_BUCKETS = 1000;
 
 export function getDataSourceDefaultMaxBuckets(dataSourceKey?: string): number | undefined {
     switch (dataSourceKey) {

@@ -14,6 +14,7 @@ import {
     IPropertyPaneField,
     PropertyPaneHorizontalRule,
     PropertyPaneToggle,
+    PropertyPaneTextField,
     PropertyPaneSlider,
     IPropertyPanePage
 } from "@microsoft/sp-property-pane";
@@ -39,7 +40,7 @@ import { IDataFilterSourceData } from '../../models/dynamicData/IDataFilterSourc
 import { ComponentType, DynamicDataProperties } from '../../common/ComponentType';
 import { DynamicDataService } from '../../services/dynamicDataService/DynamicDataService';
 import { IDynamicDataCallables, IDynamicDataPropertyDefinition } from '@microsoft/sp-dynamic-data';
-import { IDataResultSourceData } from '../../models/dynamicData/IDataResultSourceData';
+import { IDataResultSourceData, IResultPageInfo } from '../../models/dynamicData/IDataResultSourceData';
 import { LayoutHelper } from '../../helpers/LayoutHelper';
 import { ExtensibilityUsageHelper } from '../../helpers/ExtensibilityUsageHelper';
 import { HandlebarsCustomizationTracker } from '../../helpers/HandlebarsCustomizationTracker';
@@ -54,6 +55,7 @@ import { IDataVerticalSourceData } from '../../models/dynamicData/IDataVerticalS
 import { BaseWebPart } from '../../common/BaseWebPart';
 import commonStyles from '../../styles/Common.module.scss';
 import { UrlHelper } from '../../helpers/UrlHelper';
+import { buildSortUrl, getSortQueryStringParameterName, isReservedSortQueryStringParameter, readSortFromUrl } from '../../helpers/SortQueryStringHelper';
 import { ObjectHelper } from '../../helpers/ObjectHelper';
 import { ItemSelectionMode } from '../../models/common/IItemSelectionProps';
 import { DynamicPropertyHelper } from '../../helpers/DynamicPropertyHelper';
@@ -252,6 +254,9 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
      * on `_lastInputQueryText` (which can legitimately stay `undefined`).
      */
     private _hasInitializedPagingFromQueryString = false;
+
+    /** The sort query string parameter last applied from the URL (undefined while the binding is off) */
+    private _appliedSortQueryStringParameter: string = undefined;
 
     /**
      * The available connections as property pane group
@@ -470,7 +475,6 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
 
                 // Pass the Handlebars context to consumers, so they can register custom helpers for their own services 
                 this._currentDataResultsSourceData.handlebarsContext = this.templateService.Handlebars;
-                this._currentDataResultsSourceData.totalCount = this.dataSource?.getItemCount();
                 this._currentDataResultsSourceData.defaultMaxBuckets = getDataSourceDefaultMaxBuckets(this.properties.dataSourceKey);
                 this._currentDataResultsSourceData.dataSourceKey = this.properties.dataSourceKey;
                 this._currentDataResultsSourceData.connectedFilterSourceReference = this.properties.filtersDataSourceReference;
@@ -736,7 +740,7 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
 
         this._bindHashChange();
         this._handleQueryStringChange();
-        this._handlePopStatePagination();
+        this._handlePopState();
 
         // Load extensions from extensibility libraries.
         // loadExtensions() also registers web components in the global page context,
@@ -999,6 +1003,8 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
             // Reset dynamic data source data
             this._currentDataResultsSourceData.availablefilters = [];
             this._currentDataResultsSourceData.availableFieldsFromResults = [];
+            this._currentDataResultsSourceData.totalCount = undefined;
+            this._currentDataResultsSourceData.resultPage = undefined;
 
             // Notify dynamic data consumers data have changed
             if (this.properties.allowWebPartConnections) {
@@ -1541,6 +1547,15 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
             this._currentSelectedSortFieldName = eventDetails.sortFieldName;
             this._currentSelectedSortDirection = eventDetails.sortFieldDirection;
 
+            // A new sort order makes the current page number meaningless, so go back to the first page
+            this.currentPageNumber = 1;
+            if (this.properties.sorting.enableQueryString) {
+                this._pushSortQueryString(eventDetails.sortFieldName, eventDetails.sortFieldDirection);
+            }
+            if (this.properties.paging.enableQueryString) {
+                this._syncPageQueryString(1, true);
+            }
+
             this.render();
 
         };
@@ -1632,6 +1647,12 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
         // the property pane Toggle binds to a defined boolean instead of `undefined`.
         this.properties.paging.enableQueryString = this.properties.paging.enableQueryString ?? false;
         this.properties.paging.hidePageNumbers = this.properties.paging.hidePageNumbers ?? true;
+
+        // Backfill sort query string settings for web parts saved before this setting existed
+        this.properties.sorting = {
+            enableQueryString: this.properties.sorting?.enableQueryString ?? false,
+            queryStringParameter: getSortQueryStringParameterName(this.properties.sorting?.queryStringParameter)
+        };
 
         // Default adaptive cards host config
         if (!this.properties.adaptiveCardsHostConfig) {
@@ -1797,6 +1818,18 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
                         disabled: !this.properties.paging.showPaging
                     })
                 );
+            }
+
+            // Sort query string options (only relevant when users can pick a sort field)
+            if (this.dataSource.getSortableFields().length > 0) {
+                const strings = webPartStrings.PropertyPane.DataSourcePage;
+                groupFields.push(PropertyPaneHorizontalRule(), PropertyPaneToggle('sorting.enableQueryString', { label: strings.EnableSortQueryStringFieldName }));
+                if (this.properties.sorting.enableQueryString) {
+                    groupFields.push(PropertyPaneTextField('sorting.queryStringParameter', {
+                        label: strings.SortQueryStringParameterFieldName, description: strings.SortQueryStringParameterDescription, placeholder: 'sort',
+                        onGetErrorMessage: (value: string) => isReservedSortQueryStringParameter(value) ? strings.SortQueryStringParameterReservedError : ''
+                    }));
+                }
             }
         }
 
@@ -2444,6 +2477,13 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
         // Input query text
         const inputQueryText = await this._getInputQueryTextValue();
 
+        // Apply the URL sort on first render and when the binding is turned on or its parameter changes (later: sort handler/popstate)
+        const sortParameter = this.properties.sorting.enableQueryString ? getSortQueryStringParameterName(this.properties.sorting.queryStringParameter) : undefined;
+        if (sortParameter !== this._appliedSortQueryStringParameter) {
+            this._appliedSortQueryStringParameter = sortParameter;
+            this._applySortFromQueryString();
+        }
+
         // Build the data context to pass to the data source
         let dataContext: IDataContext = {
             pageNumber: this.currentPageNumber,
@@ -2488,11 +2528,13 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
                         };
                     });
                 if (filterValues.length > 0) {
-                    dataContext.filters.selectedFilters.push({
+                    const itemSelectionFilter: IDataFilter & { isConnectedItemSelection: boolean } = {
                         filterName: this.properties.itemSelectionProps.destinationFieldName,
                         values: filterValues,
-                        operator: this.properties.itemSelectionProps.valuesOperator
-                    });
+                        operator: this.properties.itemSelectionProps.valuesOperator,
+                        isConnectedItemSelection: true
+                    };
+                    dataContext.filters.selectedFilters.push(itemSelectionFilter);
                 }
             }
         }
@@ -2508,7 +2550,12 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
                     this._filtersToIgnoreAfterVerticalChange = undefined;
                 }
 
-                const selectedFilters = dataContext.filters.selectedFilters.concat(filtersWereClearedForVerticalChange ? [] : filtersSourceData.selectedFilters);
+                const connectedFilters = (filtersWereClearedForVerticalChange ? [] : (filtersSourceData.selectedFilters || [])).map(filter => {
+                    const safeFilter = { ...filter } as IDataFilter & { isConnectedItemSelection?: boolean };
+                    delete safeFilter.isConnectedItemSelection;
+                    return safeFilter;
+                });
+                const selectedFilters = dataContext.filters.selectedFilters.concat(connectedFilters);
 
                 // Reset the page number if filters have been updated by the user
                 if (!isEqual(selectedFilters, this._lastSelectedFilters)) {
@@ -2610,9 +2657,10 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
      * @param filters the available filters from the data source
      * @param pageNumber the current page number
      */
-    private _onDataRetrieved(availableDataSourceFields: string[], filters?: IDataFilterResult[], pageNumber?: number, nextLinkUrl?: string, pageLinks?: string[]) {
-
+    private _onDataRetrieved(availableDataSourceFields: string[], filters?: IDataFilterResult[], pageNumber?: number, resultPage?: IResultPageInfo, totalCount?: number) {
         this._currentDataResultsSourceData.availableFieldsFromResults = availableDataSourceFields;
+        this._currentDataResultsSourceData.resultPage = resultPage;
+        this._currentDataResultsSourceData.totalCount = totalCount;
         this.currentPageNumber = pageNumber;
 
         // Set the available filters from the data source 
@@ -2809,24 +2857,60 @@ export default class SearchResultsWebPart extends BaseWebPart<ISearchResultsWebP
     }
 
     /**
-     * Subscribes to browser navigation events to handle pagination with query string (ex: ?page=2).
+     * Applies the sort from the configured query string parameter (missing or not allowed means the default sort).
+     * A changed sort resets to page 1; callers that also bind the page read it from the URL afterwards.
+     * @returns true when the current sort changed
+     */
+    private _applySortFromQueryString(): boolean {
+        if (!this.dataSource || !this.properties.sorting.enableQueryString) {
+            return false;
+        }
+        const sort = readSortFromUrl(globalThis.location.href, this.properties.sorting.queryStringParameter, this.dataSource.getSortableFields());
+        const fieldName = sort?.field ?? null;
+        const direction = sort?.direction ?? SortFieldDirection.Ascending;
+        if (fieldName === this._currentSelectedSortFieldName && (!fieldName || direction === this._currentSelectedSortDirection)) {
+            return false;
+        }
+        this._currentSelectedSortFieldName = fieldName;
+        this._currentSelectedSortDirection = direction;
+        this.currentPageNumber = 1;
+        return true;
+    }
+
+    /**
+     * Pushes the sort to the URL so it can be shared and the back button undoes it.
+     * Uses `History.prototype` directly for the same reason as `_syncPageQueryString`.
+     */
+    private _pushSortQueryString(sortFieldName: string, sortDirection: SortFieldDirection): void {
+        const url = buildSortUrl(globalThis.location.href, this.properties.sorting.queryStringParameter, sortFieldName, sortDirection);
+        if (url) {
+            History.prototype.pushState.call(globalThis.history, globalThis.history.state, globalThis.document.title, url);
+        }
+    }
+
+    /**
+     * Subscribes to browser navigation events to handle pagination (ex: ?page=2) and sort (ex: ?sort=Title:asc) with query string.
      * The listener is always attached so that toggling `paging.enableQueryString` from the property
      * pane does not require a full page refresh; the toggle is checked inside the handler instead.
      */
-    private _handlePopStatePagination() {
+    private _handlePopState() {
         this._popStateHandler = () => {
-            if (!this.properties.paging.enableQueryString) {
-                return;
+            let shouldRender = this._applySortFromQueryString();
+            if (this.properties.paging.enableQueryString) {
+                const queryStringParams = UrlHelper.getQueryStringParams();
+                const pageNumberFromQueryString = Number.parseInt(queryStringParams['page'], 10);
+                // Missing or invalid `page` param (e.g. navigating back to the initial results URL)
+                // should be treated as page 1, otherwise the web part stays on the previous page.
+                const pageNumber = !Number.isNaN(pageNumberFromQueryString) && pageNumberFromQueryString > 0
+                    ? pageNumberFromQueryString
+                    : 1;
+                if (this.currentPageNumber !== pageNumber) {
+                    this.currentPageNumber = pageNumber;
+                    shouldRender = true;
+                }
             }
-            const queryStringParams = UrlHelper.getQueryStringParams();
-            const pageNumberFromQueryString = Number.parseInt(queryStringParams['page'], 10);
-            // Missing or invalid `page` param (e.g. navigating back to the initial results URL)
-            // should be treated as page 1, otherwise the web part stays on the previous page.
-            const pageNumber = !Number.isNaN(pageNumberFromQueryString) && pageNumberFromQueryString > 0
-                ? pageNumberFromQueryString
-                : 1;
-            if (this.currentPageNumber !== pageNumber) {
-                this.currentPageNumber = pageNumber;
+
+            if (shouldRender) {
                 this.render();
             }
         };

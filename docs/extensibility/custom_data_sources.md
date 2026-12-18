@@ -54,6 +54,10 @@ Custom data source creation process comes in two distinct steps:
 | `getTemplateSlots()` | The method should return the available template slots for this data source.
 | `getSortableFields()` | The method should return the list of sortable fields for the data source if applicable
 
+For an asynchronous provider, include `totalItemCount` in the object returned by `getData()`. This
+associates the count with that response when requests overlap. Results uses `getItemCount()` as a
+fallback for existing providers that do not return `totalItemCount`.
+
 
 ### BaseDataSource - Properties
 

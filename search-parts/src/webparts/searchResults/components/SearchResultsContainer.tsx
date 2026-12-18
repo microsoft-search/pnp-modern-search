@@ -50,6 +50,7 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
      * The current total items count
      */
     private _totalItemsCount: number = 0;
+    private _exportTotalItemsCount: number = 0;
 
     /**
      * The current selection information in the template
@@ -143,7 +144,7 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
         if (this.state.data && this.state.data.items.length === 0) {
 
             if (this.props.properties.showBlankIfNoResult && !(this.props.properties.paging.showPaging
-                && this.props.properties.paging.hidePageNumbers !== false && this.props.dataContext.pageNumber > 1)) {
+                && this.props.dataContext.pageNumber > 1)) {
 
                 // Edit mode
                 if (this.props.webPartTitleProps.displayMode === DisplayMode.Edit) {
@@ -246,7 +247,7 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
         const dataSource = this.props.dataSource;
         const baseDataContext = cloneDeep(this.props.dataContext);
         const slots = this.convertTemplateSlotsToHashtable(this.props.properties.templateSlots);
-        const totalItemsCount = this._totalItemsCount || dataSource.getItemCount();
+        const totalItemsCount = this._exportTotalItemsCount;
         const exportContextVersion = this._exportContextVersion;
         const sourceProperties = cloneDeep(this.props.properties.dataSourceProperties);
         const entityTypes = sourceProperties?.entityTypes || [];
@@ -274,7 +275,8 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
 
     public async componentDidUpdate(prevProps: ISearchResultsContainerProps, prevState: ISearchResultsContainerState) {
 
-        if (!isEqual(prevProps.dataSourceKey, this.props.dataSourceKey)
+        if (prevProps.dataSource !== this.props.dataSource
+            || !isEqual(prevProps.dataSourceKey, this.props.dataSourceKey)
             || !isEqual(prevProps.dataContext, this.props.dataContext)
             || prevProps.lastSubmittedQueryId !== this.props.lastSubmittedQueryId
             || !isEqual(prevProps.properties.dataSourceProperties, this.props.properties.dataSourceProperties)
@@ -320,6 +322,18 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
 
         this.forceUpdate();
 
+        const requestDataContext = cloneDeep(this.props.dataContext);
+        const localDataContext = cloneDeep(requestDataContext);
+        const dataSource = this.props.dataSource;
+        const dataSourceKey = this.props.dataSourceKey;
+        const exportContextVersion = this._exportContextVersion;
+        const submittedQueryId = this.props.lastSubmittedQueryId;
+        const isCurrentRequest = (): boolean => dataSource === this.props.dataSource
+            && dataSourceKey === this.props.dataSourceKey
+            && exportContextVersion === this._exportContextVersion
+            && submittedQueryId === this.props.lastSubmittedQueryId
+            && isEqual(requestDataContext, this.props.dataContext);
+
         try {
 
             let data: IDataSourceData = {
@@ -329,17 +343,42 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
             let availableFilters: IDataFilterResult[] = [];
             let totalItemsCount = 0;
 
-            const localDataContext = cloneDeep(this.props.dataContext);
-
             // Fetch live data
-            data = await this.props.dataSource.getData(localDataContext);
+            data = await dataSource.getData(localDataContext);
+            if (!isCurrentRequest()) {
+                return;
+            }
+            const sourceTotalItemsCount = typeof data.totalItemCount === 'number' && Number.isFinite(data.totalItemCount) && data.totalItemCount >= 0
+                ? data.totalItemCount
+                : dataSource.getItemCount();
+            const resultPage = {
+                pageNumber: requestDataContext.pageNumber,
+                pageSize: requestDataContext.itemsCountPerPage,
+                returnedCount: data.items.length,
+                filtersInstanceId: requestDataContext.filters?.instanceId,
+                // Only selections made in the Search Filters WP; the connected item restriction
+                // stays in the query but must not be published to the count adjustment logic.
+                selectedFilters: (requestDataContext.filters?.selectedFilters || []).filter(
+                    selected => !(selected as typeof selected & { isConnectedItemSelection?: boolean }).isConnectedItemSelection)
+            };
 
             // Compute preview information for items ('AutoXX' properties)
-            data = await this.props.dataSource.getItemsPreview(data, this.convertTemplateSlotsToHashtable(this.props.properties.templateSlots));
+            data = await dataSource.getItemsPreview(data, this.convertTemplateSlotsToHashtable(this.props.properties.templateSlots));
+            if (!isCurrentRequest()) {
+                return;
+            }
 
             
             // Determine total items count and page number
-            totalItemsCount = this.props.dataSource.getItemCount();
+            totalItemsCount = sourceTotalItemsCount;
+            if (dataSourceKey === BuiltinDataSourceProviderKeys.SharePointSearch
+                && Number.isFinite(totalItemsCount) && totalItemsCount >= 0
+                && Number.isInteger(resultPage.pageNumber) && resultPage.pageNumber >= 1
+                && Number.isInteger(resultPage.pageSize) && resultPage.pageSize > 0
+                && resultPage.returnedCount < resultPage.pageSize) {
+                const upperBound = (resultPage.pageNumber - 1) * resultPage.pageSize + resultPage.returnedCount;
+                totalItemsCount = Math.min(totalItemsCount, upperBound);
+            }
 
             if (data.filters) {
                 if (data.filters.length === 0) {
@@ -349,6 +388,7 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
                     availableFilters = this._lastAvailableSearchFilters.map(lastAvailableFilter => {
                         const clonedAvailableFilter = cloneDeep(lastAvailableFilter);
                         clonedAvailableFilter.values = [];
+                        delete (clonedAvailableFilter as typeof clonedAvailableFilter & { typeRefinerLimitInfo?: unknown }).typeRefinerLimitInfo;
                         return Object.assign(clonedAvailableFilter, {
                             isMaxBucketsExceeded: false,
                             returnedValueCount: 0,
@@ -362,11 +402,11 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
                 }
             }
 
-            this.props.onDataRetrieved(this.getAvailableFieldsFromResults(data), availableFilters, pageNumber);
-            this.props.onDataLoadingChanged(false);
-
             // Persist the total items count
             this._totalItemsCount = totalItemsCount;
+            this._exportTotalItemsCount = sourceTotalItemsCount;
+            this.props.onDataRetrieved(this.getAvailableFieldsFromResults(data), availableFilters, pageNumber, resultPage, totalItemsCount);
+            this.props.onDataLoadingChanged(false);
             this._exportController.setAvailable(true);
 
             this.setState({
@@ -380,6 +420,11 @@ export default class SearchResultsContainer extends React.Component<ISearchResul
             this._lastPageNumber = pageNumber;
 
         } catch (error) {
+
+            if (!isCurrentRequest()) {
+                Log.error(LogSource, error, this.props.serviceScope);
+                return;
+            }
 
             this.props.onDataLoadingChanged(false);
 

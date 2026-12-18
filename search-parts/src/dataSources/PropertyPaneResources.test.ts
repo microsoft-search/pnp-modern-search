@@ -12,6 +12,8 @@ jest.mock('@pnp/modern-search-extensibility', () => {
         BuiltinTemplateSlots: {},
         FilterBehavior: { Static: 0, Dynamic: 1 },
         FilterType: { Refiner: 'Refiner', StaticFilter: 'StaticFilter' },
+        FilterSortDirection: { Ascending: 'Ascending', Descending: 'Descending' },
+        FilterSortType: { ByName: 'ByName', ByCount: 'ByCount' },
         PagingBehavior: { Static: 0, Dynamic: 1 },
         SortFieldDirection: { Ascending: 1, Descending: 2 }
     };
@@ -97,6 +99,8 @@ import { ServiceScope } from '@microsoft/sp-core-library';
 import { SharePointSearchDataSource } from './SharePointSearchDataSource';
 import { MicrosoftSearchDataSource } from './MicrosoftSearchDataSource';
 import { DetailsListLayout } from '../layouts/results/detailsList/DetailListLayout';
+import { BuiltinFilterTemplates } from '../layouts/AvailableTemplates';
+import { DataFilterHelper } from '../helpers/DataFilterHelper';
 
 const createSharePointSearchDataSource = () => {
     const component = new SharePointSearchDataSource(ServiceScope.startNewRoot());
@@ -141,5 +145,26 @@ describe.each([
         await component.onInit();
 
         expect(getPropertyPaneFields()).not.toHaveLength(0);
+    });
+
+});
+
+describe('Microsoft Search Type filters', () => {
+    it('does not request Type aggregations or apply Type selections', () => {
+        const { component } = createMicrosoftSearchDataSource();
+        const filtersConfiguration = [
+            { filterName: 'type', selectedTemplate: BuiltinFilterTemplates.Type },
+            { filterName: 'fileType', selectedTemplate: BuiltinFilterTemplates.CheckBox }
+        ];
+        const selectedFilters = [
+            { filterName: 'type', values: [{ value: 'word', kql: 'filetype:docx' }] },
+            { filterName: 'fileType', values: [{ value: 'pdf' }] }
+        ];
+        const context = { filters: { filtersConfiguration, selectedFilters } } as never;
+        const buildKql = jest.spyOn(DataFilterHelper, 'buildKqlRefinementString').mockReturnValue('fileType:pdf');
+        expect(component['buildAggregations'](context).map(aggregation => aggregation.field)).toEqual(['fileType']);
+        expect(component['buildFilters'](context).queryTemplate).toBe('fileType:pdf');
+        expect(buildKql.mock.calls[0][0]).toEqual([selectedFilters[1]]);
+        buildKql.mockRestore();
     });
 });

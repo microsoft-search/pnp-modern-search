@@ -73,6 +73,7 @@
                     -->
                     <pnp-documentcard 
                         data-ui-test-id="resultCard"	
+                        data-item="\{{JSONstringify item}}"
                         data-title="\{{slot item @root.slots.Title}}"
                         data-location="\{{SiteTitle}}"
                         data-preview-image="\{{slot item @root.slots.PreviewImageUrl}}" 
@@ -83,6 +84,7 @@
                         data-profile-image="/_layouts/15/userphoto.aspx?size=L&username=\{{getUserEmail (slot item @root.slots.UserEmail)}}" 
                         data-file-extension="\{{slot item @root.slots.FileType}}"
                         data-is-container="\{{slot item @root.slots.IsFolder}}"
+                        data-content-class="\{{slot item @root.slots.contentclass}}"
                         data-enable-preview="false" 
                         data-show-file-icon="true"
                         data-is-compact="false"

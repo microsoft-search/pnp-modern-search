@@ -20,6 +20,16 @@ export interface IFileIconProps {
     isContainer?: string;
 
     /**
+     * SharePoint content class, when available
+     */
+    contentClass?: string;
+
+    /**
+     * SharePoint promoted state, when available
+     */
+    promotedState?: string | number;
+
+    /**
      * The icon size
      */
     size?: string;
@@ -64,7 +74,7 @@ export class FileIcon extends React.Component<IFileIconProps, IFileIconState> {
             return src ? { imageProps: { src, imageFit: ImageFit.contain, width: size + 'px', height: size + 'px' } } : null;
         };
 
-        if (this.props.extension || this.props.isContainer || this.props.imageUrl) {
+        if (this.props.extension || this.props.isContainer || this.props.imageUrl || this.props.contentClass || this.props.promotedState !== undefined) {
 
             let isContainer = this.props.isContainer ? this.props.isContainer.toString() : undefined;
             const isOneNote = this.props.extension && this.props.extension.indexOf("OneNote") !== -1 ? true : false;
@@ -85,6 +95,21 @@ export class FileIcon extends React.Component<IFileIconProps, IFileIconState> {
                 // SharePoint Document Set
                 if (isContainer.indexOf('0x0120D520') !== -1) {
                     iconProps = buildFileTypeIconProps({ type: FileIconType.docset, size: size });
+                }
+            }
+
+            if (!iconProps && [1, 2].includes(Number(this.props.promotedState))) {
+                iconProps = buildFileTypeIconProps({ type: FileIconType.news, size: size });
+            }
+
+            if (!iconProps && typeof this.props.contentClass === 'string') {
+                switch (this.props.contentClass.toLowerCase()) {
+                    case 'sts_list_genericlist':
+                        iconProps = buildFileTypeIconProps({ type: FileIconType.list, size: size });
+                        break;
+                    case 'sts_listitem_genericlist':
+                        iconProps = buildFileTypeIconProps({ type: FileIconType.listItem, size: size });
+                        break;
                 }
             }
 

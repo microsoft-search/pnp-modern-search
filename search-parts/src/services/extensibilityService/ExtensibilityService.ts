@@ -4,28 +4,9 @@ import type { IClientSideComponentManifest } from "@microsoft/sp-module-interfac
 import IExtensibilityService from "./IExtensibilityService";
 import { IExtensibilityLibrary } from "@pnp/modern-search-extensibility";
 import { IExtensibilityConfiguration } from "../../models/common/IExtensibilityConfiguration";
+import { DebugHelper } from "../../helpers/DebugHelper";
 
 const ExtensibilityService_ServiceKey = "PnPModernSearchExtensibilityService";
-
-/**
- * Debug logger gated by the `?pnpSearchDebug=1` URL query parameter (or the
- * SPFx workbench `?debug=true` flag). When neither is set, the browser
- * `console.log` output is suppressed so the rich diagnostic logs don't
- * pollute production browser consoles.
- *
- * The message (and serialised args) always flow through `Log.verbose` so
- * they remain available in the SPFx diagnostic stream for support
- * scenarios regardless of the debug flag.
- */
-const isDebugMode = (): boolean => {
-    try {
-        const search = globalThis.location.search.toLowerCase();
-        return search.includes('pnpsearchdebug=1') || search.includes('debug=true');
-    } catch {
-        return false;
-    }
-};
-const _debugEnabled = isDebugMode();
 
 /**
  * Safely serialise a single dbg() arg for inclusion in a Log.verbose
@@ -67,6 +48,9 @@ const _deepClone = <T>(value: T): T => {
     return JSON.parse(JSON.stringify(value)); // NOSONAR
 };
 
+/**
+ * Sends diagnostics to SPFx's verbose log and, when debug mode is enabled, to the browser console.
+ */
 const dbg = (message: string, ...args: unknown[]): void => {
     // Serialise extra args into the verbose message so the SPFx diagnostic
     // stream captures the same context the browser console gets (config
@@ -80,9 +64,7 @@ const dbg = (message: string, ...args: unknown[]): void => {
             : serialized);
     }
     Log.verbose(ExtensibilityService_ServiceKey, verboseMessage, undefined);
-    if (_debugEnabled) {
-        console.log(`[${ExtensibilityService_ServiceKey}] ${message}`, ...args);
-    }
+    DebugHelper.debugLog(`[${ExtensibilityService_ServiceKey}] ${message}`, ...args);
 };
 
 export class ExtensibilityService {

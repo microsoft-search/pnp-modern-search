@@ -30,6 +30,13 @@ The builtin layouts render your component with the following attributes:
 | `data-operator` | The operator (`and`/`or`) configured between the filter values.
 | `data-theme-variant` | The current theme as a JSON string.
 
+!!! note "Filter value fields added in v2.3.0"
+    Filter values (`IDataFilterValue`, `IDataFilterResultValue` and `IDataFilterInternal`) now carry three optional fields that a custom control can honour, the same way the builtin checkbox control does:
+
+    - `kql` — the query clause to submit for this value. The Web Part uses it when it rebuilds the submitted query, so a value no longer has to be a plain `field operator value` pair.
+    - `icon` — the name of a builtin file type icon to render before the value label.
+    - `hideCount` — render the value without its count. Used for refinements returned with a zero count, where the number would be misleading.
+
 To apply a selection, dispatch the same events as the builtin controls, using the constants from `ExtensibilityConstants`:
 
 ```typescript

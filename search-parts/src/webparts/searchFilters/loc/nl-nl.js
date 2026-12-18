@@ -33,10 +33,6 @@ define([], function () {
             },
             DataFilterCollection: {
                 SelectFilterComboBoxLabel: "Selecteer veld",
-                RefinerCheckVerified: "Filterbaar volgens momentopname van het schema",
-                RefinerCheckUnknown: "Niet geverifieerd in momentopname van het schema",
-                RefinerCheckFailed: "Controle van momentopname van het schema mislukt",
-                RefinerCheckNotRefinable: "Niet filterbaar volgens momentopname van het schema",
                 FilterNameLabel: "Filterveld",
                 FilterMaxBuckets: "# waarden",
                 FilterMaxBucketsWarning: "Het maximale aantal waarden is 1000",
@@ -80,7 +76,8 @@ define([], function () {
                     PeopleTemplate: "Persoon sjabloon",
                     StaticPeopleTemplate: "Personenkiezer",
                     TaxonomyPickerTemplate: "Taxonomie picker",
-                    HierarchicalFilterTemplate: "Hiërarchisch filter"
+                    HierarchicalFilterTemplate: "Hiërarchisch filter",
+                    TypeTemplate: "Type",
                 },
                 SortBy: "Sorteer waarden op",
                 SortDirection: "Sorteervolgorde",
@@ -116,6 +113,35 @@ define([], function () {
             FilterBorderThicknessLabel: "Filter randdikte",
             ResetToDefaultLabel: "Herstel naar standaard styling",
             ResetToDefaultDescription: "Herstel alle styling opties naar hun standaardwaarden"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            Visio: "Visio",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Afbeelding",
+            Video: "Video",
+            Audio: "Audio",
+            Archive: "Archief",
+            Email: "E-mail",
+            Design: "Ontwerp",
+            Font: "Lettertype",
+            Text: "Tekst",
+            Markdown: "Markdown",
+            Code: "Code",
+            WebPage: "Webpagina",
+            Site: "Site",
+            Page: "Pagina",
+            News: "Nieuws",
+            List: "Lijst",
+            ListItem: "Lijstitem",
+            Folder: "Map",
+            DocumentSet: "Documentset",
+            Loop: "Loop",
+            SharePointLink: "SharePoint-koppeling"
         }
     }
 });

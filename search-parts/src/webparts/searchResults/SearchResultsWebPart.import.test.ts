@@ -1,7 +1,10 @@
 jest.mock('SearchResultsWebPartStrings', () => ({}), { virtual: true });
 jest.mock('CommonStrings', () => ({}), { virtual: true });
 jest.mock('../../common/BaseWebPart', () => ({ BaseWebPart: class {} }));
-jest.mock('../../dataSources/AvailableDataSources', () => ({ AvailableDataSources: { BuiltinDataSources: [{ key: 'builtin' }] } }));
+jest.mock('../../dataSources/AvailableDataSources', () => ({
+    AvailableDataSources: { BuiltinDataSources: [{ key: 'builtin' }] },
+    getDataSourceDefaultMaxBuckets: jest.fn()
+}));
 jest.mock('../../layouts/AvailableLayouts', () => ({ AvailableLayouts: { BuiltinLayouts: [{ key: 'builtin-layout', type: 'results', renderType: 'html' }] } }));
 jest.mock('../../components/AvailableComponents', () => ({ AvailableComponents: { BuiltinComponents: [] } }));
 jest.mock('../../services/templateService/TemplateService', () => ({}));
@@ -30,6 +33,24 @@ jest.mock('@microsoft/sp-lodash-subset', () => ({ isEqual: require('lodash/isEqu
 import SearchResultsWebPart from './SearchResultsWebPart';
 import { ServiceScopeHelper } from '../../helpers/ServiceScopeHelper';
 import { HandlebarsCustomizationTracker } from '../../helpers/HandlebarsCustomizationTracker';
+import { ComponentType } from '../../common/ComponentType';
+
+describe('Results dynamic count', () => {
+    it('publishes the response count instead of reading a later data source count', () => {
+        const part: SearchResultsWebPart = Object.create(SearchResultsWebPart.prototype);
+        const rawCount = jest.fn(() => 100);
+        Object.defineProperties(part, {
+            properties: { value: { dataSourceKey: 'SharePointSearch', allowWebPartConnections: false } },
+            templateService: { value: { Handlebars: {} } },
+            dataSource: { value: { getItemCount: rawCount } },
+            getSelectedProperties: { value: () => [] },
+            _currentDataResultsSourceData: { value: { availableFieldsFromResults: [], availablefilters: [] } }
+        });
+        part['_onDataRetrieved']([], [], 1, undefined, 9);
+        expect(part.getPropertyValue(ComponentType.SearchResults)).toMatchObject({ totalCount: 9 });
+        expect(rawCount).not.toHaveBeenCalled();
+    });
+});
 
 describe('SearchResultsWebPart imported query modifiers', () => {
     it('reinitializes modifiers with imported settings even when their keys are unchanged', async () => {

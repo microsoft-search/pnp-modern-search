@@ -1,12 +1,29 @@
 import * as React from 'react';
 import { BaseWebComponent, IDataFilterInfo, IDataFilterValueInfo, ExtensibilityConstants } from '@pnp/modern-search-extensibility';
 import * as ReactDOM from 'react-dom';
-import { Checkbox, ChoiceGroup, ICheckboxProps, IChoiceGroupOption, IChoiceGroupOptionProps, ITheme, List, Text, getTheme } from '@fluentui/react';
+import { Checkbox, ChoiceGroup, ICheckboxProps, IChoiceGroupOption, IChoiceGroupOptionProps, ITheme, List, Text, getTheme, Icon } from '@fluentui/react';
+import { getFileTypeIconAsUrl, FileIconType, FileTypeIconSize, IFileTypeIconOptions, FileTypeIconMap } from '@fluentui/react-file-type-icons';
 import { IReadonlyTheme } from '@microsoft/sp-component-base';
 import { TaxonomyHelper } from '../../helpers/TaxonomyHelper';
 import { ThemeVariantHelper } from '../../helpers/ThemeVariantHelper';
 import { BusyCursorHelper } from '../../helpers/BusyCursorHelper';
+import { FileTypeIconHelper } from '../../helpers/FileTypeIconHelper';
 import styles from './FilterCheckBoxListComponent.module.scss';
+
+/**
+ * The file extensions Fluent UI has a file type icon for. Values of a filter can also name a Fluent UI
+ * icon (ex: 'Home'), which is not in this list and is rendered from the icon font instead.
+ */
+const fluentFileTypeExtensions: string[] = Object.keys(FileTypeIconMap).reduce((extensions: string[], iconName: string) => {
+    return extensions.concat(FileTypeIconMap[iconName].extensions || []);
+}, []);
+
+const specialFileTypeIcons = new Map<string, FileIconType>([
+    ['docset', FileIconType.docset],
+    ['splist', FileIconType.list],
+    ['listitem', FileIconType.listItem],
+    ['sponews', FileIconType.news]
+]);
 
 /**
  * A single refiner value to render in the list
@@ -42,6 +59,19 @@ export interface IFilterCheckBoxListValue {
      * The number of results behind this value, `undefined` when the data source doesn't provide one
      */
     count?: number;
+
+    hideCount?: boolean;
+
+    /**
+     * The KQL clause describing the value, sent back with the selection so the data source can apply
+     * the value to the query instead of to the refinement filters
+     */
+    kql?: string;
+
+    /**
+     * A file extension, special file type, or Fluent UI icon name shown before the name.
+     */
+    icon?: string;
 }
 
 export interface IFilterCheckBoxListProps {
@@ -67,6 +97,11 @@ export interface IFilterCheckBoxListProps {
     isMulti?: boolean;
 
     /**
+     * Use the icon and a selected-row highlight instead of a radio indicator for Type filters.
+     */
+    isTypeFilter?: boolean;
+
+    /**
      * If the values should show the associated count
      */
     showCount?: boolean;
@@ -84,7 +119,7 @@ export interface IFilterCheckBoxListProps {
     /**
      * Handler when a filter value is selected
      */
-    onChecked: (filterName: string, filterValue: IDataFilterValueInfo) => void;
+    onChecked: (filterName: string, filterValue: IDataFilterValueInfo, onRejected?: (selectedValues: string[]) => void) => void;
 }
 
 export interface IFilterCheckBoxListState {
@@ -136,7 +171,6 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
         };
 
         this._onRenderCheckBoxCell = this._onRenderCheckBoxCell.bind(this);
-        this._onRenderCheckboxLabel = this._onRenderCheckboxLabel.bind(this);
         this._onShouldVirtualize = this._onShouldVirtualize.bind(this);
     }
 
@@ -202,12 +236,20 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                 disabled: value.disabled,
                 styles: {
                     field: {
-                        color: this._getValueColor(value)
+                        color: this._getValueColor(value),
+                        ...(this.props.isTypeFilter ? {
+                            backgroundColor: this.state.selectedValues.includes(value.value)
+                                ? this.props.themeVariant?.semanticColors?.listItemBackgroundChecked ?? '#edebe9'
+                                : 'transparent',
+                            borderRadius: 2,
+                            padding: '4px 8px'
+                        } : {})
                     }
                 },
+                onRenderLabel: () => this._renderValueLabel(value, label),
                 onRenderField: (fieldProps?: IChoiceGroupOption & IChoiceGroupOptionProps, defaultRender?: (props?: IChoiceGroupOption & IChoiceGroupOptionProps) => JSX.Element | null) => {
                     return (
-                        <div className='filter--value' title={this._getValueTitle(value, label)}>
+                        <div className={`filter--value ${this.props.isTypeFilter ? styles.typeRow : ''}`} title={this._getValueTitle(value, label)}>
                             <span className={styles.choiceField}>{defaultRender(fieldProps)}</span>
                             {this._renderCount(value)}
                         </div>
@@ -232,12 +274,26 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                                 '.ms-ChoiceField': {
                                     marginTop: 0,
                                     padding: '7px 0 7px 10px'
-                                }
+                                },
+                                ...(this.props.isTypeFilter ? {
+                                    '.ms-ChoiceField-wrapper': {
+                                        flex: '1 1 auto',
+                                        minWidth: 0
+                                    },
+                                    '.ms-ChoiceField-field': {
+                                        paddingLeft: 26
+                                    },
+                                    '.ms-ChoiceField-input:focus-visible + .filter--value .ms-ChoiceField-field': {
+                                        outline: '2px solid currentColor',
+                                        outlineOffset: '2px'
+                                    }
+                                } : {})
                             }
                         }
                     }}
                     onChange={(ev?: React.FormEvent<HTMLElement | HTMLInputElement>, option?: IChoiceGroupOption) => {
-                        this._onValueChanged(`${option?.key ?? ''}`, `${option?.text ?? ''}`, true);
+                        const selectedValue = (this.props.values || []).find(value => `${value.value ?? ''}` === `${option?.key ?? ''}`);
+                        this._onValueChanged(selectedValue, `${option?.text ?? ''}`, true);
                     }}
                 />
             </>
@@ -249,11 +305,12 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
         const label = this._getDisplayLabel(value);
 
         return (
-            <div className='filter--value' title={this._getValueTitle(value, label)}>
+            <div className={`filter--value ${this.props.isTypeFilter ? styles.typeRow : ''}`} title={this._getValueTitle(value, label)}>
                 <Checkbox
                     styles={{
                         root: {
-                            padding: 10
+                            padding: 10,
+                            ...(this.props.isTypeFilter ? { flex: '1 1 auto', minWidth: 0 } : {})
                         },
                         label: {
                             width: '100%'
@@ -268,40 +325,90 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
                     title={label}
                     label={label}
                     onChange={(ev, checked: boolean) => {
-                        this._onValueChanged(value.value, label, checked);
+                        this._onValueChanged(value, label, checked);
                     }}
-                    onRenderLabel={this._onRenderCheckboxLabel}
+                    onRenderLabel={(checkboxProps?: ICheckboxProps) => this._renderValueLabel(value, label, checkboxProps)}
                 />
                 {this._renderCount(value)}
             </div>
         );
     }
 
-    private _onValueChanged(value: string, label: string, selected: boolean): void {
+    private _onValueChanged(value: IFilterCheckBoxListValue, label: string, selected: boolean): void {
 
         BusyCursorHelper.setImmediateProgressCursor();
+
+        const valueKey = `${value?.value ?? ''}`;
 
         this.setState(previousState => {
 
             if (!this.props.isMulti) {
-                return { selectedValues: selected ? [value] : [] };
+                return { selectedValues: selected ? [valueKey] : [] };
             }
 
-            const remainingValues = previousState.selectedValues.filter(selectedValue => selectedValue !== value);
+            const remainingValues = previousState.selectedValues.filter(selectedValue => selectedValue !== valueKey);
 
-            return { selectedValues: selected ? [...remainingValues, value] : remainingValues };
+            return { selectedValues: selected ? [...remainingValues, valueKey] : remainingValues };
         });
 
         this.props.onChecked(this.props.filterName, {
             name: label,
-            value: value,
-            selected: selected
-        });
+            value: valueKey,
+            selected: selected,
+            kql: value?.kql,
+            icon: value?.icon
+        }, selectedValues => this.setState({ selectedValues }));
     }
 
-    private _onRenderCheckboxLabel(props?: ICheckboxProps): JSX.Element {
-        const checkboxLabel = `${props?.label ?? ''}`;
-        return <Text block nowrap styles={{ root: { color: this._getTextColor() } }} title={checkboxLabel}>{checkboxLabel}</Text>;
+    /**
+     * Renders the name of a value, with its icon when the value has one.
+     */
+    private _renderValueLabel(value: IFilterCheckBoxListValue, label: string, checkboxProps?: ICheckboxProps): JSX.Element {
+        const text = `${checkboxProps?.label ?? label ?? ''}`;
+        return (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                {this._renderIcon(value)}
+                <Text block nowrap styles={{ root: { color: this._getTextColor() } }} title={text}>{text}</Text>
+                {this.props.isTypeFilter && this.props.showCount && value.count !== undefined && !value.hideCount &&
+                    <span className={styles.srOnly}>{` (${value.count.toLocaleString()})`}</span>}
+            </span>
+        );
+    }
+
+    /**
+     * Renders file type icons from Fluent UI or a named Fluent UI icon.
+     */
+    private _renderIcon(value: IFilterCheckBoxListValue): JSX.Element {
+        if (!value?.icon) {
+            return null;
+        }
+
+        const iconSize = 16;
+        const extension = `${value.icon}`.toLowerCase();
+        const mappedFileType = specialFileTypeIcons.get(value.icon);
+        let specialType: FileIconType | undefined;
+        if (this.props.isTypeFilter && value.icon === 'Folder') {
+            specialType = FileIconType.folder;
+        } else if (this.props.isTypeFilter && value.icon === 'News') {
+            specialType = FileIconType.news;
+        } else if (mappedFileType !== undefined) {
+            specialType = mappedFileType;
+        }
+
+        if (specialType === undefined && !fluentFileTypeExtensions.includes(extension)) {
+            return <Icon iconName={value.icon} styles={{ root: { flexShrink: 0, fontSize: `${iconSize}px` } }} />;
+        }
+
+        const iconOptions: IFileTypeIconOptions = specialType !== undefined
+            ? { type: specialType, size: iconSize as FileTypeIconSize }
+            : { extension, size: iconSize as FileTypeIconSize };
+        const iconUrl = getFileTypeIconAsUrl({ ...iconOptions, imageFileType: 'svg' }, FileTypeIconHelper.getBaseUrl());
+
+        if (iconUrl) {
+            return <Icon styles={{ root: { flexShrink: 0 } }} imageProps={{ src: iconUrl, width: `${iconSize}px`, height: `${iconSize}px` }} />;
+        }
+
+        return <Icon iconName='Page' styles={{ root: { flexShrink: 0, fontSize: `${iconSize}px` } }} />;
     }
 
     private _onShouldVirtualize(): boolean {
@@ -309,15 +416,29 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
     }
 
     private _renderCount(value: IFilterCheckBoxListValue): JSX.Element {
-        if (!this.props.showCount) {
+        // 'hideCount' is a per value override of the 'showCount' setting, for any filter template
+        if (!this.props.showCount || value.hideCount || (this.props.isTypeFilter && value.count === undefined)) {
             return null;
+        }
+
+        if (this.props.isTypeFilter) {
+            return <span className={styles.count} data-ui-test-id='filterCount' aria-hidden='true'>{this._getCountText(value)}</span>;
         }
 
         return <span className={styles.count} data-ui-test-id='filterCount'>({this._getCountText(value)})</span>;
     }
 
     private _getCountText(value: IFilterCheckBoxListValue): string {
-        return value.count === undefined ? '' : `${value.count}`;
+        if (value.count === undefined) {
+            return '';
+        }
+        if (!this.props.isTypeFilter) {
+            return `${value.count}`;
+        }
+        return new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: value.count >= 1000000 ? 1 : 0 })
+            .formatToParts(value.count)
+            .map(part => part.type === 'compact' && /^[km]$/i.test(part.value) ? part.value.toUpperCase() : part.value)
+            .join('');
     }
 
     private _resolveDisplayLabel(label: string): string {
@@ -366,7 +487,12 @@ export class FilterCheckBoxList extends React.Component<IFilterCheckBoxListProps
     }
 
     private _getValueTitle(value: IFilterCheckBoxListValue, label: string): string {
-        return this.props.showCount ? `${label} (${this._getCountText(value)})` : label;
+        const hideValueCount = value.hideCount || (this.props.isTypeFilter && value.count === undefined);
+        if (!this.props.showCount || hideValueCount) {
+            return label;
+        }
+        const countText = this.props.isTypeFilter ? value.count.toLocaleString() : this._getCountText(value);
+        return `${label} (${countText})`;
     }
 
     private _getValueColor(value: IFilterCheckBoxListValue): string {
@@ -408,21 +534,26 @@ export class FilterCheckBoxListWebComponent extends BaseWebComponent {
                 name: htmlOption.text,
                 displayLabel: htmlOption.dataset.displayLabel,
                 value: htmlOption.value,
-                selected: this.toBoolean(htmlOption.getAttribute('data-selected')),
-                disabled: this.toBoolean(htmlOption.getAttribute('data-disabled')),
-                count: this.toCount(htmlOption.getAttribute('data-count'))
+                selected: this.toBoolean(htmlOption.dataset.selected),
+                disabled: this.toBoolean(htmlOption.dataset.disabled),
+                count: this.toCount(htmlOption.dataset.count),
+                hideCount: this.toBoolean(htmlOption.dataset.hideCount),
+                kql: htmlOption.dataset.kql,
+                icon: htmlOption.dataset.icon
             });
         });
 
         const filterCheckBoxList = <FilterCheckBoxList
             {...props}
+            isTypeFilter={this.toBoolean(this.dataset.isTypeFilter)}
             values={values}
-            onChecked={(filterName: string, filterValue: IDataFilterValueInfo) => {
+            onChecked={(filterName: string, filterValue: IDataFilterValueInfo, onRejected: (selectedValues: string[]) => void) => {
                 // Bubble event through the DOM
-                const detail: IDataFilterInfo = {
+                const detail: IDataFilterInfo & { onRejected: (selectedValues: string[]) => void } = {
                     filterName: filterName,
                     filterValues: [filterValue],
-                    instanceId: props.instanceId
+                    instanceId: props.instanceId,
+                    onRejected
                 };
                 this.dispatchEvent(new CustomEvent(ExtensibilityConstants.EVENT_FILTER_UPDATED, {
                     detail,
@@ -447,11 +578,11 @@ export class FilterCheckBoxListWebComponent extends BaseWebComponent {
         ReactDOM.unmountComponentAtNode(this);
     }
 
-    private toBoolean(value: string): boolean {
+    private toBoolean(value: string | undefined): boolean {
         return value === 'true';
     }
 
-    private toCount(value: string): number {
+    private toCount(value: string | undefined): number {
         // Data sources don't always return a count, in which case the attribute is empty
         return value ? Number(value) : undefined;
     }

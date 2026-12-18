@@ -33,10 +33,6 @@ define([], function () {
             },
             DataFilterCollection: {
                 SelectFilterComboBoxLabel: "Select field",
-                RefinerCheckVerified: "Refinable in schema snapshot",
-                RefinerCheckUnknown: "Not verified in schema snapshot",
-                RefinerCheckFailed: "Schema snapshot check failed",
-                RefinerCheckNotRefinable: "Not refinable in schema snapshot",
                 FilterNameLabel: "Filter field",
                 FilterMaxBuckets: "# of values",
                 FilterMaxBucketsWarning: "The maximum number of values is 1000",
@@ -82,7 +78,8 @@ define([], function () {
                     PeopleTemplate: "People Template",
                     StaticPeopleTemplate: "People Picker",
                     TaxonomyPickerTemplate: "Taxonomy picker",
-                    HierarchicalFilterTemplate: "Hierarchical filter"
+                    HierarchicalFilterTemplate: "Hierarchical filter",
+                    TypeTemplate: "Type",
                 },
                 SortBy: "Sort values by",
                 SortDirection: "Sort direction",
@@ -118,6 +115,35 @@ define([], function () {
             FilterBorderThicknessLabel: "Filter Border Thickness",
             ResetToDefaultLabel: "Reset to Default",
             ResetToDefaultDescription: "Reset all content styling options to their default values"
+        },
+        TypeFilter:
+        {
+            Word: "Word",
+            Excel: "Excel",
+            PowerPoint: "PowerPoint",
+            Visio: "Visio",
+            OneNote: "OneNote",
+            Pdf: "PDF",
+            Image: "Image",
+            Video: "Video",
+            Audio: "Audio",
+            Archive: "Archive",
+            Email: "Email",
+            Design: "Design",
+            Font: "Font",
+            Text: "Text",
+            Markdown: "Markdown",
+            Code: "Code",
+            WebPage: "Web page",
+            Site: "Site",
+            Page: "Page",
+            News: "News",
+            List: "List",
+            ListItem: "List item",
+            Folder: "Folder",
+            DocumentSet: "Document set",
+            Loop: "Loop",
+            SharePointLink: "SharePoint link"
         }
     }
 });
