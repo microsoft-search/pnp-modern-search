@@ -9,6 +9,7 @@
         "build": "heft test --clean --production && heft package-solution --production",
         "clean": "heft clean",
         "start": "heft start --clean",
+        "test:ui": "heft build && playwright test --config tests/ui/playwright.config.js",
         "eject-webpack": "heft eject-webpack"
     },
     "dependencies": {
@@ -59,6 +60,7 @@
         "@microsoft/sp-module-interfaces": "1.23.2",
         "@microsoft/spfx-heft-plugins": "1.23.2",
         "@microsoft/spfx-web-build-rig": "1.23.2",
+        "@playwright/test": "1.66.0",
         "@rushstack/heft": "1.2.17",
         "@types/jest": "30.0.0",
         "@types/react": "17.0.45",
